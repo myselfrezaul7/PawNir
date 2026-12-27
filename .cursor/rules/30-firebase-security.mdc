@@ -1,0 +1,9 @@
+---
+description: Firebase Auth, Firestore, Storage rules and API security invariants
+globs: src/services/**/*,src/app/api/**/*,firestore.rules,storage.rules
+---
+
+- Keep `firestore.rules` and `storage.rules` default-deny.
+- Validate & sanitize all user mutations with Zod (`src/lib/validation.ts`) and rate limiting.
+- Log all admin mutations via `AuditService`. Never expose `FIREBASE_ADMIN_*` to the client.
+- See `docs/context/security-and-firebase.md`.

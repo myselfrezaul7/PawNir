@@ -1,10 +1,31 @@
-node_modules
-npm-debug.log*
-.DS_Store
-*.env
-*.log
-server_out.log
-server_err.log
-data/tenants/
-data/.token_secret
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
 
+# Next.js
+/.next/
+/out/
+next-env.d.ts
+
+# Production
+/build
+
+# Debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Env & secrets
+.env
+.env.local
+.env*.local
+*.pem
+
+# Local runtime & OS
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+.vercel
+data/tenants/

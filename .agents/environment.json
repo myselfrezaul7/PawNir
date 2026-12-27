@@ -1,0 +1,9 @@
+{
+  "install": "pnpm install --frozen-lockfile && git config core.hooksPath .githooks && pnpm verify:context",
+  "terminals": [
+    {
+      "name": "PawNir Dev",
+      "command": "pnpm dev"
+    }
+  ]
+}

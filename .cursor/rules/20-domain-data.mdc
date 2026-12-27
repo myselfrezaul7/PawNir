@@ -1,0 +1,8 @@
+---
+description: PawNir domain data and 64-district veterinary directory invariants
+globs: src/data/**/*,data/**/*,scripts/merge-vets.mjs
+---
+
+- Zero fake or sequential placeholder phone numbers in vet directories; use verified numbers or official DLS national helpline `16358` (`usesHelpline: true`).
+- Tag migrated records with `legacySource: "kuttawaala" | "catwaala" | "pawnir"`.
+- See `docs/context/consolidation-and-data.md`.
