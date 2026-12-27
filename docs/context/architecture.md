@@ -1,0 +1,23 @@
+# Architecture Specification — PawNir v2
+
+## Stack Overview
+- **Framework**: Next.js 16 (App Router, `src/` directory, Turbopack dev)
+- **Language**: TypeScript 5 (`strict: true`, `@/*` → `./src/*`)
+- **UI**: React 19, Tailwind CSS v4 (`@tailwindcss/postcss`), Liquid Glass UI v4.0 (`onemorethink.dev`)
+- **Backend**: Firebase (Auth, Cloud Firestore, Storage, Remote Config) + Next.js Route Handlers (`/api/*`)
+- **Hosting & Mobile**: **Cloudflare Workers** (`@opennextjs/cloudflare`, unlimited bandwidth, Dhaka/Singapore edge PoPs) + PWA manifest + Capacitor (`capacitor.config.json`) + TWA (`twa-manifest.json`, `.well-known/assetlinks.json`). See [`cloudflare-deploy-and-redirects.md`](cloudflare-deploy-and-redirects.md).
+
+## Active & Target Route Map
+| Route | Status | Purpose |
+| :--- | :--- | :--- |
+| `/` | Live | Flagship editorial home, multi-layer `GlassSearch`, merge banner |
+| `/dogs`, `/dogs/adopt`, `/dogs/report` | Live | Dog hub (formerly Kuttawaala), free adoption, emergency SOS |
+| `/cats`, `/cats/adopt`, `/cats/report` | Live | Cat hub (formerly Catwaala), free adoption, emergency SOS |
+| `/vets` | Live | 145-clinic 64-district BD vet directory, division/type/24-7 filters, DLS `16358` |
+| `/guides`, `/guides/[slug]` | Live | Unified Care Library preserving all 6 legacy slugs |
+| `/about`, `/contact` | Live | Mission, Kuttawaala + Catwaala union, PetBhai partner, DLS `16358` |
+| `/sitemap.xml`, `/robots.txt` | Live | Dynamic App Router SEO endpoints (`src/app/sitemap.ts`, `src/app/robots.ts`) |
+| `/donors`, `/fosters`, `/memorial`, `/admin/*` | Queued | Phase 5–6 expanded interactive modules & moderation console |
+
+## Legacy v1 Archive
+The previous zero-dependency Node.js monolith (`server.js`, `public/app.js`, etc.) is preserved on git branch `legacy-node-v1` (commit `e1e9250`).

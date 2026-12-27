@@ -1,0 +1,9 @@
+---
+description: Liquid Glass UI v4.0 rules for components and styling
+globs: src/components/**/*.tsx,src/app/**/*.tsx,src/app/globals.css
+---
+
+- Never edit, simplify, or rewrite shader/engine files in `src/components/liquid-glass/`.
+- Customize only via documented props and Tailwind CSS v4 classes.
+- Maintain WCAG AA >= 4.5:1 contrast in Light (`#faf9f6`) and Dark (`#09090b`) themes.
+- See `docs/context/design-system-liquid-glass.md` and `.agents/skills/liquid-glass-ui/SKILL.md`.

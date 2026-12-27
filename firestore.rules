@@ -1,0 +1,340 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.get('admin', false) == true ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'member') == 'admin')
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalHttpsUrl(data, key, maxLen) {
+      return !(key in data) || (
+        data[key] is string &&
+        data[key].size() <= maxLen &&
+        data[key].matches('^https://.+')
+      );
+    }
+
+    // Users — owner can manage profile fields only; role, email, and createdAt are immutable
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['name', 'email', 'area', 'bio', 'createdAt', 'updatedAt', 'role'])
+        && request.resource.data.role == 'member'
+        && isValidString(request.resource.data.name, 1, 100)
+        && (!('email' in request.resource.data) || (
+          request.auth.token.get('email_verified', false) == true &&
+          request.resource.data.email == request.auth.token.email
+        ))
+        && isOptionalString(request.resource.data, 'area', 120)
+        && isOptionalString(request.resource.data, 'bio', 500)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() || (
+        isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'area', 'bio', 'updatedAt'])
+        && isValidString(request.resource.data.name, 1, 100)
+        && isOptionalString(request.resource.data, 'area', 120)
+        && isOptionalString(request.resource.data, 'bio', 500)
+        && request.resource.data.updatedAt == request.time
+      );
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // Public verified directory collections (admin-managed writes)
+    match /vets/{vetId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /animals/{animalId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /fosters/{fosterId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /site_config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Foster reviews — public read of published reviews; admin-only writes after completed request
+    match /foster_reviews/{reviewId} {
+      allow read: if resource.data.get('published', false) == true || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Bookings — owner or admin; vetId verified; owner may only cancel pending/confirmed bookings
+    match /bookings/{bookingId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['ownerId', 'vetId', 'date', 'time', 'mode', 'notes', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && isValidString(request.resource.data.vetId, 2, 120)
+        && exists(/databases/$(database)/documents/vets/$(request.resource.data.vetId))
+        && isValidString(request.resource.data.date, 10, 10)
+        && isValidString(request.resource.data.time, 3, 20)
+        && request.resource.data.mode in ['online', 'clinic']
+        && isOptionalString(request.resource.data, 'notes', 400)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && resource.data.get('ownerId', '') == request.auth.uid
+        && resource.data.get('status', '') in ['pending', 'confirmed']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status == 'cancelled'
+        && request.resource.data.updatedAt == request.time
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Adoption applications — applicant or admin only
+    match /adoptions/{adoptionId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.get('applicantUid', '') == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['applicantUid', 'animalId', 'applicantName', 'area', 'hasNettedWindows', 'hasPriorPets', 'notes', 'status', 'createdAt'])
+        && request.resource.data.applicantUid == request.auth.uid
+        && request.resource.data.status == 'submitted'
+        && isValidString(request.resource.data.animalId, 2, 120)
+        && exists(/databases/$(database)/documents/animals/$(request.resource.data.animalId))
+        && isValidString(request.resource.data.applicantName, 2, 100)
+        && isValidString(request.resource.data.area, 2, 120)
+        && request.resource.data.hasPriorPets is bool
+        && (!('hasNettedWindows' in request.resource.data) || request.resource.data.hasNettedWindows is bool)
+        && isOptionalString(request.resource.data, 'notes', 800)
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    // Lost, found & injured reports — strict non-PII public allowlist
+    match /reports/{reportId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['ownerId', 'type', 'species', 'title', 'description', 'area', 'city', 'photoUrl', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.type in ['lost', 'found', 'injured']
+        && request.resource.data.species in ['dog', 'cat', 'other']
+        && isValidString(request.resource.data.title, 4, 120)
+        && isValidString(request.resource.data.description, 10, 1000)
+        && isValidString(request.resource.data.area, 2, 100)
+        && isValidString(request.resource.data.city, 2, 60)
+        && isOptionalHttpsUrl(request.resource.data, 'photoUrl', 500)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && resource.data.get('ownerId', '') == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['type', 'species', 'title', 'description', 'area', 'city', 'photoUrl', 'status', 'updatedAt'])
+        && request.resource.data.type in ['lost', 'found', 'injured']
+        && request.resource.data.species in ['dog', 'cat', 'other']
+        && request.resource.data.status in ['open', 'reunited', 'closed']
+        && isValidString(request.resource.data.title, 4, 120)
+        && isValidString(request.resource.data.description, 10, 1000)
+        && isValidString(request.resource.data.area, 2, 100)
+        && isValidString(request.resource.data.city, 2, 60)
+        && isOptionalHttpsUrl(request.resource.data, 'photoUrl', 500)
+        && request.resource.data.updatedAt == request.time
+      );
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
+    }
+
+    // Nearby alert subscriptions — owner only with strict schema
+    match /alert_subscriptions/{subId} {
+      allow read, delete: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['ownerId', 'areaKey', 'area', 'city', 'species', 'enabled', 'createdAt', 'updatedAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidString(request.resource.data.areaKey, 2, 80)
+        && isValidString(request.resource.data.area, 2, 100)
+        && isValidString(request.resource.data.city, 2, 60)
+        && request.resource.data.species in ['all', 'dog', 'cat']
+        && request.resource.data.enabled is bool
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isSignedIn()
+        && resource.data.get('ownerId', '') == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['species', 'enabled', 'updatedAt'])
+        && request.resource.data.species in ['all', 'dog', 'cat']
+        && request.resource.data.enabled is bool
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // Blood donor PUBLIC cards — strict non-PII allowlist (no phone/email/address allowed)
+    match /blood_donors/{donorId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['ownerId', 'petName', 'species', 'bloodType', 'weightKg', 'vaccinated', 'area', 'city', 'available', 'verified', 'createdAt', 'updatedAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.verified == false
+        && request.resource.data.species in ['dog', 'cat']
+        && isValidString(request.resource.data.petName, 1, 60)
+        && isValidString(request.resource.data.bloodType, 2, 40)
+        && request.resource.data.weightKg is number
+        && request.resource.data.weightKg > 0
+        && request.resource.data.weightKg <= 120
+        && request.resource.data.vaccinated is bool
+        && request.resource.data.available is bool
+        && isValidString(request.resource.data.area, 2, 100)
+        && isValidString(request.resource.data.city, 2, 60)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && resource.data.get('ownerId', '') == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['petName', 'bloodType', 'weightKg', 'vaccinated', 'area', 'city', 'available', 'updatedAt'])
+        && isValidString(request.resource.data.petName, 1, 60)
+        && isValidString(request.resource.data.bloodType, 2, 40)
+        && request.resource.data.weightKg is number
+        && request.resource.data.weightKg > 0
+        && request.resource.data.weightKg <= 120
+        && request.resource.data.vaccinated is bool
+        && request.resource.data.available is bool
+        && isValidString(request.resource.data.area, 2, 100)
+        && isValidString(request.resource.data.city, 2, 60)
+        && request.resource.data.updatedAt == request.time
+      );
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
+    }
+
+    // Blood donor connection requests — verifies parent donor ownership & prevents self-accept spoofing
+    match /donor_requests/{requestId} {
+      allow read: if isAdmin() || (
+        isSignedIn() && (
+          resource.data.get('requesterUid', '') == request.auth.uid ||
+          resource.data.get('donorOwnerUid', '') == request.auth.uid
+        )
+      );
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['requesterUid', 'donorOwnerUid', 'donorId', 'species', 'neededBloodType', 'clinicArea', 'urgency', 'message', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.requesterUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && isValidString(request.resource.data.donorId, 2, 120)
+        && exists(/databases/$(database)/documents/blood_donors/$(request.resource.data.donorId))
+        && request.resource.data.donorOwnerUid == get(/databases/$(database)/documents/blood_donors/$(request.resource.data.donorId)).data.get('ownerId', '')
+        && request.resource.data.requesterUid != request.resource.data.donorOwnerUid
+        && request.resource.data.species in ['dog', 'cat']
+        && isValidString(request.resource.data.neededBloodType, 2, 40)
+        && isValidString(request.resource.data.clinicArea, 2, 120)
+        && request.resource.data.urgency in ['routine', 'urgent', 'critical']
+        && isValidString(request.resource.data.message, 10, 500)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && resource.data.get('status', '') == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && (
+          (resource.data.get('donorOwnerUid', '') == request.auth.uid && request.resource.data.status in ['accepted', 'declined']) ||
+          (resource.data.get('requesterUid', '') == request.auth.uid && request.resource.data.status == 'cancelled')
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Memorial wall — public read of approved tributes; signed-in create starts pending
+    match /memorials/{memorialId} {
+      allow read: if resource.data.get('approved', false) == true
+        || isAdmin()
+        || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['ownerId', 'petName', 'species', 'years', 'message', 'approved', 'createdAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.approved == false
+        && request.resource.data.species in ['dog', 'cat']
+        && isValidString(request.resource.data.petName, 1, 60)
+        && isOptionalString(request.resource.data, 'years', 40)
+        && isValidString(request.resource.data.message, 5, 600)
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    // Volunteer applications — owner or admin read, strict create allowlist
+    match /volunteers/{volunteerId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['ownerId', 'name', 'area', 'role', 'message', 'status', 'createdAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && isValidString(request.resource.data.name, 2, 100)
+        && isValidString(request.resource.data.area, 2, 100)
+        && request.resource.data.role in ['general', 'rescue', 'foster', 'transport', 'media', 'events']
+        && isOptionalString(request.resource.data, 'message', 600)
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    // Donations — positive numeric bounds and strict allowlist
+    match /donations/{donationId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['ownerId', 'fund', 'amountBdt', 'status', 'note', 'createdAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.fund in ['dogs', 'cats', 'general', 'vaccine', 'spay']
+        && request.resource.data.amountBdt is number
+        && request.resource.data.amountBdt >= 10
+        && request.resource.data.amountBdt <= 500000
+        && request.resource.data.status == 'pending'
+        && isOptionalString(request.resource.data, 'note', 300)
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    // Notifications — recipient can read and mark read only; created by admin/server
+    match /notifications/{notificationId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.get('recipientUid', '') == request.auth.uid);
+      allow create, delete: if isAdmin();
+      allow update: if isSignedIn()
+        && resource.data.get('recipientUid', '') == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
+        && request.resource.data.read == true
+        && request.resource.data.readAt == request.time;
+    }
+
+    // Immutable admin audit logs
+    match /admin_audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['actorUid', 'action', 'targetCollection', 'targetId', 'summary', 'createdAt'])
+        && request.resource.data.actorUid == request.auth.uid
+        && isValidString(request.resource.data.action, 2, 64)
+        && isValidString(request.resource.data.targetCollection, 2, 64)
+        && isValidString(request.resource.data.targetId, 1, 128)
+        && isValidString(request.resource.data.summary, 2, 400)
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

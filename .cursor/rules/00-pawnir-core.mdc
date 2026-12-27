@@ -1,0 +1,9 @@
+---
+description: Core PawNir v2 rules — read AGENTS.md and PLAN.md first
+alwaysApply: true
+---
+
+- Read `AGENTS.md` and the active task in `PLAN.md` before making edits.
+- Use `pnpm` exclusively (`pnpm verify` checks context drift, types, lint, and build).
+- Never commit secrets, `.env.local`, fake vet phone numbers, or unrelated analytics/CV files.
+- After changing routes, services, collections, or vet data, update the relevant doc in `docs/context/` and run `pnpm verify:context`.
