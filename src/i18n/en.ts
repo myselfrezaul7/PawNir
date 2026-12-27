@@ -1,0 +1,61 @@
+export const en = {
+  brand: {
+    name: "PawNir",
+    tagline: "Kuttawaala + Catwaala · BD",
+    helplineLabel: "DLS Vet Helpline",
+    helplineCopied: "DLS Helpline copied: 16358",
+    helplineDesc: "Bangladesh toll-free government veterinary support.",
+  },
+  nav: {
+    platform: "Platform",
+    consolidation: "Consolidation",
+    roadmap: "Roadmap",
+    home: "Home",
+    vets: "Vets",
+    adopt: "Adopt",
+    report: "Report",
+    more: "More",
+    donors: "Blood Donors",
+    fosters: "Foster Care",
+    memorial: "Memorial Wall",
+    guides: "Care Guides",
+    faq: "FAQ",
+    quiz: "Matchmaker Quiz",
+    community: "Community Hub",
+    volunteer: "Volunteer",
+    donate: "Donate",
+    shop: "PetBhai Shop",
+  },
+  hero: {
+    badge: "v2.0",
+    eyebrow: "64 Districts · 145 Verified Vets",
+    titlePrefix: "One home for every paw in",
+    titleAccent: "Bangladesh.",
+    subtitle:
+      "Uniting Kuttawaala and Catwaala under PawNir—bringing verified veterinary care, rescue adoptions, live lost-pet alerts, blood donors, and foster homes onto one mobile-first platform.",
+    searchLabel: "Search PawNir",
+    searchPlaceholder: "Search vets, pets, guides…",
+    searchHint: "Try Dhaka, 16358, or Mimi",
+    ctaPrimary: "Explore unified platform",
+    ctaSecondary: "Transition FAQ",
+    cardTitle: "Every fragile life matters",
+    cardSub: "17K+ Dog · 450K+ Cat · 64 Districts",
+    verified: "Verified",
+  },
+  pillars: {
+    eyebrow: "Unified Ecosystem",
+    title: "Six pillars. Zero fragmentation.",
+    tabAll: "All Paws",
+    tabDogs: "Dogs",
+    tabCats: "Cats",
+  },
+  faq: {
+    eyebrow: "Transition FAQ",
+    title: "Consolidating Kuttawaala & Catwaala",
+  },
+  footer: {
+    copyright: "© 2026 PawNir — Animal Safety & Care Network, Bangladesh.",
+  },
+};
+
+export type TranslationDict = typeof en;

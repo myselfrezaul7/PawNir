@@ -2,6 +2,7 @@
 
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 import type { ReactNode } from "react";
+import { LanguageProvider } from "@/contexts/LanguageContext";
 import { GlassToaster } from "@/components/liquid-glass/glass-toast";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -12,8 +13,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       enableSystem
       disableTransitionOnChange
     >
-      {children}
-      <GlassToaster side="bottom" align="center" />
+      <LanguageProvider>
+        {children}
+        <GlassToaster side="bottom" align="center" />
+      </LanguageProvider>
     </NextThemesProvider>
   );
 }

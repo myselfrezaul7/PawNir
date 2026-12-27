@@ -20,11 +20,11 @@ Single source of truth for building **PawNir** (`pawnir.com`) into Bangladesh's 
 
 ## Phase 1 — Unified Data, Deduplicated 64-District Vets, i18n & Security
 
-- [ ] **`P1-01`**: Create `scripts/merge-vets.mjs` to merge & deduplicate `kuttawaala` (`118` clinics) + `catwaala` (`101` clinics) + `data/portal_vets.json` into `src/data/vets.ts` (~135+ unique verified centers across all 64 districts & 8 divisions). **Done when:** zero duplicate IDs/phones, every clinic has valid division/district, DLS `16358` flagged via `usesHelpline: true`.
-- [ ] **`P1-02`**: Port PawNir JSON seed data (`adoption_listings.json`, `donors.json`, `fosters.json`, `lost_reports.json`, `reviews.json`) + Kuttawaala (`dogs.ts`, `resources.ts`, `quiz.ts`, `adSlots.ts`) + Catwaala (`cats.ts`, `memorials.ts`, `posts.ts`, `resources.ts`, `quiz.ts`) into typed `src/data/*` modules with `legacySource: "kuttawaala" | "catwaala" | "pawnir"`.
-- [ ] **`P1-03`**: Build unified bilingual EN/BN dictionary (`src/i18n/en.ts`, `src/i18n/bn.ts`) and `src/contexts/LanguageContext.tsx`. **Done when:** instant toggle switches UI copy without reload and persists preference.
-- [ ] **`P1-04`**: Set up Firebase client/admin SDKs (`src/lib/firebase.ts`, `src/lib/firebase-admin.ts`), Zod schemas (`src/lib/validation.ts`), rate limiter (`src/lib/rate-limit.ts`), and `AuditService` (`src/services/AuditService.ts`).
-- [ ] **`P1-05`**: Author default-deny `firestore.rules` & `storage.rules` covering all unified collections (`vets`, `animals`, `adoptions`, `bookings`, `blood_donors`, `donor_requests`, `fosters`, `foster_reviews`, `reports`, `alert_subscriptions`, `memorials`, `volunteers`, `donations`, `users`, `site_config`, `admin_audit_logs`). **Done when:** security audit scores >= 4/5 before deploying.
+- [x] **`P1-01`**: Create `scripts/merge-vets.mjs` to merge & deduplicate `kuttawaala` (`118` clinics) + `catwaala` (`101` clinics) + `data/portal_vets.json` (`4` bookable) into `src/data/vets.ts` (**145 unique verified centers across all 64 districts & 8 divisions**, 22 emergency centers, DLS `16358` flagged via `usesHelpline: true`).
+- [x] **`P1-02`**: Port PawNir JSON seed data + Kuttawaala & Catwaala datasets into typed `src/data/*` modules (`animals.ts`, `donors.ts`, `fosters.ts`, `lost-reports.ts`, `resources.ts`, `community.ts`) with `legacySource` tags.
+- [x] **`P1-03`**: Build unified bilingual EN/BN dictionary (`src/i18n/en.ts`, `src/i18n/bn.ts`) and `src/contexts/LanguageContext.tsx` with instant toggle and `localStorage` persistence.
+- [x] **`P1-04`**: Set up safe lazy Firebase SDK (`src/lib/firebase.ts`), Zod schemas & sanitizers (`src/lib/validation.ts`), rate limiter (`src/lib/rate-limit.ts`), and `AuditService` (`src/services/AuditService.ts`).
+- [x] **`P1-05`**: Author default-deny `firestore.rules` & `storage.rules` covering all unified collections (`vets`, `animals`, `adoptions`, `bookings`, `blood_donors`, `donor_requests`, `fosters`, `foster_reviews`, `reports`, `alert_subscriptions`, `memorials`, `volunteers`, `donations`, `users`, `site_config`, `admin_audit_logs`). Audited with `firebase-rules-auditor`.
 
 ---
 

@@ -5,6 +5,11 @@
 - **`myselfrezaul7/catwaala`**: 101 verified BD vet clinics (`src/data/vets.ts`), `cats.ts`, `memorials.ts`, `posts.ts`, `resources.ts` (`new-kitten-checklist`, `cat-nutrition-guide`, `local-vet-directory`), `quiz.ts`, 450K+ FB Community bridge.
 - **`PawNir` preserved seeds (`data/*.json`)**: `portal_vets.json` (bookable slots), `adoption_listings.json`, `donors.json`, `fosters.json`, `lost_reports.json`, `reviews.json`.
 
+## Verified Merge Result (`scripts/merge-vets.mjs` → `src/data/vets.ts`)
+- **Total unique verified clinics**: `145` (from `118` Kuttawaala + `101` Catwaala + `4` PawNir bookable)
+- **Districts covered**: `64 / 64` across all `8` divisions (`Dhaka: 49`, `Chattogram: 25`, `Khulna: 17`, `Rajshahi: 15`, `Barishal: 13`, `Sylhet: 10`, `Rangpur: 10`, `Mymensingh: 6`)
+- **24/7 & Emergency centers**: `22` · **Bookable partner clinics**: `4` · **National Helpline**: `16358`
+
 ## Deduplication Rules (Phase 1 `P1-01`)
 1. Normalize clinic name (lowercase, strip punctuation/branch words) + district + normalized digits-only phone.
 2. Merge overlapping services, hours, ratings, and verification badges; keep highest-quality Google Maps URL and website.

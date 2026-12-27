@@ -1,0 +1,77 @@
+import { z } from "zod";
+
+/**
+ * Strip HTML tags and ASCII control characters without entity-encoding quotes/ampersands.
+ */
+export function sanitizeInput(value: string, maxLength = 500): string {
+  return value
+    .replace(/<[^>]*>/g, "")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .trim()
+    .slice(0, maxLength);
+}
+
+/**
+ * Allow only explicit http(s) URLs.
+ */
+export function isSafeUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+export const bookingSchema = z.object({
+  vetId: z.string().min(2).max(120),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  time: z.string().min(3).max(20),
+  mode: z.enum(["online", "clinic"]),
+  notes: z.string().max(400).optional(),
+});
+
+export const lostReportSchema = z.object({
+  type: z.enum(["lost", "found", "injured"]),
+  species: z.enum(["dog", "cat", "other"]),
+  title: z.string().min(4).max(120),
+  description: z.string().min(10).max(1000),
+  area: z.string().min(2).max(100),
+  city: z.string().min(2).max(60),
+  contactName: z.string().min(2).max(80),
+  contactPhone: z.string().min(6).max(25),
+});
+
+export const adoptionApplicationSchema = z.object({
+  animalId: z.string().min(2).max(120),
+  applicantName: z.string().min(2).max(100),
+  phone: z.string().min(6).max(25),
+  area: z.string().min(2).max(120),
+  hasNettedWindows: z.boolean().optional(),
+  hasPriorPets: z.boolean(),
+  notes: z.string().max(800).optional(),
+});
+
+export const donorRequestSchema = z.object({
+  donorId: z.string().min(2).max(120),
+  species: z.enum(["dog", "cat"]),
+  neededBloodType: z.string().min(2).max(40),
+  clinicArea: z.string().min(2).max(120),
+  urgency: z.enum(["routine", "urgent", "critical"]),
+  message: z.string().min(10).max(500),
+});
+
+export const volunteerSchema = z.object({
+  name: z.string().min(2).max(100),
+  email: z.string().email().max(150),
+  phone: z.string().min(6).max(25),
+  role: z.enum(["general", "rescue", "foster", "transport", "media", "events"]),
+  message: z.string().max(600).optional(),
+});
+
+export const memorialSchema = z.object({
+  petName: z.string().min(1).max(60),
+  species: z.enum(["dog", "cat"]),
+  years: z.string().max(40).optional(),
+  message: z.string().min(5).max(600),
+});

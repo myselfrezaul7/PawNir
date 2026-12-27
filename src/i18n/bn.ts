@@ -1,0 +1,61 @@
+import type { TranslationDict } from "./en";
+
+export const bn: TranslationDict = {
+  brand: {
+    name: "PawNir",
+    tagline: "কুত্তাওয়ালা + ক্যাটওয়ালা · বাংলাদেশ",
+    helplineLabel: "DLS পশু হেল্পলাইন",
+    helplineCopied: "DLS হেল্পলাইন কপি হয়েছে: ১৬৩৫৮",
+    helplineDesc: "বাংলাদেশের টোল-ফ্রি সরকারি পশুচিকিৎসা সহায়তা।",
+  },
+  nav: {
+    platform: "প্ল্যাটফর্ম",
+    consolidation: "একীভূতকরণ",
+    roadmap: "রোডম্যাপ",
+    home: "হোম",
+    vets: "ভেট",
+    adopt: "দত্তক",
+    report: "রিপোর্ট",
+    more: "আরও",
+    donors: "রক্তদাতা",
+    fosters: "ফস্টার কেয়ার",
+    memorial: "স্মৃতি দেয়াল",
+    guides: "যত্ন গাইড",
+    faq: "প্রশ্নোত্তর",
+    quiz: "ম্যাচমেকার কুইজ",
+    community: "কমিউনিটি হাব",
+    volunteer: "স্বেচ্ছাসেবী",
+    donate: "সহায়তা করুন",
+    shop: "PetBhai শপ",
+  },
+  hero: {
+    badge: "v2.0",
+    eyebrow: "৬৪ জেলা · ১৪৫ যাচাইকৃত ভেট",
+    titlePrefix: "বাংলাদেশের প্রতিটি প্রাণীর জন্য",
+    titleAccent: "একটি নিরাপদ ঠিকানা।",
+    subtitle:
+      "কুত্তাওয়ালা ও ক্যাটওয়ালা এখন PawNir-এর ছায়ায়—যাচাইকৃত ভেট ডিরেক্টরি, কুকুর ও বিড়াল দত্তক, লাইভ নিখোঁজ সতর্কতা, রক্তদাতা এবং ফস্টার নেটওয়ার্ক এক মোবাইল-ফার্স্ট প্ল্যাটফর্মে।",
+    searchLabel: "PawNir-এ খুঁজুন",
+    searchPlaceholder: "ভেট, প্রাণী বা গাইড খুঁজুন…",
+    searchHint: "লিখুন: Dhaka, 16358, বা Mimi",
+    ctaPrimary: "প্ল্যাটফর্ম দেখুন",
+    ctaSecondary: "একীভূতকরণ তথ্য",
+    cardTitle: "প্রতিটি ছোট প্রাণ মূল্যবান",
+    cardSub: "১৭K+ কুকুর · ৪৫০K+ বিড়াল · ৬৪ জেলা",
+    verified: "যাচাইকৃত",
+  },
+  pillars: {
+    eyebrow: "সমন্বিত ইকোসিস্টেম",
+    title: "ছয়টি স্তম্ভ। শূন্য বিভাজন।",
+    tabAll: "সব প্রাণী",
+    tabDogs: "কুকুর",
+    tabCats: "বিড়াল",
+  },
+  faq: {
+    eyebrow: "রূপান্তর প্রশ্নোত্তর",
+    title: "কুত্তাওয়ালা ও ক্যাটওয়ালা একীভূতকরণ",
+  },
+  footer: {
+    copyright: "© ২০২৬ PawNir — অ্যানিমেল সেফটি ও কেয়ার নেটওয়ার্ক, বাংলাদেশ।",
+  },
+};

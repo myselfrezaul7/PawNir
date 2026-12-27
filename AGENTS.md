@@ -23,7 +23,7 @@
 1. **Liquid Glass Verbatim Rule**: `src/components/liquid-glass/` is copied verbatim from `onemorethink.dev` (`bilalgursen/liquid-glass`). Never rewrite, simplify, or tune shader/engine constants; customize only through documented props and Tailwind classes.
 2. **Data Integrity (Vets)**: Zero fake or sequential placeholder phone numbers. Only verified numbers or official DLS national vet helpline `16358` (`usesHelpline: true`).
 3. **Security & Validation**: Default-deny `firestore.rules` & `storage.rules`; sanitize and Zod-validate all user writes; enforce rate limiting; log admin mutations via `AuditService`; never weaken `next.config.ts` CSP headers or commit secrets/`.env.local`.
-4. **WCAG AA & 120Hz+ Performance**: Maintain >= 4.5:1 contrast across Light (`#faf9f6`) and Dark (`#09090b`) themes; respect `prefers-reduced-motion`; never pair `transition-all` with animated transforms; lazy-load Leaflet maps and Three.js canvases.
+4. **Mobile-First, WCAG AA & 120Hz+**: Zero horizontal overflow at `360px+`; >= 44px touch targets; use floating `GlassTabBar` mobile nav (`MobileBottomNav.tsx`); maintain >= 4.5:1 contrast across Light (`#faf9f6`) and Dark (`#09090b`) themes; respect `prefers-reduced-motion`; never pair `transition-all` with animated transforms; lazy-load Leaflet maps and Three.js canvases.
 5. **Brand Truthfulness**: PetBhai.com is an external e-commerce partner (never claim in-app retail checkout). Do not fabricate rescue counts or fake review ratings.
 6. **Repo Hygiene**: Zero unrelated analytics or personal CV/resume files. Keep PawNir 100% focused on animal welfare.
 7. **Anti-Drift & Reporting**: After changing routes, services, collections, vet data, or env vars, update only the affected context doc and run `pnpm verify:context`. Always report commit SHA and push/PR status at task end.
@@ -46,3 +46,21 @@ Load deeper layers **only** for the subsystem you are editing to minimize token 
 - Adding/verifying veterinary clinics → [`.agents/skills/update-vet-directory/SKILL.md`](.agents/skills/update-vet-directory/SKILL.md)
 - Creating a new route or feature → [`.agents/skills/add-feature-route/SKILL.md`](.agents/skills/add-feature-route/SKILL.md)
 - Syncing docs after structural edits → [`.agents/skills/sync-context-docs/SKILL.md`](.agents/skills/sync-context-docs/SKILL.md)
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
