@@ -16,11 +16,13 @@
 | `pnpm lint` | ESLint 9 check (vendored `src/components/liquid-glass/**` ignored) |
 | `pnpm build` | Production Next.js build |
 | `pnpm verify` | Run `verify:context` + `typecheck` + `lint` + `build` |
+| `pnpm preview:cf` | Build & preview locally on Cloudflare Workers (`workerd`) |
+| `pnpm deploy:cf` | Build & deploy to Cloudflare Workers (`wrangler`) |
 | `pnpm prepare:hooks` | Enable `.githooks/pre-commit` drift guard |
 
 ## Non-Negotiable Invariants
 
-1. **Liquid Glass Verbatim Rule**: `src/components/liquid-glass/` is copied verbatim from `onemorethink.dev` (`bilalgursen/liquid-glass`). Never rewrite, simplify, or tune shader/engine constants; customize only through documented props and Tailwind classes.
+1. **Liquid Glass Verbatim Rule**: `src/components/liquid-glass/` is copied verbatim from `onemorethink.dev` (`bilalgursen/liquid-glass`). Never rewrite, simplify, or tune shader/engine constants; customize only through documented props and Tailwind classes. Use [`GlassLinkButton`](src/components/shared/GlassLinkButton.tsx) when rendering `GlassButton` links from Server Components to avoid React 19 `React.Children.only` RSC errors.
 2. **Data Integrity (Vets)**: Zero fake or sequential placeholder phone numbers. Only verified numbers or official DLS national vet helpline `16358` (`usesHelpline: true`).
 3. **Security & Validation**: Default-deny `firestore.rules` & `storage.rules`; sanitize and Zod-validate all user writes; enforce rate limiting; log admin mutations via `AuditService`; never weaken `next.config.ts` CSP headers or commit secrets/`.env.local`.
 4. **Mobile-First, WCAG AA & 120Hz+**: Zero horizontal overflow at `360px+`; >= 44px touch targets; use floating `GlassTabBar` mobile nav (`MobileBottomNav.tsx`); maintain >= 4.5:1 contrast across Light (`#faf9f6`) and Dark (`#09090b`) themes; respect `prefers-reduced-motion`; never pair `transition-all` with animated transforms; lazy-load Leaflet maps and Three.js canvases.
@@ -36,6 +38,7 @@ Load deeper layers **only** for the subsystem you are editing to minimize token 
 | :--- | :--- | :--- |
 | Active roadmap, task IDs, acceptance checks | [`PLAN.md`](PLAN.md) | — |
 | App Router pages, layouts, API routes, CSP, SEO | [`src/app/AGENTS.md`](src/app/AGENTS.md) | [`docs/context/architecture.md`](docs/context/architecture.md) |
+| Cloudflare Workers deploy & Edge 301 redirects | — | [`docs/context/cloudflare-deploy-and-redirects.md`](docs/context/cloudflare-deploy-and-redirects.md) |
 | UI components, Liquid Glass, themes, i18n, perf | [`src/components/AGENTS.md`](src/components/AGENTS.md) | [`docs/context/design-system-liquid-glass.md`](docs/context/design-system-liquid-glass.md) |
 | Firebase services, rules, validation, auth | [`src/services/AGENTS.md`](src/services/AGENTS.md) | [`docs/context/security-and-firebase.md`](docs/context/security-and-firebase.md) |
 | 64-district vets, Kuttawaala/Catwaala migration | [`src/data/AGENTS.md`](src/data/AGENTS.md) | [`docs/context/consolidation-and-data.md`](docs/context/consolidation-and-data.md) |

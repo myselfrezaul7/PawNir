@@ -7,7 +7,7 @@
 - **Framework**: Next.js 16 (App Router) · React 19 · TypeScript (`strict`)
 - **Design System**: Tailwind CSS v4 · **Liquid Glass UI v4.0** (`onemorethink.dev`, WebGL2 with automatic CSS fallback)
 - **Backend**: Firebase (Auth, Firestore, Storage, Remote Config) · Next.js Route Handlers (`/api/*`)
-- **Hosting**: Vercel (+ Capacitor / TWA Android PWA readiness)
+- **Hosting**: **Cloudflare Workers** (`@opennextjs/cloudflare`, Dhaka/Singapore edge PoPs + Capacitor / TWA Android PWA readiness)
 - **Package Manager**: `pnpm`
 
 ## Quick Start

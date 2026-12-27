@@ -28,9 +28,11 @@ Single source of truth for building **PawNir** (`pawnir.com`) into Bangladesh's 
 
 ---
 
-## Phase 2 — Flagship Navigation Shell & Editorial Homepage
+## Phase 2 — Flagship Navigation Shell, Consolidation Routes, SEO & Cloudflare
 
-- [ ] **`P2-01`**: Build persistent `SiteHeader` (dual-theme PawNir logo, nav links, `⌘K` search trigger, EN/BN toggle, theme switch, auth button) and floating mobile `GlassTabBar` bottom navigation.
+- [x] **`P2-01`**: Build persistent `SiteHeader` (dual-theme PawNir logo, nav links to `/dogs`, `/cats`, `/vets`, `/guides`, `/about`, `/contact`, EN/BN toggle, theme switch, DLS `16358`), `SiteFooter`, `PageShell`, zero-CLS `MergeAnnouncementBanner`, and floating mobile `GlassTabBar` bottom navigation (`MobileBottomNav.tsx`).
+- [x] **`P2-01b`**: Configure **Cloudflare Workers** hosting (`@opennextjs/cloudflare`, `wrangler.jsonc`, `open-next.config.ts`, `pnpm preview:cf`, `pnpm deploy:cf`) and validated `vercel.json` (45 loop-free host-based 301 redirect rules).
+- [x] **`P2-01c`**: Ship dedicated top-level routes (`/dogs`, `/dogs/adopt`, `/dogs/report`, `/cats`, `/cats/adopt`, `/cats/report`, `/guides`, `/guides/[slug]` preserving all 6 legacy slugs, `/about`, `/contact`), explicit `https://pawnir.com` canonicals on every page, and dynamic `src/app/sitemap.ts` + `src/app/robots.ts` (static `public/sitemap.xml` & `public/robots.txt` removed).
 - [ ] **`P2-02`**: Upgrade `Home` (`/`) with live Firestore pulse counters (`Happening right now on PawNir`), Hero with rescued Deshi puppy & kitten artwork, multi-layer `GlassSearch` wired to real data, species switcher, and PetBhai partner banner (`PromoPetBhai.tsx`).
 - [ ] **`P2-03`**: Port and unify `SuccessStories` + interactive `BeforeAfterSlider` combining Kuttawaala (Mimi/Billu/Motu/Lalu/Tomi/Sheru/Chintu/Shonai) and Catwaala (Rani/Babu/Mochi/Simba/Mishti) happy tails.
 - [ ] **`P2-04`**: Port `SponsorAdBanner` & `EmergencyFAB` (quick call `16358` / jump to `/report`).
@@ -39,7 +41,7 @@ Single source of truth for building **PawNir** (`pawnir.com`) into Bangladesh's 
 
 ## Phase 3 — Unified 64-District Vet Directory & Booking (`/vets`)
 
-- [ ] **`P3-01`**: Build `/vets` (`VetFinder.tsx`, `VetCard.tsx`) with 8-division tabs (`GlassTabs`), 64-district selector (`GlassSelect`), clinic type & service filters, 24/7 Emergency switch, sort control, DLS `16358` banner, and one-tap Copy/Call/Directions (`GlassButtonGroup`).
+- [x] **`P3-01`**: Build `/vets` (`VetDirectoryClient.tsx`) with **145 unique clinics across 64 districts**, 8-division filters, clinic type selector, 24/7 Emergency toggle, instant search, DLS `16358` banner, and one-tap Copy/Call/Map actions.
 - [ ] **`P3-02`**: Add lazy-loaded Leaflet map view (toggle List / Map) with clustered markers across Bangladesh.
 - [ ] **`P3-03`**: Migrate PawNir's slot-safe vet appointment booking (`/api/bookings` + `GlassDateReel` + `GlassSlideToConfirm` + `Asia/Dhaka` conflict check) for partner clinics.
 
