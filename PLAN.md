@@ -33,9 +33,9 @@ Single source of truth for building **PawNir** (`pawnir.com`) into Bangladesh's 
 - [x] **`P2-01`**: Build persistent `SiteHeader` (dual-theme PawNir logo, nav links to `/dogs`, `/cats`, `/vets`, `/guides`, `/about`, `/contact`, EN/BN toggle, theme switch, DLS `16358`), `SiteFooter`, `PageShell`, zero-CLS `MergeAnnouncementBanner`, and floating mobile `GlassTabBar` bottom navigation (`MobileBottomNav.tsx`).
 - [x] **`P2-01b`**: Configure **Cloudflare Workers** hosting (`@opennextjs/cloudflare`, `wrangler.jsonc`, `open-next.config.ts`, `pnpm preview:cf`, `pnpm deploy:cf`) and validated `vercel.json` (45 loop-free host-based 301 redirect rules).
 - [x] **`P2-01c`**: Ship dedicated top-level routes (`/dogs`, `/dogs/adopt`, `/dogs/report`, `/cats`, `/cats/adopt`, `/cats/report`, `/guides`, `/guides/[slug]` preserving all 6 legacy slugs, `/about`, `/contact`), explicit `https://pawnir.com` canonicals on every page, and dynamic `src/app/sitemap.ts` + `src/app/robots.ts` (static `public/sitemap.xml` & `public/robots.txt` removed).
-- [ ] **`P2-02`**: Upgrade `Home` (`/`) with live Firestore pulse counters (`Happening right now on PawNir`), Hero with rescued Deshi puppy & kitten artwork, multi-layer `GlassSearch` wired to real data, species switcher, and PetBhai partner banner (`PromoPetBhai.tsx`).
-- [ ] **`P2-03`**: Port and unify `SuccessStories` + interactive `BeforeAfterSlider` combining Kuttawaala (Mimi/Billu/Motu/Lalu/Tomi/Sheru/Chintu/Shonai) and Catwaala (Rani/Babu/Mochi/Simba/Mishti) happy tails.
-- [ ] **`P2-04`**: Port `SponsorAdBanner` & `EmergencyFAB` (quick call `16358` / jump to `/report`).
+- [x] **`P2-02`**: Upgrade `Home` (`/`) with live Firestore pulse counters (`Happening right now on PawNir`), Hero with rescued Deshi puppy & kitten artwork, multi-layer `GlassSearch` wired to real data, species switcher, and PetBhai partner banner (`PromoPetBhai.tsx`).
+- [x] **`P2-03`**: Port and unify `SuccessStories` + interactive `BeforeAfterSlider` combining Kuttawaala (Mimi/Billu/Motu/Lalu/Tomi/Sheru/Chintu/Shonai) and Catwaala (Rani/Babu/Mochi/Simba/Mishti) happy tails.
+- [x] **`P2-04`**: Port `SponsorAdBanner` & `EmergencyFAB` (quick call `16358` / jump to `/report`).
 
 ---
 

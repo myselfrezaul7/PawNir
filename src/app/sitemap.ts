@@ -18,6 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/cats", changeFrequency: "daily", priority: 0.9 },
     { path: "/cats/adopt", changeFrequency: "daily", priority: 0.9 },
     { path: "/cats/report", changeFrequency: "daily", priority: 0.8 },
+    { path: "/report", changeFrequency: "daily", priority: 0.8 },
     { path: "/vets", changeFrequency: "weekly", priority: 0.95 },
     { path: "/guides", changeFrequency: "weekly", priority: 0.85 },
     { path: "/about", changeFrequency: "monthly", priority: 0.6 },

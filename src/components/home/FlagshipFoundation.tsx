@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
@@ -8,6 +9,7 @@ import {
   Cat,
   Dog,
   Droplets,
+  Heart,
   HeartHandshake,
   Home as HomeIcon,
   MapPin,
@@ -24,9 +26,14 @@ import {
 } from "@/components/liquid-glass/glass-accordion";
 import { GlassSearch, type GlassSearchLayer } from "@/components/liquid-glass/glass-search";
 import { toast } from "@/components/liquid-glass/glass-toast";
+import { EmergencyFAB } from "@/components/layout/EmergencyFAB";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { PromoPetBhai } from "@/components/home/PromoPetBhai";
+import { PulseSnapshot } from "@/components/home/PulseSnapshot";
+import { SponsorAdBanner } from "@/components/home/SponsorAdBanner";
+import { SuccessStories } from "@/components/home/SuccessStories";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { ANIMALS, COMMUNITY_BRIDGES, HAPPY_TAILS } from "@/data/animals";
 import { BLOOD_DONORS } from "@/data/donors";
@@ -227,6 +234,7 @@ const FAQ_ITEMS = [
 
 export function FlagshipFoundation({ initialSource }: { initialSource?: string }) {
   const { t } = useLanguage();
+  const router = useRouter();
   const [species, setSpecies] = useState<SpeciesFilter>("all");
 
   useEffect(() => {
@@ -245,11 +253,11 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
         value: "vets",
         label: "Vets",
         icon: <Stethoscope className="size-4" />,
-        items: VETS.slice(0, 60).map((vet) => ({
+        items: VETS.map((vet) => ({
           value: vet.id,
           label: vet.name,
           description: `${vet.district} · ${vet.usesHelpline ? "DLS 16358" : vet.phone}`,
-          keywords: [vet.district, vet.division, vet.type, ...vet.services],
+          keywords: [vet.district, vet.division, vet.type, vet.phone, ...vet.services],
         })),
       },
       {
@@ -270,6 +278,17 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
             keywords: [d.species, d.bloodType, d.city, "blood", "donor"],
           })),
         ],
+      },
+      {
+        value: "stories",
+        label: "Happy Tails",
+        icon: <Heart className="size-4" />,
+        items: HAPPY_TAILS.map((story) => ({
+          value: story.id,
+          label: `${story.petName} — Happy Tail`,
+          description: `${story.adopter}${story.area ? ` · ${story.area}` : ""}`,
+          keywords: [story.species, story.adopter, story.quote],
+        })),
       },
       {
         value: "guides",
@@ -321,9 +340,29 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
                 layers={searchLayers}
                 className="w-full"
                 onAction={(item, layer) => {
-                  toast.info(`${layer.label}: ${item.label}`, {
-                    description: item.description,
-                  });
+                  if (layer.value === "vets") {
+                    router.push(`/vets?q=${encodeURIComponent(item.label)}`);
+                    return;
+                  }
+                  if (layer.value === "guides") {
+                    router.push(`/guides/${item.value}`);
+                    return;
+                  }
+                  if (layer.value === "stories") {
+                    router.push("/#stories");
+                    return;
+                  }
+                  if (layer.value === "adopt") {
+                    const animal = ANIMALS.find((a) => a.id === item.value);
+                    if (animal) {
+                      router.push(animal.species === "cat" ? "/cats/adopt" : "/dogs/adopt");
+                      return;
+                    }
+                    const donor = BLOOD_DONORS.find((d) => d.id === item.value);
+                    if (donor) {
+                      router.push(donor.species === "cat" ? "/cats" : "/dogs");
+                    }
+                  }
                 }}
               />
               <p className="mt-2 text-xs text-muted-foreground">{t.hero.searchHint}</p>
@@ -372,6 +411,9 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
             </div>
           </div>
         </section>
+
+        {/* Live Firestore pulse snapshot with verified seed fallback */}
+        <PulseSnapshot />
 
         {/* Species Tabs & Core Pillars — dynamically updates on tab switch */}
         <section id="pillars" className="mt-14 sm:mt-20">
@@ -434,6 +476,14 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
           </div>
         </section>
 
+        {/* Unified Dog + Cat Happy Tails & interactive Before/After comparison */}
+        <SuccessStories />
+
+        {/* Transparently labeled open sponsor slot */}
+        <div className="mt-10 sm:mt-14">
+          <SponsorAdBanner placement="home" />
+        </div>
+
         {/* Consolidation Status & PetBhai Partner */}
         <section id="roadmap" className="mt-14 grid w-full gap-5 sm:mt-20 lg:grid-cols-12">
           <div className="min-w-0 rounded-3xl border border-border bg-surface p-5 sm:p-8 lg:col-span-8">
@@ -447,8 +497,8 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
               {[
                 ["Phase 0", "Foundation & Agent OS", "Done", true],
                 ["Phase 1", "145 Vets, Data, i18n & Rules", "Done", true],
-                ["Phase 2", "Hero, Stories & Mobile Nav", "Next", false],
-                ["Phase 3", "Vet Finder & Slot Booking", "Queued", false],
+                ["Phase 2", "Hero, Stories & Mobile Nav", "Done", true],
+                ["Phase 3", "Vet Map & Slot Booking", "Next", false],
                 ["Phase 4", "Adopt Hub & Lost/Found SOS", "Queued", false],
                 ["Phase 5–6", "Donors, Admin & 301 Sunset", "Queued", false],
               ].map(([phase, label, status, done]) => (
@@ -476,26 +526,7 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-col justify-between rounded-3xl border border-border bg-surface p-5 sm:p-8 lg:col-span-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Official Partner
-              </p>
-              <h3 className="mt-2 font-display text-2xl font-bold tracking-tight">PetBhai.com</h3>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                Trusted pet food, collars, litter, and essentials delivered across Bangladesh.
-                PawNir transparently links out to PetBhai and never claims in-app checkout.
-              </p>
-            </div>
-            <div className="mt-6">
-              <GlassButton asChild className="min-h-11 w-full justify-center">
-                <a href="https://www.petbhai.com" target="_blank" rel="noopener noreferrer">
-                  Visit PetBhai Store
-                  <ArrowUpRight className="size-4" />
-                </a>
-              </GlassButton>
-            </div>
-          </div>
+          <PromoPetBhai className="lg:col-span-4" />
         </section>
 
         {/* Consolidation FAQ */}
@@ -524,6 +555,7 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
 
       {/* Kuttawaala-style floating bottom glass navbar on mobile */}
       <MobileBottomNav />
+      <EmergencyFAB />
     </div>
   );
 }

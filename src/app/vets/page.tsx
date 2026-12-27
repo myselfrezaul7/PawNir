@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SponsorAdBanner } from "@/components/home/SponsorAdBanner";
 import { PageShell } from "@/components/layout/PageShell";
 import { VetDirectoryClient } from "@/components/vet/VetDirectoryClient";
 import { VET_STATS } from "@/data/vets";
@@ -9,7 +10,15 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://pawnir.com/vets" },
 };
 
-export default function VetsPage() {
+export default async function VetsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; emergency?: string }>;
+}) {
+  const params = await searchParams;
+  const initialQuery = typeof params.q === "string" ? params.q.slice(0, 100) : "";
+  const initialEmergency = params.emergency === "1" || params.emergency === "true";
+
   return (
     <PageShell>
       <section className="mb-8 max-w-3xl">
@@ -26,7 +35,14 @@ export default function VetsPage() {
         </p>
       </section>
 
-      <VetDirectoryClient />
+      <VetDirectoryClient
+        initialQuery={initialQuery}
+        initialEmergency={initialEmergency}
+      />
+
+      <div className="mt-10">
+        <SponsorAdBanner placement="vets" />
+      </div>
     </PageShell>
   );
 }

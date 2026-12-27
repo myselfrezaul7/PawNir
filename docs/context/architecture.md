@@ -10,10 +10,11 @@
 ## Active & Target Route Map
 | Route | Status | Purpose |
 | :--- | :--- | :--- |
-| `/` | Live | Flagship editorial home, multi-layer `GlassSearch`, merge banner |
+| `/` | Live | Flagship editorial home, live Firestore pulse snapshot, multi-layer `GlassSearch`, unified Happy Tails + `BeforeAfterSlider`, `PromoPetBhai`, `SponsorAdBanner`, `EmergencyFAB`, merge banner |
 | `/dogs`, `/dogs/adopt`, `/dogs/report` | Live | Dog hub (formerly Kuttawaala), free adoption, emergency SOS |
 | `/cats`, `/cats/adopt`, `/cats/report` | Live | Cat hub (formerly Catwaala), free adoption, emergency SOS |
-| `/vets` | Live | 145-clinic 64-district BD vet directory, division/type/24-7 filters, DLS `16358` |
+| `/report` | Live (Phase 2 triage) | Emergency species triage + `?species=dog|cat` redirects; full 4-step wizard lands in Phase 4 (`P4-04`) |
+| `/vets` | Live | 145-clinic 64-district BD vet directory, division/type/24-7 filters, DLS `16358`, `?q=` / `?emergency=1` deep links, vets `SponsorAdBanner` |
 | `/guides`, `/guides/[slug]` | Live | Unified Care Library preserving all 6 legacy slugs |
 | `/about`, `/contact` | Live | Mission, Kuttawaala + Catwaala union, PetBhai partner, DLS `16358` |
 | `/sitemap.xml`, `/robots.txt` | Live | Dynamic App Router SEO endpoints (`src/app/sitemap.ts`, `src/app/robots.ts`) |

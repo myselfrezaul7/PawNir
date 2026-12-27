@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { EmergencyFAB } from "@/components/layout/EmergencyFAB";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
@@ -12,6 +13,7 @@ export function PageShell({ children }: { children: ReactNode }) {
       </main>
       <SiteFooter />
       <MobileBottomNav />
+      <EmergencyFAB />
     </div>
   );
 }

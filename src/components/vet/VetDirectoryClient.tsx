@@ -15,11 +15,17 @@ import {
 type DivFilter = "All" | BangladeshDivision;
 type TypeFilter = "All" | VetClinicType;
 
-export function VetDirectoryClient() {
-  const [query, setQuery] = useState("");
+export function VetDirectoryClient({
+  initialQuery = "",
+  initialEmergency = false,
+}: {
+  initialQuery?: string;
+  initialEmergency?: boolean;
+} = {}) {
+  const [query, setQuery] = useState(initialQuery);
   const [division, setDivision] = useState<DivFilter>("All");
   const [clinicType, setClinicType] = useState<TypeFilter>("All");
-  const [emergencyOnly, setEmergencyOnly] = useState(false);
+  const [emergencyOnly, setEmergencyOnly] = useState(initialEmergency);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

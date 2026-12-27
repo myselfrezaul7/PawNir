@@ -54,6 +54,36 @@ export const ANIMALS: AnimalProfile[] = seedFromPawNir;
 export const HAPPY_TAILS: HappyTailStory[] = [
   // Kuttawaala (Dogs)
   {
+    id: "story-mimi",
+    petName: "Mimi",
+    species: "dog",
+    adopter: "Nusrat & Family",
+    area: "Mirpur, Dhaka",
+    quote:
+      "Mimi was a tiny, frightened pup when we first brought her home. Now she greets us at the door every evening with a happy little dance!",
+    legacySource: "kuttawaala",
+  },
+  {
+    id: "story-billu",
+    petName: "Billu",
+    species: "dog",
+    adopter: "Sabbir",
+    area: "Chattogram",
+    quote:
+      "We found Billu shivering alone on a rainy night. Today he's the first one at the door, tail wagging non-stop!",
+    legacySource: "kuttawaala",
+  },
+  {
+    id: "story-motu",
+    petName: "Motu",
+    species: "dog",
+    adopter: "Tania & Arif",
+    area: "Uttara, Dhaka",
+    quote:
+      "Motu arrived as a skinny little pup with big worried eyes. With good food and lots of love, he's grown into the happiest boy on our street!",
+    legacySource: "kuttawaala",
+  },
+  {
     id: "story-lalu",
     petName: "Lalu",
     species: "dog",
@@ -88,6 +118,16 @@ export const HAPPY_TAILS: HappyTailStory[] = [
     adopter: "TechStart Dhaka",
     quote:
       "Chintu brings so much joy to our office as a 1-month-old rescue puppy. He's our official Chief Morale Officer!",
+    legacySource: "kuttawaala",
+  },
+  {
+    id: "story-shonai",
+    petName: "Shonai",
+    species: "dog",
+    adopter: "The Karim Family",
+    area: "Sylhet",
+    quote:
+      "Shonai used to hide from everyone when he first came home. Now he naps in the sun beside us and follows us from room to room.",
     legacySource: "kuttawaala",
   },
   // Catwaala (Cats)
