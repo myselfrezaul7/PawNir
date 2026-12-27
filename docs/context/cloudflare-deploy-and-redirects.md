@@ -5,9 +5,14 @@ PawNir (`https://pawnir.com`) uses **Cloudflare Workers (`@opennextjs/cloudflare
 ## 1. Local Preview & Deploy
 
 ```bash
-pnpm preview:cf   # Build with @opennextjs/cloudflare and preview locally on workerd
-pnpm deploy:cf    # Build and deploy to Cloudflare Workers (requires `wrangler login`)
+pnpm run build:cf  # Build .open-next/worker.js & .open-next/assets via @opennextjs/cloudflare
+pnpm preview:cf    # Build with @opennextjs/cloudflare and preview locally on workerd
+pnpm deploy:cf     # Build and deploy to Cloudflare Workers (requires `wrangler login`)
 ```
+
+**Cloudflare Workers Builds (Dashboard Settings):**
+- **Build command**: `pnpm run build:cf` *(NOT `pnpm run build`, which only outputs `.next/`)*
+- **Deploy command**: `npx wrangler deploy`
 
 Configuration files:
 - [`open-next.config.ts`](../../open-next.config.ts) — OpenNext Cloudflare adapter
