@@ -13,8 +13,9 @@
     "verify:context": "node scripts/verify-context.mjs",
     "verify": "pnpm verify:context && pnpm typecheck && pnpm lint && pnpm build",
     "prepare:hooks": "git config core.hooksPath .githooks",
-    "preview:cf": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy:cf": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
+    "build:cf": "opennextjs-cloudflare build",
+    "preview:cf": "pnpm run build:cf && opennextjs-cloudflare preview",
+    "deploy:cf": "pnpm run build:cf && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@ui-sdk/core": "0.1.0-beta.13",
