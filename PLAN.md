@@ -42,8 +42,8 @@ Single source of truth for building **PawNir** (`pawnir.com`) into Bangladesh's 
 ## Phase 3 — Unified 64-District Vet Directory & Booking (`/vets`)
 
 - [x] **`P3-01`**: Build `/vets` (`VetDirectoryClient.tsx`) with **145 unique clinics across 64 districts**, 8-division filters, clinic type selector, 24/7 Emergency toggle, instant search, DLS `16358` banner, and one-tap Copy/Call/Map actions.
-- [ ] **`P3-02`**: Add lazy-loaded Leaflet map view (toggle List / Map) with clustered markers across Bangladesh.
-- [ ] **`P3-03`**: Migrate PawNir's slot-safe vet appointment booking (`/api/bookings` + `GlassDateReel` + `GlassSlideToConfirm` + `Asia/Dhaka` conflict check) for partner clinics.
+- [x] **`P3-02`**: Add lazy-loaded Leaflet map view (toggle List / Map) with clustered markers across Bangladesh.
+- [x] **`P3-03`**: Migrate PawNir's slot-safe vet appointment booking (`/api/bookings` + `GlassDateReel` + `GlassSlideToConfirm` + `Asia/Dhaka` conflict check) for partner clinics.
 
 ---
 

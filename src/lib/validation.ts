@@ -23,13 +23,30 @@ export function isSafeUrl(url: string): boolean {
   }
 }
 
+export const bookingPetSpeciesSchema = z.enum(["dog", "cat", "bird", "rabbit", "other"]);
+
 export const bookingSchema = z.object({
-  vetId: z.string().min(2).max(120),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  time: z.string().min(3).max(20),
+  vetId: z.string().trim().min(2).max(120),
+  date: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/),
+  time: z.string().trim().min(3).max(20),
   mode: z.enum(["online", "clinic"]),
-  notes: z.string().max(400).optional(),
+  petName: z.string().trim().min(1).max(60).optional(),
+  petSpecies: bookingPetSpeciesSchema.optional(),
+  notes: z.string().trim().max(400).optional(),
 });
+
+export const availabilityQuerySchema = z.object({
+  date: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/),
+  mode: z.enum(["online", "clinic"]),
+});
+
+export const bookingCancelSchema = z.object({
+  action: z.literal("cancel"),
+});
+
+export const bookingIdSchema = z.string().trim().regex(/^[A-Za-z0-9_-]{8,128}$/);
+
+export type BookingInput = z.infer<typeof bookingSchema>;
 
 export const lostReportSchema = z.object({
   type: z.enum(["lost", "found", "injured"]),

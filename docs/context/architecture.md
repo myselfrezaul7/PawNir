@@ -14,7 +14,9 @@
 | `/dogs`, `/dogs/adopt`, `/dogs/report` | Live | Dog hub (formerly Kuttawaala), free adoption, emergency SOS |
 | `/cats`, `/cats/adopt`, `/cats/report` | Live | Cat hub (formerly Catwaala), free adoption, emergency SOS |
 | `/report` | Live (Phase 2 triage) | Emergency species triage + `?species=dog|cat` redirects; full 4-step wizard lands in Phase 4 (`P4-04`) |
-| `/vets` | Live | 145-clinic 64-district BD vet directory, division/type/24-7 filters, DLS `16358`, `?q=` / `?emergency=1` deep links, vets `SponsorAdBanner` |
+| `/vets` | Live | 145-clinic 64-district BD vet directory, division/type/24-7 filters, DLS `16358`, `?q=` / `?emergency=1` deep links, vets `SponsorAdBanner`, lazy Leaflet `VetMap` List/Map toggle with marker clusters, partner `BookingDialog` (`GlassDateReel` + `GlassSlideToConfirm`) |
+| `/api/vets/[id]/availability` | Live | Bearer-authenticated `GET` live slot availability for the 4 bookable partner clinics (`Asia/Dhaka`, today..+60 days) |
+| `/api/bookings`, `/api/bookings/[id]` | Live | Bearer-authenticated `GET`/`POST` bookings and `PATCH` cancel; Admin SDK token verification, Zod + rate limits, transactional `booking_slots` conflict guard via `BookingService` |
 | `/guides`, `/guides/[slug]` | Live | Unified Care Library preserving all 6 legacy slugs |
 | `/about`, `/contact` | Live | Mission, Kuttawaala + Catwaala union, PetBhai partner, DLS `16358` |
 | `/sitemap.xml`, `/robots.txt` | Live | Dynamic App Router SEO endpoints (`src/app/sitemap.ts`, `src/app/robots.ts`) |

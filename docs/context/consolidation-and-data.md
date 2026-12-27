@@ -9,6 +9,8 @@
 - **Total unique verified clinics**: `145` (from `118` Kuttawaala + `101` Catwaala + `4` PawNir bookable)
 - **Districts covered**: `64 / 64` across all `8` divisions (`Dhaka: 49`, `Chattogram: 25`, `Khulna: 17`, `Rajshahi: 15`, `Barishal: 13`, `Sylhet: 10`, `Rangpur: 10`, `Mymensingh: 6`)
 - **24/7 & Emergency centers**: `22` · **Bookable partner clinics**: `4` · **National Helpline**: `16358`
+- **Map coordinates**: `src/data/district-coordinates.ts` maps all 64 districts to approximate district centers from `open-admin-data/bangladesh-administrative-divisions` (CC-BY-4.0); UI must label markers as approximate district locations, never exact clinic GPS.
+- **Bookable partner mapping**: `src/data/bookable-vets.ts` enriches `data/portal_vets.json` (schedules, modes, fees) and maps legacy IDs to consolidated `vets.ts` IDs (e.g., `vet-nusrat-jahan` → `vet-dhaka-pawfect-veterinary-clinic-vet-nusrat-jahan`); do not hand-edit generated `vets.ts`.
 
 ## Deduplication Rules (Phase 1 `P1-01`)
 1. Normalize clinic name (lowercase, strip punctuation/branch words) + district + normalized digits-only phone.

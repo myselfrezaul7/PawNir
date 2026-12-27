@@ -88,30 +88,18 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
-    // Bookings — owner or admin; vetId verified; owner may only cancel pending/confirmed bookings
+    // Bookings — server-authoritative writes via /api/bookings (Admin SDK); owners and
+    // admins may read; all client create/update/delete are denied so slot conflicts are
+    // validated transactionally on the server.
     match /bookings/{bookingId} {
       allow read: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
-      allow create: if isSignedIn()
-        && request.resource.data.keys().hasOnly(['ownerId', 'vetId', 'date', 'time', 'mode', 'notes', 'status', 'createdAt', 'updatedAt'])
-        && request.resource.data.ownerId == request.auth.uid
-        && request.resource.data.status == 'pending'
-        && isValidString(request.resource.data.vetId, 2, 120)
-        && exists(/databases/$(database)/documents/vets/$(request.resource.data.vetId))
-        && isValidString(request.resource.data.date, 10, 10)
-        && isValidString(request.resource.data.time, 3, 20)
-        && request.resource.data.mode in ['online', 'clinic']
-        && isOptionalString(request.resource.data, 'notes', 400)
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
-      allow update: if isAdmin() || (
-        isSignedIn()
-        && resource.data.get('ownerId', '') == request.auth.uid
-        && resource.data.get('status', '') in ['pending', 'confirmed']
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
-        && request.resource.data.status == 'cancelled'
-        && request.resource.data.updatedAt == request.time
-      );
-      allow delete: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Server-only slot locks written transactionally by the Admin SDK from /api/bookings.
+    // Clients must never read or mutate these documents.
+    match /booking_slots/{slotId} {
+      allow read, write: if false;
     }
 
     // Adoption applications — applicant or admin only
