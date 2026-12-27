@@ -1,10 +1,15 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
+import { MergeAnnouncementBanner } from "@/components/layout/MergeAnnouncementBanner";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://pawnir.com"),
+  metadataBase: new URL("https://pawnir.com"),
+  alternates: {
+    canonical: "https://pawnir.com",
+  },
   title: {
     default: "PawNir — Bangladesh's Animal Safety, Rescue & Vet Care Network",
     template: "%s | PawNir",
@@ -15,6 +20,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_BD",
+    url: "https://pawnir.com",
     siteName: "PawNir",
     title: "PawNir — One Home for Animal Safety & Care in Bangladesh",
     description:
@@ -37,6 +43,9 @@ export const viewport: Viewport = {
   ],
 };
 
+const BANNER_PREPAINT_SCRIPT =
+  'try{if(localStorage.getItem("pawnir_merge_banner_dismissed")==="1"){document.documentElement.dataset.mergeBannerDismissed="true";}}catch(e){}';
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
@@ -50,7 +59,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body className="min-h-screen bg-background text-foreground antialiased">
-        <ThemeProvider>{children}</ThemeProvider>
+        <Script id="pawnir-banner-prepaint" strategy="beforeInteractive">
+          {BANNER_PREPAINT_SCRIPT}
+        </Script>
+        <ThemeProvider>
+          <MergeAnnouncementBanner />
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

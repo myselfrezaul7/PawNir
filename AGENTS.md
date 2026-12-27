@@ -2,7 +2,7 @@
 
 **PawNir** (`https://pawnir.com`) is Bangladesh's unified animal safety, veterinary care, rescue, adoption, blood donor, foster, and community platform—consolidating **Kuttawaala** (dogs) and **Catwaala** (cats) under one flagship brand.
 
-- **Stack**: Next.js 16 (App Router, `src/`), React 19, TypeScript (`strict`, `@/*` alias), Tailwind CSS v4, **Liquid Glass UI v4.0** (`onemorethink.dev`, WebGL2 + CSS fallback), Firebase (Auth, Firestore, Storage, Remote Config), Vercel.
+- **Stack**: Next.js 16 (App Router, `src/`), React 19, TypeScript (`strict`, `@/*` alias), Tailwind CSS v4, **Liquid Glass UI v4.0** (`onemorethink.dev`, WebGL2 + CSS fallback), Firebase (Auth, Firestore, Storage, Remote Config), **Cloudflare Workers** (`@opennextjs/cloudflare`).
 - **Package Manager**: `pnpm` only (never mix `npm` / `yarn` lockfiles).
 - **Legacy Archive**: Vanilla Node.js monolith (`v1`) is preserved on branch `legacy-node-v1`.
 

@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit",
     "verify:context": "node scripts/verify-context.mjs",
     "verify": "pnpm verify:context && pnpm typecheck && pnpm lint && pnpm build",
-    "prepare:hooks": "git config core.hooksPath .githooks"
+    "prepare:hooks": "git config core.hooksPath .githooks",
+    "preview:cf": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy:cf": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@ui-sdk/core": "0.1.0-beta.13",
@@ -30,6 +32,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
     "@tailwindcss/postcss": "^4.1.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.2.0",
@@ -38,7 +41,8 @@
     "eslint": "^9.0.0",
     "eslint-config-next": "^16.1.6",
     "tailwindcss": "^4.1.0",
-    "typescript": "^5.8.0"
+    "typescript": "^5.8.0",
+    "wrangler": "^4.177.0"
   },
   "keywords": [
     "pawnir",

@@ -1,8 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useTheme } from "next-themes";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
   BookOpen,
@@ -12,21 +11,11 @@ import {
   HeartHandshake,
   Home as HomeIcon,
   MapPin,
-  Moon,
-  Phone,
   ShieldCheck,
   Sparkles,
   Stethoscope,
-  Sun,
 } from "lucide-react";
-import {
-  GlassBadge,
-  GlassButton,
-  GlassButtonGroup,
-  GlassButtonGroupItem,
-  GlassCard,
-  GlassTabs,
-} from "@/components/liquid-glass";
+import { GlassBadge, GlassButton, GlassCard, GlassTabs } from "@/components/liquid-glass";
 import {
   GlassAccordion,
   GlassAccordionContent,
@@ -36,6 +25,8 @@ import {
 import { GlassSearch, type GlassSearchLayer } from "@/components/liquid-glass/glass-search";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { ANIMALS, COMMUNITY_BRIDGES, HAPPY_TAILS } from "@/data/animals";
 import { BLOOD_DONORS } from "@/data/donors";
@@ -216,7 +207,7 @@ const FAQ_ITEMS = [
   },
   {
     value: "links-preserved",
-    question: "Will old kuttawaala.com and catwaala.com links keep working?",
+    question: "Will old Kuttawaala and Catwaala links keep working?",
     answer:
       "Yes. During Phase 6, permanent 301 Edge redirects map every route (/find-vet, /adopt, /report, /memorial, /faq, /quiz, /donate, /volunteer, /resources/*) directly to its upgraded PawNir counterpart with zero SEO or bookmark loss.",
   },
@@ -234,13 +225,9 @@ const FAQ_ITEMS = [
   },
 ];
 
-const emptySubscribe = () => () => {};
-
 export function FlagshipFoundation({ initialSource }: { initialSource?: string }) {
-  const { resolvedTheme, setTheme } = useTheme();
-  const { locale, t, toggleLocale } = useLanguage();
+  const { t } = useLanguage();
   const [species, setSpecies] = useState<SpeciesFilter>("all");
-  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   useEffect(() => {
     if (!initialSource) return;
@@ -301,87 +288,7 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
 
   return (
     <div className="min-h-screen overflow-x-clip bg-background text-foreground">
-      {/* Quiet Editorial Header */}
-      <header className="sticky top-0 z-40 border-b border-border/80 bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-8">
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-            <div className="relative size-9 shrink-0 overflow-hidden rounded-xl border border-border bg-surface">
-              <Image
-                src="/pawnir-logo.png"
-                alt="PawNir logo"
-                fill
-                sizes="36px"
-                className="object-contain p-1 dark:hidden"
-                priority
-              />
-              <Image
-                src="/pawnir-logo-dark.png"
-                alt="PawNir logo"
-                fill
-                sizes="36px"
-                className="hidden object-contain p-1 dark:block"
-                priority
-              />
-            </div>
-            <div className="min-w-0">
-              <p className="truncate font-display text-base font-bold leading-none tracking-tight">
-                {t.brand.name}
-              </p>
-              <p className="mt-0.5 truncate text-[11px] font-medium text-muted-foreground">
-                {t.brand.tagline}
-              </p>
-            </div>
-          </div>
-
-          <nav className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex">
-            <a href="#pillars" className="transition-colors hover:text-foreground">
-              {t.nav.platform}
-            </a>
-            <a href="#consolidation" className="transition-colors hover:text-foreground">
-              {t.nav.consolidation}
-            </a>
-            <a href="#roadmap" className="transition-colors hover:text-foreground">
-              {t.nav.roadmap}
-            </a>
-          </nav>
-
-          <GlassButtonGroup aria-label="Language, theme and helpline" className="shrink-0">
-            <GlassButtonGroupItem
-              aria-label="Toggle language between English and Bengali"
-              onClick={toggleLocale}
-              className="min-h-10 px-2.5 text-xs font-semibold sm:min-h-9"
-            >
-              {locale === "en" ? "BN" : "EN"}
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem
-              aria-label="Toggle color theme"
-              onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-              className="min-h-10 min-w-10 sm:min-h-9 sm:min-w-9"
-            >
-              {mounted && resolvedTheme === "dark" ? (
-                <Sun className="size-4" />
-              ) : (
-                <Moon className="size-4" />
-              )}
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem
-              aria-label="Copy DLS national veterinary helpline 16358"
-              onClick={() => {
-                if (typeof navigator !== "undefined" && navigator.clipboard) {
-                  void navigator.clipboard.writeText("16358");
-                }
-                toast.success(t.brand.helplineCopied, {
-                  description: t.brand.helplineDesc,
-                });
-              }}
-              className="min-h-10 min-w-10 sm:min-h-9 sm:px-3"
-            >
-              <Phone className="size-4" />
-              <span className="hidden sm:inline">16358</span>
-            </GlassButtonGroupItem>
-          </GlassButtonGroup>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-7 sm:px-8 sm:pt-14 md:pb-20">
         {/* Hero Stage — strictly zero overflow on 360px+ */}
@@ -613,37 +520,7 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
         </section>
       </main>
 
-      <footer className="border-t border-border/80 bg-surface pb-24 md:pb-0">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-muted-foreground sm:flex-row sm:items-center sm:px-8">
-          <p>{t.footer.copyright}</p>
-          <div className="flex flex-wrap items-center gap-4">
-            <a
-              href="https://www.kuttawaala.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="py-1.5 hover:text-foreground"
-            >
-              Kuttawaala (Dogs)
-            </a>
-            <a
-              href="https://www.catwaala.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="py-1.5 hover:text-foreground"
-            >
-              Catwaala (Cats)
-            </a>
-            <a
-              href="https://www.petbhai.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="py-1.5 hover:text-foreground"
-            >
-              PetBhai Shop
-            </a>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
 
       {/* Kuttawaala-style floating bottom glass navbar on mobile */}
       <MobileBottomNav />

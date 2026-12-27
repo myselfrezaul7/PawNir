@@ -1,0 +1,67 @@
+import type { Metadata } from "next";
+import { ArrowUpRight, ShieldCheck } from "lucide-react";
+import { PageShell } from "@/components/layout/PageShell";
+import { GlassCard } from "@/components/liquid-glass";
+import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
+import { VET_STATS } from "@/data/vets";
+
+export const metadata: Metadata = {
+  title: "About PawNir — Uniting Kuttawaala & Catwaala",
+  description:
+    "Learn how Kuttawaala and Catwaala united under PawNir to build Bangladesh's single, verified animal welfare, rescue, adoption, and veterinary care platform.",
+  alternates: { canonical: "https://pawnir.com/about" },
+};
+
+export default function AboutPage() {
+  return (
+    <PageShell>
+      <section className="max-w-3xl">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/15 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+          <ShieldCheck className="size-3.5" /> Non-Profit Animal Welfare Mission
+        </span>
+        <h1 className="mt-4 font-display text-3xl font-bold tracking-tight sm:text-5xl">
+          Stronger together under PawNir.
+        </h1>
+        <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
+          For years, <strong className="font-semibold text-foreground">Kuttawaala</strong> (dogs)
+          and <strong className="font-semibold text-foreground">Catwaala</strong> (cats) served
+          hundreds of thousands of Bangladeshi animal lovers on separate websites. Today, we unite
+          our directories, guides, rescue communities, blood donor registry, and foster networks
+          under one flagship platform: <strong className="font-semibold text-foreground">PawNir</strong>.
+        </p>
+      </section>
+
+      <section className="mt-10 grid gap-4 sm:grid-cols-3">
+        <GlassCard className="rounded-2xl border border-border/70 p-5">
+          <p className="font-display text-3xl font-bold">{VET_STATS.totalClinics}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Unique verified vet centers</p>
+        </GlassCard>
+        <GlassCard className="rounded-2xl border border-border/70 p-5">
+          <p className="font-display text-3xl font-bold">{VET_STATS.districtsCovered}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Districts covered across Bangladesh</p>
+        </GlassCard>
+        <GlassCard className="rounded-2xl border border-border/70 p-5">
+          <p className="font-display text-3xl font-bold">100%</p>
+          <p className="mt-1 text-xs text-muted-foreground">Free community adoptions &amp; support</p>
+        </GlassCard>
+      </section>
+
+      <section className="mt-10 max-w-3xl rounded-3xl border border-border bg-surface p-6 sm:p-8">
+        <h2 className="font-display text-2xl font-bold">Official E-Commerce Partner: PetBhai.com</h2>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          PetBhai.com is our external e-commerce partner for trusted dog and cat nutrition, litter,
+          collars, and care essentials delivered across Bangladesh. PawNir links transparently to
+          PetBhai and does not process retail checkout in-app.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <GlassLinkButton href="https://www.petbhai.com" external className="min-h-11">
+            Visit PetBhai Store <ArrowUpRight className="size-4" />
+          </GlassLinkButton>
+          <GlassLinkButton href="/contact" className="min-h-11">
+            Contact &amp; Volunteer
+          </GlassLinkButton>
+        </div>
+      </section>
+    </PageShell>
+  );
+}

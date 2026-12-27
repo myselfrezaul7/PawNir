@@ -60,6 +60,10 @@ body {
   outline-offset: 2px;
 }
 
+[data-merge-banner-dismissed="true"] [data-merge-banner] {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

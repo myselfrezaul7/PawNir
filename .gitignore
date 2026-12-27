@@ -28,4 +28,6 @@ yarn-error.log*
 Thumbs.db
 *.tsbuildinfo
 .vercel
+.open-next/
+.wrangler/
 data/tenants/

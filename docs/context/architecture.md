@@ -5,23 +5,19 @@
 - **Language**: TypeScript 5 (`strict: true`, `@/*` → `./src/*`)
 - **UI**: React 19, Tailwind CSS v4 (`@tailwindcss/postcss`), Liquid Glass UI v4.0 (`onemorethink.dev`)
 - **Backend**: Firebase (Auth, Cloud Firestore, Storage, Remote Config) + Next.js Route Handlers (`/api/*`)
-- **Hosting & Mobile**: Vercel Edge + PWA manifest + Capacitor (`capacitor.config.json`) + TWA (`twa-manifest.json`, `.well-known/assetlinks.json`)
+- **Hosting & Mobile**: **Cloudflare Workers** (`@opennextjs/cloudflare`, unlimited bandwidth, Dhaka/Singapore edge PoPs) + PWA manifest + Capacitor (`capacitor.config.json`) + TWA (`twa-manifest.json`, `.well-known/assetlinks.json`). See [`cloudflare-deploy-and-redirects.md`](cloudflare-deploy-and-redirects.md).
 
-## Target Route Map
-| Route | Purpose | Phase |
+## Active & Target Route Map
+| Route | Status | Purpose |
 | :--- | :--- | :--- |
-| `/` | Flagship editorial home, multi-layer `GlassSearch`, live pulse, Happy Tails | Phase 0 / 2 |
-| `/vets` | Merged 64-district BD vet directory, Leaflet map, slot-safe booking (`/find-vet` → 301 `/vets`) | Phase 3 |
-| `/adopt`, `/adopt/[id]`, `/adoption-form` | Unified dog & cat adoption hub, dynamic OG card, printable & PDF agreement | Phase 4 |
-| `/lost-found`, `/report` | Live lost/found feed, sightings, area alerts, 4-step emergency wizard | Phase 4 |
-| `/donors` | Cat (`A/B/AB`) & dog (`DEA 1.1-/+`) blood donor registry & consent requests | Phase 5 |
-| `/fosters` | Verified foster/shelter map, capacity tags & operator-verified reviews | Phase 5 |
-| `/memorial` | Rainbow Bridge Memorial Sanctuary (dogs + cats, lazy Three.js lanterns) | Phase 5 |
-| `/resources`, `/resources/[slug]` | Unified Care Library (all Kuttawaala & Catwaala guides) | Phase 5 |
-| `/faq`, `/quiz` | Categorized FAQ (`GlassAccordion`) & dual-species matchmaker quiz | Phase 5 |
-| `/community`, `/volunteer`, `/donate` | FB community spotlights, volunteer squad, transparent rescue funds | Phase 5 |
-| `/dashboard`, `/profile` | Authenticated pet owner portal, bookings, alerts, donor status | Phase 5 |
-| `/admin/*` | Role-guarded unified moderation & operations console with audit logs | Phase 6 |
+| `/` | Live | Flagship editorial home, multi-layer `GlassSearch`, merge banner |
+| `/dogs`, `/dogs/adopt`, `/dogs/report` | Live | Dog hub (formerly Kuttawaala), free adoption, emergency SOS |
+| `/cats`, `/cats/adopt`, `/cats/report` | Live | Cat hub (formerly Catwaala), free adoption, emergency SOS |
+| `/vets` | Live | 145-clinic 64-district BD vet directory, division/type/24-7 filters, DLS `16358` |
+| `/guides`, `/guides/[slug]` | Live | Unified Care Library preserving all 6 legacy slugs |
+| `/about`, `/contact` | Live | Mission, Kuttawaala + Catwaala union, PetBhai partner, DLS `16358` |
+| `/sitemap.xml`, `/robots.txt` | Live | Dynamic App Router SEO endpoints (`src/app/sitemap.ts`, `src/app/robots.ts`) |
+| `/donors`, `/fosters`, `/memorial`, `/admin/*` | Queued | Phase 5–6 expanded interactive modules & moderation console |
 
 ## Legacy v1 Archive
 The previous zero-dependency Node.js monolith (`server.js`, `public/app.js`, etc.) is preserved on git branch `legacy-node-v1` (commit `e1e9250`).
