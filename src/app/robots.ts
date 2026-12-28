@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/admin/", "/auth/"],
+        disallow: ["/api/", "/admin/", "/dashboard", "/profile", "/offline"],
       },
     ],
     sitemap: "https://pawnir.com/sitemap.xml",

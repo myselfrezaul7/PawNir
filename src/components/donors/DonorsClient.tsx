@@ -1,0 +1,529 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  CheckCircle2,
+  HeartPulse,
+  MapPin,
+  Plus,
+  Search,
+  ShieldCheck,
+  Weight,
+} from "lucide-react";
+import {
+  GlassBadge,
+  GlassButton,
+  GlassSlideToConfirm,
+  GlassTabs,
+} from "@/components/liquid-glass";
+import {
+  GlassDialog,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogTitle,
+} from "@/components/liquid-glass/glass-dialog";
+import {
+  BLOOD_DONORS,
+  getCompatibleDonorTypes,
+  type BloodDonorPublic,
+} from "@/data/donors";
+
+const STORAGE_KEY = "pawnir_local_donors_v1";
+
+const DOG_TYPES = ["DEA 1.1- (Universal)", "DEA 1.1+"];
+const CAT_TYPES = ["Type A", "Type B", "Type AB"];
+
+function loadLocalDonors(): BloodDonorPublic[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function DonorsClient() {
+  const [species, setSpecies] = useState<"dog" | "cat">("dog");
+  const [recipientType, setRecipientType] = useState<string>(DOG_TYPES[0]);
+  const [query, setQuery] = useState("");
+  const [localDonors, setLocalDonors] = useState<BloodDonorPublic[]>(() => loadLocalDonors());
+  const [selectedDonor, setSelectedDonor] = useState<BloodDonorPublic | null>(null);
+  const [registerOpen, setRegisterOpen] = useState(false);
+
+  // Request modal state
+  const [clinicArea, setClinicArea] = useState("");
+  const [urgency, setUrgency] = useState<"routine" | "urgent" | "critical">("urgent");
+  const [reqMessage, setReqMessage] = useState("");
+  const [submittingReq, setSubmittingReq] = useState(false);
+  const [requestRef, setRequestRef] = useState<string | null>(null);
+  const [reqError, setReqError] = useState<string | null>(null);
+
+  // Register modal state
+  const [regName, setRegName] = useState("");
+  const [regSpecies, setRegSpecies] = useState<"dog" | "cat">("dog");
+  const [regBloodType, setRegBloodType] = useState(DOG_TYPES[0]);
+  const [regWeight, setRegWeight] = useState("22");
+  const [regArea, setRegArea] = useState("");
+  const [regCity, setRegCity] = useState("Dhaka");
+  const [regVaccinated, setRegVaccinated] = useState(true);
+  const [regError, setRegError] = useState<string | null>(null);
+
+  const compatibleTypes = useMemo(
+    () => getCompatibleDonorTypes(species, recipientType),
+    [species, recipientType],
+  );
+
+  const allDonors = useMemo(() => [...localDonors, ...BLOOD_DONORS], [localDonors]);
+
+  const filteredDonors = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return allDonors.filter((d) => {
+      if (d.species !== species) return false;
+      if (q && !`${d.petName} ${d.area} ${d.city} ${d.bloodType}`.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [allDonors, species, query]);
+
+  const handleSpeciesChange = (val: string) => {
+    const next = val === "cat" ? "cat" : "dog";
+    setSpecies(next);
+    setRecipientType(next === "cat" ? CAT_TYPES[0] : DOG_TYPES[0]);
+  };
+
+  const openRequestModal = (donor: BloodDonorPublic) => {
+    setSelectedDonor(donor);
+    setRequestRef(null);
+    setReqError(null);
+    setClinicArea(`${donor.area}, ${donor.city}`);
+    setReqMessage("");
+    setUrgency("urgent");
+  };
+
+  const handleConfirmRequest = async () => {
+    if (!selectedDonor || submittingReq) return;
+    setReqError(null);
+    if (clinicArea.trim().length < 2 || reqMessage.trim().length < 10) {
+      setReqError("Please enter the clinic area and a short message (at least 10 characters).");
+      return;
+    }
+    setSubmittingReq(true);
+    try {
+      const res = await fetch("/api/donors/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          donorId: selectedDonor.id,
+          species: selectedDonor.species,
+          neededBloodType: recipientType,
+          clinicArea: clinicArea.trim(),
+          urgency,
+          message: reqMessage.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setReqError(json?.error || "Could not submit request. Please try again.");
+        return;
+      }
+      setRequestRef(json.referenceId || "REQUESTED");
+    } catch {
+      setReqError("Network error while sending donor request.");
+    } finally {
+      setSubmittingReq(false);
+    }
+  };
+
+  const handleRegisterDonor = (e: React.FormEvent) => {
+    e.preventDefault();
+    setRegError(null);
+    const weightNum = Number(regWeight);
+    if (!regName.trim() || !regArea.trim() || !regCity.trim() || Number.isNaN(weightNum) || weightNum < 2) {
+      setRegError("Please fill in pet name, valid weight (kg), area, and city.");
+      return;
+    }
+    const created: BloodDonorPublic = {
+      id: `local-donor-${Date.now().toString(36)}`,
+      petName: regName.trim().slice(0, 60),
+      species: regSpecies,
+      bloodType: regBloodType,
+      weightKg: weightNum,
+      vaccinated: regVaccinated,
+      area: regArea.trim().slice(0, 80),
+      city: regCity.trim().slice(0, 60),
+      available: true,
+      verified: false,
+      badge: "Community Donor (Pending Review)",
+    };
+    const next = [created, ...localDonors];
+    setLocalDonors(next);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+    setRegisterOpen(false);
+    setRegName("");
+    setRegArea("");
+    setSpecies(regSpecies);
+  };
+
+  const typeOptions = species === "cat" ? CAT_TYPES : DOG_TYPES;
+
+  return (
+    <div className="space-y-8">
+      {/* Controls & Compatibility Engine */}
+      <div className="gpu-card rounded-3xl border border-border/70 bg-card/70 p-5 sm:p-6">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="space-y-3">
+            <GlassTabs
+              aria-label="Filter donor species"
+              value={species}
+              onValueChange={handleSpeciesChange}
+              options={[
+                { value: "dog", label: "Dogs (DEA 1.1)" },
+                { value: "cat", label: "Cats (A / B / AB)" },
+              ]}
+            />
+
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                Recipient Blood Type Compatibility Checker
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {typeOptions.map((type) => {
+                  const active = recipientType === type;
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setRecipientType(type)}
+                      className={`min-h-10 rounded-full border px-4 text-xs font-semibold transition-colors sm:text-sm ${
+                        active
+                          ? "border-rose-500/60 bg-rose-600 text-white"
+                          : "border-border bg-background/70 text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {type}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-muted-foreground sm:text-sm">
+                Compatible donor types:{" "}
+                <span className="font-semibold text-foreground">{compatibleTypes.join(" · ")}</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
+            <label className="relative flex-1 lg:w-64">
+              <span className="sr-only">Search donors by area, city or name</span>
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Filter by area or city..."
+                className="min-h-11 w-full rounded-full border border-border bg-background/80 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              />
+            </label>
+            <GlassButton
+              type="button"
+              material="tinted"
+              className="min-h-11 shrink-0 justify-center bg-rose-600 px-5 text-white hover:bg-rose-700"
+              onClick={() => {
+                setRegSpecies(species);
+                setRegBloodType(species === "cat" ? CAT_TYPES[0] : DOG_TYPES[0]);
+                setRegisterOpen(true);
+              }}
+            >
+              <Plus className="size-4" /> Register Donor
+            </GlassButton>
+          </div>
+        </div>
+      </div>
+
+      {/* Privacy Notice */}
+      <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4 text-sm text-foreground/90">
+        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <p>
+          <span className="font-semibold">Privacy-first donor matching:</span> Raw owner phone numbers are never publicly displayed. Submit a consent request with your clinic details and PawNir relays it securely.
+        </p>
+      </div>
+
+      {/* Donor Grid */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {filteredDonors.map((donor) => {
+          const isMatch = compatibleTypes.some(
+            (t) => t.toLowerCase() === donor.bloodType.toLowerCase(),
+          );
+          return (
+            <article
+              key={donor.id}
+              className="gpu-card flex flex-col justify-between rounded-3xl border border-border/70 bg-card/80 p-5"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-lg font-bold tracking-tight">{donor.petName}</h2>
+                    <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <MapPin className="size-3.5" /> {donor.area}, {donor.city}
+                    </p>
+                  </div>
+                  <GlassBadge dotColor="#f43f5e" className="shrink-0">
+                    {donor.bloodType}
+                  </GlassBadge>
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-2 text-xs">
+                  {isMatch && (
+                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-700 dark:text-emerald-300">
+                      Compatible Match
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
+                    <Weight className="size-3" /> {donor.weightKg} kg
+                  </span>
+                  <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
+                    {donor.vaccinated ? "Vaccinated" : "Check status"}
+                  </span>
+                  <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
+                    {donor.available ? "Available" : "Resting"}
+                  </span>
+                </div>
+
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {donor.badge}
+                  {donor.lastDonationAt ? ` · Last donated ${donor.lastDonationAt.slice(0, 10)}` : ""}
+                </p>
+              </div>
+
+              <div className="mt-5">
+                <GlassButton
+                  type="button"
+                  disabled={!donor.available}
+                  className="min-h-11 w-full justify-center"
+                  onClick={() => openRequestModal(donor)}
+                >
+                  <HeartPulse className="size-4" />
+                  {donor.available ? "Request Private Match" : "Currently Resting"}
+                </GlassButton>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {filteredDonors.length === 0 && (
+        <div className="rounded-3xl border border-border/70 bg-card/60 p-8 text-center text-sm text-muted-foreground">
+          No donors match that filter yet. Try clearing the search or registering a donor.
+        </div>
+      )}
+
+      {/* Consent Request Modal */}
+      <GlassDialog open={Boolean(selectedDonor)} onOpenChange={(open: boolean) => !open && setSelectedDonor(null)}>
+        <GlassDialogContent className="max-w-md">
+          <div className="space-y-1">
+            <GlassDialogTitle>
+              Request match with {selectedDonor?.petName}
+            </GlassDialogTitle>
+            <GlassDialogDescription>
+              {selectedDonor?.bloodType} · {selectedDonor?.area}, {selectedDonor?.city}. Your contact request is relayed privately.
+            </GlassDialogDescription>
+          </div>
+
+          {requestRef ? (
+            <div className="space-y-4 py-3 text-center">
+              <CheckCircle2 className="mx-auto size-10 text-emerald-500" />
+              <div className="space-y-1">
+                <p className="font-semibold">Request Logged Privately</p>
+                <p className="text-xs text-muted-foreground">
+                  Reference ID: <span className="font-mono font-semibold text-foreground">{requestRef}</span>
+                </p>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                We will share your clinic details with the donor owner after verification. For immediate emergencies, dial 16358.
+              </p>
+              <GlassButton type="button" className="min-h-11 w-full justify-center" onClick={() => setSelectedDonor(null)}>
+                Done
+              </GlassButton>
+            </div>
+          ) : (
+            <div className="space-y-4 pt-2">
+              <label className="block space-y-1.5 text-sm">
+                <span className="font-medium">Vet Clinic & Area</span>
+                <input
+                  type="text"
+                  value={clinicArea}
+                  onChange={(e) => setClinicArea(e.target.value)}
+                  placeholder="e.g., Central Vet Hospital, Dhanmondi"
+                  className="min-h-11 w-full rounded-xl border border-border bg-background/80 px-3.5 text-sm"
+                />
+              </label>
+
+              <label className="block space-y-1.5 text-sm">
+                <span className="font-medium">Urgency Level</span>
+                <select
+                  value={urgency}
+                  onChange={(e) => setUrgency(e.target.value as "routine" | "urgent" | "critical")}
+                  className="min-h-11 w-full rounded-xl border border-border bg-background/80 px-3.5 text-sm"
+                >
+                  <option value="critical">Critical (Needed within hours)</option>
+                  <option value="urgent">Urgent (Needed today / tomorrow)</option>
+                  <option value="routine">Routine (Scheduled surgery)</option>
+                </select>
+              </label>
+
+              <label className="block space-y-1.5 text-sm">
+                <span className="font-medium">Case Details (no sensitive info needed)</span>
+                <textarea
+                  rows={3}
+                  value={reqMessage}
+                  onChange={(e) => setReqMessage(e.target.value)}
+                  placeholder="Briefly describe the patient's condition and vet supervision..."
+                  className="w-full rounded-xl border border-border bg-background/80 p-3 text-sm"
+                />
+              </label>
+
+              {reqError && (
+                <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                  {reqError}
+                </p>
+              )}
+
+              <div className="pt-1">
+                <GlassSlideToConfirm
+                  onConfirm={() => {
+                    void handleConfirmRequest();
+                  }}
+                >
+                  {submittingReq ? "Submitting..." : "Slide to send consent request"}
+                </GlassSlideToConfirm>
+              </div>
+            </div>
+          )}
+        </GlassDialogContent>
+      </GlassDialog>
+
+      {/* Register Donor Modal */}
+      <GlassDialog open={registerOpen} onOpenChange={setRegisterOpen}>
+        <GlassDialogContent className="max-w-md">
+          <div className="space-y-1">
+            <GlassDialogTitle>Register a Blood Donor Pet</GlassDialogTitle>
+            <GlassDialogDescription>
+              Saved locally for instant preview and never exposes your phone number publicly.
+            </GlassDialogDescription>
+          </div>
+
+          <form onSubmit={handleRegisterDonor} className="space-y-3.5 pt-2">
+            <label className="block space-y-1 text-sm">
+              <span className="font-medium">Pet Name</span>
+              <input
+                required
+                value={regName}
+                onChange={(e) => setRegName(e.target.value)}
+                className="min-h-11 w-full rounded-xl border border-border bg-background/80 px-3.5 text-sm"
+              />
+            </label>
+
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block space-y-1 text-sm">
+                <span className="font-medium">Species</span>
+                <select
+                  value={regSpecies}
+                  onChange={(e) => {
+                    const next = e.target.value === "cat" ? "cat" : "dog";
+                    setRegSpecies(next);
+                    setRegBloodType(next === "cat" ? CAT_TYPES[0] : DOG_TYPES[0]);
+                  }}
+                  className="min-h-11 w-full rounded-xl border border-border bg-background/80 px-3 text-sm"
+                >
+                  <option value="dog">Dog</option>
+                  <option value="cat">Cat</option>
+                </select>
+              </label>
+              <label className="block space-y-1 text-sm">
+                <span className="font-medium">Blood Type</span>
+                <select
+                  value={regBloodType}
+                  onChange={(e) => setRegBloodType(e.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-border bg-background/80 px-3 text-sm"
+                >
+                  {(regSpecies === "cat" ? CAT_TYPES : DOG_TYPES).map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block space-y-1 text-sm">
+                <span className="font-medium">Weight (kg)</span>
+                <input
+                  type="number"
+                  min={2}
+                  max={90}
+                  step="0.5"
+                  value={regWeight}
+                  onChange={(e) => setRegWeight(e.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-border bg-background/80 px-3 text-sm"
+                />
+              </label>
+              <label className="block space-y-1 text-sm">
+                <span className="font-medium">City</span>
+                <input
+                  required
+                  value={regCity}
+                  onChange={(e) => setRegCity(e.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-border bg-background/80 px-3 text-sm"
+                />
+              </label>
+            </div>
+
+            <label className="block space-y-1 text-sm">
+              <span className="font-medium">Area / Neighborhood</span>
+              <input
+                required
+                value={regArea}
+                onChange={(e) => setRegArea(e.target.value)}
+                placeholder="e.g., Dhanmondi, Uttara, Panchlaish"
+                className="min-h-11 w-full rounded-xl border border-border bg-background/80 px-3.5 text-sm"
+              />
+            </label>
+
+            <label className="flex items-center gap-2.5 text-sm">
+              <input
+                type="checkbox"
+                checked={regVaccinated}
+                onChange={(e) => setRegVaccinated(e.target.checked)}
+                className="size-4 accent-emerald-600"
+              />
+              <span>Up to date on core vaccinations</span>
+            </label>
+
+            {regError && (
+              <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                {regError}
+              </p>
+            )}
+
+            <GlassButton
+              type="submit"
+              material="tinted"
+              className="min-h-11 w-full justify-center bg-emerald-700 text-white hover:bg-emerald-800"
+            >
+              Add Donor Pet
+            </GlassButton>
+          </form>
+        </GlassDialogContent>
+      </GlassDialog>
+    </div>
+  );
+}

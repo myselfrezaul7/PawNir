@@ -25,12 +25,28 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/cats/adopt", changeFrequency: "daily", priority: 0.85 },
     { path: "/cats/report", changeFrequency: "daily", priority: 0.8 },
     { path: "/guides", changeFrequency: "weekly", priority: 0.85 },
+    { path: "/donors", changeFrequency: "daily", priority: 0.9 },
+    { path: "/fosters", changeFrequency: "weekly", priority: 0.85 },
+    { path: "/memorial", changeFrequency: "weekly", priority: 0.7 },
+    { path: "/resources", changeFrequency: "weekly", priority: 0.85 },
+    { path: "/faq", changeFrequency: "monthly", priority: 0.7 },
+    { path: "/quiz", changeFrequency: "monthly", priority: 0.75 },
+    { path: "/community", changeFrequency: "weekly", priority: 0.8 },
+    { path: "/volunteer", changeFrequency: "monthly", priority: 0.75 },
+    { path: "/donate", changeFrequency: "monthly", priority: 0.8 },
     { path: "/about", changeFrequency: "monthly", priority: 0.6 },
     { path: "/contact", changeFrequency: "monthly", priority: 0.7 },
   ];
 
   const guideRoutes: MetadataRoute.Sitemap = CARE_RESOURCES.map((guide) => ({
     url: `${BASE_URL}/guides/${guide.slug}`,
+    lastModified: now,
+    changeFrequency: "monthly",
+    priority: 0.8,
+  }));
+
+  const resourceRoutes: MetadataRoute.Sitemap = CARE_RESOURCES.map((res) => ({
+    url: `${BASE_URL}/resources/${res.slug}`,
     lastModified: now,
     changeFrequency: "monthly",
     priority: 0.8,
@@ -52,5 +68,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     ...adoptRoutes,
     ...guideRoutes,
+    ...resourceRoutes,
   ];
 }

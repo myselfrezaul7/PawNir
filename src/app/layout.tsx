@@ -3,6 +3,7 @@ import Script from "next/script";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
 import { MergeAnnouncementBanner } from "@/components/layout/MergeAnnouncementBanner";
+import { PwaRegister } from "@/components/shared/PwaRegister";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -63,6 +64,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {BANNER_PREPAINT_SCRIPT}
         </Script>
         <ThemeProvider>
+          <PwaRegister />
           <MergeAnnouncementBanner />
           {children}
         </ThemeProvider>

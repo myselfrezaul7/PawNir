@@ -81,12 +81,21 @@ export function MobileBottomNav() {
   const menuLinks = [
     { href: "/adopt", label: "Adopt a Pet", icon: HeartHandshake, note: "Dogs & cats across Bangladesh" },
     { href: "/lost-found", label: "Lost & Found SOS", icon: AlertTriangle, note: "Nearby missing & found alerts" },
+    { href: "/donors", label: "Blood Donors", icon: HeartHandshake, note: "Private DEA 1.1 & A/B/AB matching" },
+    { href: "/fosters", label: "Foster Network", icon: HomeIcon, note: "Verified recovery & shelter homes" },
+    { href: "/memorial", label: "Rainbow Bridge", icon: BookOpen, note: "Tributes & sky lanterns" },
     { href: "/dogs", label: "Dogs Hub", icon: Dog, note: "Rescues, Happy Tails & 17K+ group" },
     { href: "/cats", label: "Cats Hub", icon: Cat, note: "Rescues, Happy Tails & 450K+ group" },
-    { href: "/adoption-form", label: "Adoption Agreement", icon: BookOpen, note: "Printable free form" },
-    { href: "/guides", label: t.nav.guides, icon: BookOpen, note: "6 dog & cat care guides" },
+    { href: "/resources", label: "Care Library", icon: BookOpen, note: "6 dog & cat care guides" },
+    { href: "/quiz", label: "Matchmaker Quiz", icon: Info, note: "Find your ideal companion" },
+    { href: "/faq", label: "FAQ & Help", icon: Info, note: "Common rescue & adoption answers" },
+    { href: "/community", label: "Community Hub", icon: Info, note: "Kuttawaala & Catwaala groups" },
+    { href: "/volunteer", label: "Volunteer", icon: HeartHandshake, note: "Join the Rescue Squad" },
+    { href: "/donate", label: "Support Funds", icon: HeartHandshake, note: "Transparent rescue pledges" },
+    { href: "/dashboard", label: "Dashboard", icon: Info, note: "Your saved PawNir activity" },
+    { href: "/profile", label: "Profile", icon: Info, note: "Language & district settings" },
     { href: "/about", label: "About PawNir", icon: Info, note: "Our unified mission" },
-    { href: "/contact", label: "Contact & Volunteer", icon: Mail, note: "DLS 16358 & community" },
+    { href: "/contact", label: "Contact", icon: Mail, note: "DLS 16358 & inquiries" },
   ];
 
   return (

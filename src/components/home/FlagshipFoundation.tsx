@@ -325,7 +325,7 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
               </h2>
             </div>
 
-            <div className="max-w-full overflow-x-auto">
+            <div className="max-w-full overflow-x-auto sm:overflow-visible">
               <GlassTabs<SpeciesFilter>
                 aria-label="Filter platform by species"
                 value={species}

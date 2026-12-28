@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import { PageShell } from "@/components/layout/PageShell";
+import { DonateClient } from "@/components/donate/DonateClient";
+
+export const metadata: Metadata = {
+  title: "Support Rescue Funds",
+  description:
+    "Transparent rescue funds for Dog, Cat, and General Emergency care in Bangladesh with itemized vet costs and direct pledge coordination.",
+  alternates: { canonical: "https://pawnir.com/donate" },
+};
+
+export default function DonatePage() {
+  return (
+    <PageShell>
+      <div className="mb-8 max-w-2xl space-y-3">
+        <p className="text-xs font-semibold uppercase tracking-widest text-rose-600 dark:text-rose-400">
+          Transparent Care
+        </p>
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-5xl">
+          Support Rescue Funds
+        </h1>
+        <p className="text-base leading-relaxed text-muted-foreground">
+          Every taka helps stabilize injured street animals, fund anti-rabies drives, and cover recovery care across Bangladesh.
+        </p>
+      </div>
+      <DonateClient />
+    </PageShell>
+  );
+}

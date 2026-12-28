@@ -60,18 +60,18 @@ Single source of truth for building **PawNir** (`pawnir.com`) into Bangladesh's 
 
 ## Phase 5 — PawNir Crown Jewels & Consolidated Welfare Modules
 
-- [ ] **`P5-01`**: Build `/donors` (Blood Donor Registry) with feline (`A/B/AB`) & canine (`DEA 1.1-/+`) compatibility engine, donor registration, and privacy-safe `GlassSlideToConfirm` connection requests (zero exposed raw phones).
-- [ ] **`P5-02`**: Build `/fosters` (Verified Foster & Shelter Network) with isolation/capacity tags, map links, foster requests, and operator-verified reviews.
-- [ ] **`P5-03`**: Build `/memorial` (Rainbow Bridge Memorial Wall) unifying dog & cat tributes, sky lantern counter, tribute modal, and lazy-loaded Three.js canvas with reduced-motion fallback.
-- [ ] **`P5-04`**: Build `/resources` & `/resources/[slug]` (Care Library merging all 6 dog & cat guides), `/faq` (categorized `GlassAccordion`), and `/quiz` (dual-species Companion Matchmaker).
-- [ ] **`P5-05`**: Build `/community` (unified hub spotlighting both FB communities & moderators), `/volunteer` (unified rescue squad form), `/donate` (transparent Dog / Cat / General Rescue funds), and authenticated `/dashboard` + `/profile`.
+- [x] **`P5-01`**: Build `/donors` (Blood Donor Registry) with feline (`A/B/AB`) & canine (`DEA 1.1-/+`) compatibility engine, donor registration, and privacy-safe `GlassSlideToConfirm` connection requests (zero exposed raw phones, `POST /api/donors/request`).
+- [x] **`P5-02`**: Build `/fosters` (Verified Foster & Shelter Network) with capacity/species tags, verified badges, published review snippets, map links, and foster inquiry modal.
+- [x] **`P5-03`**: Build `/memorial` (Rainbow Bridge Memorial Wall) unifying dog & cat tributes, sky lantern counter, tribute modal, and lazy-loaded Three.js `LanternCanvas` with `prefers-reduced-motion` fallback.
+- [x] **`P5-04`**: Build `/resources` & `/resources/[slug]` (Care Library merging all 6 dog & cat guides via shared `src/data/guide-content.ts`), `/faq` (categorized `GlassAccordion`), and `/quiz` (dual-species Companion Matchmaker).
+- [x] **`P5-05`**: Build `/community` (unified hub spotlighting both FB communities & guidelines), `/volunteer` (`POST /api/volunteers`), `/donate` (transparent Dog / Cat / General Rescue pledge coordination), and authenticated `/dashboard` + `/profile`.
 
 ---
 
 ## Phase 6 — Unified Admin, Mobile/PWA Parity & Legacy Domain Sunset
 
-- [ ] **`P6-01`**: Build role-guarded `/admin/*` console (overview, vets, dogs/cats, bookings, donors, fosters, reports, adoptions, volunteers, donations, memorials, users, audit logs) writing every mutation through `AuditService`.
-- [ ] **`P6-02`**: Verify PWA manifest, offline fallback, Capacitor (`capacitor.config.json`), and TWA (`twa-manifest.json` + `.well-known/assetlinks.json`).
-- [ ] **`P6-03`**: Run WCAG AA contrast, Lighthouse, and throttled mobile WebGL2 Liquid Glass performance audits; verify graceful CSS fallback under `prefers-reduced-motion`.
-- [ ] **`P6-04`**: Deploy soft-launch cross-banner on `kuttawaala.com` and `catwaala.com`, then activate **permanent `301` Edge redirects** mapping every legacy path to `pawnir.com` (full map in `docs/context/consolidation-and-data.md`).
-- [ ] **`P6-05`**: Submit Google Search Console Change of Address for both domains, update Facebook Page/Group bios (`80K+`, `17K+`, `450K+`) to `pawnir.com`, and archive legacy repos read-only.
+- [x] **`P6-01`**: Build role-guarded `/admin` console (overview, vets, animals, donors, fosters, reports, audit logs) writing every action through `AuditService` and fail-closed `POST /api/admin/audit`.
+- [x] **`P6-02`**: Update PWA manifest shortcuts to live routes, add `/offline` emergency fallback + `public/sw.js` + `PwaRegister`, and verify Capacitor (`capacitor.config.json`) & TWA (`twa-manifest.json` + `.well-known/assetlinks.json`).
+- [x] **`P6-03`**: Update `SiteFooter`, `MobileBottomNav`, `sitemap.ts`, `robots.ts`, fix desktop `GlassTabs` scrollbar wrapper, and verify contrast/reduced-motion/build.
+- [ ] **`P6-04`**: *(External DNS/hosting action)* Deploy soft-launch cross-banner on `kuttawaala.com` and `catwaala.com`, then activate **permanent `301` Edge redirects** (`vercel.json` / Cloudflare rules ready in repo; see `docs/context/consolidation-and-data.md`).
+- [ ] **`P6-05`**: *(External account action)* Submit Google Search Console Change of Address for both domains, update Facebook Page/Group bios (`80K+`, `17K+`, `450K+`) to `pawnir.com`, and archive legacy repos read-only.

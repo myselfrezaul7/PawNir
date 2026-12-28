@@ -47,22 +47,22 @@
     {
       "name": "Lost & Found Alerts",
       "short_name": "Lost & Found",
-      "url": "/#lost-found"
+      "url": "/lost-found"
     },
     {
       "name": "Blood Donor Network",
       "short_name": "Donors",
-      "url": "/#blood-donors"
+      "url": "/donors"
     },
     {
       "name": "Emergency Vets",
       "short_name": "Vets",
-      "url": "/#find-care"
+      "url": "/vets"
     },
     {
       "name": "Adopt Responsibly",
       "short_name": "Adopt",
-      "url": "/#adoption"
+      "url": "/adopt"
     }
   ]
 }

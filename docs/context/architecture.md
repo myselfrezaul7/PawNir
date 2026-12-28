@@ -23,7 +23,13 @@
 | `/guides`, `/guides/[slug]` | Live | Unified Care Library preserving all 6 legacy slugs |
 | `/about`, `/contact` | Live | Mission, Kuttawaala + Catwaala union, PetBhai partner, DLS `16358` |
 | `/sitemap.xml`, `/robots.txt` | Live | Dynamic App Router SEO endpoints (`src/app/sitemap.ts`, `src/app/robots.ts`) |
-| `/donors`, `/fosters`, `/memorial`, `/admin/*` | Queued | Remaining welfare modules & role-guarded moderation console |
+| `/donors`, `/api/donors/request` | Live | Privacy-first blood donor registry (DEA 1.1 & A/B/AB), compatibility engine, consent-mediated requests (zero raw phones) |
+| `/fosters` | Live | Verified foster & shelter network with capacity, published review snippets, Google Maps links, inquiry modal |
+| `/memorial` | Live | Rainbow Bridge memorial wall, sky lantern counter, tribute modal, lazy Three.js `LanternCanvas` w/ reduced-motion fallback |
+| `/resources`, `/resources/[slug]`, `/faq`, `/quiz` | Live | Filterable Care Library (shared `guide-content.ts`), categorized `GlassAccordion` FAQ, dual-species Matchmaker Quiz |
+| `/community`, `/volunteer`, `/api/volunteers`, `/donate` | Live | Unified FB community hub, Rescue Squad signup API, transparent rescue fund pledge coordination (no fake checkout) |
+| `/dashboard`, `/profile`, `/offline` | Live | Member hub & preferences (Firebase Google Sign-In, EN/BN, district) + PWA offline emergency card (`sw.js`) |
+| `/admin`, `/api/admin/audit` | Live | Role-guarded moderation console (`robots: noindex`) + fail-closed Firebase Admin SDK audit logging |
 
 ## Legacy v1 Archive
 The previous zero-dependency Node.js monolith (`server.js`, `public/app.js`, etc.) is preserved on git branch `legacy-node-v1` (commit `e1e9250`).

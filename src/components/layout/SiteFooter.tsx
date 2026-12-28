@@ -78,13 +78,18 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/report" className="transition-colors hover:text-foreground">
-                  Report an Emergency
+                <Link href="/donors" className="transition-colors hover:text-foreground">
+                  Blood Donor Registry
                 </Link>
               </li>
               <li>
-                <Link href="/adoption-form" className="transition-colors hover:text-foreground">
-                  Printable Adoption Agreement
+                <Link href="/fosters" className="transition-colors hover:text-foreground">
+                  Foster &amp; Shelter Network
+                </Link>
+              </li>
+              <li>
+                <Link href="/report" className="transition-colors hover:text-foreground">
+                  Report an Emergency
                 </Link>
               </li>
             </ul>
@@ -97,28 +102,38 @@ export function SiteFooter() {
             </p>
             <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
               <li>
-                <Link href="/dogs" className="transition-colors hover:text-foreground">
-                  Dogs Hub (Kuttawaala)
+                <Link href="/community" className="transition-colors hover:text-foreground">
+                  Community Hub
                 </Link>
               </li>
               <li>
-                <Link href="/cats" className="transition-colors hover:text-foreground">
-                  Cats Hub (Catwaala)
+                <Link href="/resources" className="transition-colors hover:text-foreground">
+                  Care Library
                 </Link>
               </li>
               <li>
-                <Link href="/guides" className="transition-colors hover:text-foreground">
-                  Care Guides Library
+                <Link href="/quiz" className="transition-colors hover:text-foreground">
+                  Matchmaker Quiz
                 </Link>
               </li>
               <li>
-                <Link href="/about" className="transition-colors hover:text-foreground">
-                  About PawNir
+                <Link href="/memorial" className="transition-colors hover:text-foreground">
+                  Memorial Wall
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="transition-colors hover:text-foreground">
-                  Contact &amp; Volunteer
+                <Link href="/faq" className="transition-colors hover:text-foreground">
+                  FAQ &amp; Help
+                </Link>
+              </li>
+              <li>
+                <Link href="/volunteer" className="transition-colors hover:text-foreground">
+                  Volunteer &amp; Squad
+                </Link>
+              </li>
+              <li>
+                <Link href="/donate" className="transition-colors hover:text-foreground">
+                  Support Rescue Funds
                 </Link>
               </li>
             </ul>

@@ -92,3 +92,38 @@ export const memorialSchema = z.object({
   years: z.string().max(40).optional(),
   message: z.string().min(5).max(600),
 });
+
+export const donorRegistrationSchema = z.object({
+  petName: z.string().trim().min(1).max(60),
+  species: z.enum(["dog", "cat"]),
+  bloodType: z.string().trim().min(2).max(40),
+  weightKg: z.coerce.number().finite().min(2).max(90),
+  area: z.string().trim().min(2).max(80),
+  city: z.string().trim().min(2).max(60),
+  vaccinated: z.boolean(),
+});
+
+export const fosterRequestSchema = z.object({
+  fosterId: z.string().trim().min(2).max(120),
+  requesterName: z.string().trim().min(2).max(100),
+  species: z.enum(["dog", "cat", "other"]),
+  duration: z.string().trim().min(2).max(60),
+  area: z.string().trim().min(2).max(100),
+  notes: z.string().trim().min(5).max(600),
+});
+
+export const donationPledgeSchema = z.object({
+  fund: z.enum(["dog", "cat", "general"]),
+  amountBdt: z.coerce.number().finite().min(100).max(500000),
+  donorName: z.string().trim().min(2).max(100),
+  email: z.string().trim().email().max(150),
+  phone: z.string().trim().min(6).max(25).optional(),
+  note: z.string().trim().max(400).optional(),
+});
+
+export const adminActionSchema = z.object({
+  action: z.string().trim().min(2).max(64),
+  targetCollection: z.string().trim().min(2).max(64),
+  targetId: z.string().trim().min(1).max(128),
+  summary: z.string().trim().min(3).max(400),
+});
