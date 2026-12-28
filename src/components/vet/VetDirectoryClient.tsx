@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import {
   Building2,
   CalendarClock,
@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import { GlassButton, GlassTabs } from "@/components/liquid-glass";
 import { toast } from "@/components/liquid-glass/glass-toast";
-import { BookingDialog } from "@/components/vet/BookingDialog";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
   BANGLADESH_DIVISIONS,
@@ -35,6 +34,11 @@ const VetMap = dynamic(() => import("./VetMap").then((mod) => mod.VetMap), {
   ssr: false,
   loading: () => <MapLoadingFallback />,
 });
+
+const BookingDialog = dynamic(
+  () => import("./BookingDialog").then((mod) => mod.BookingDialog),
+  { ssr: false },
+);
 
 function MapLoadingFallback() {
   const { t } = useLanguage();
@@ -84,13 +88,44 @@ const CLINIC_TYPE_STYLE: Record<
   },
 };
 
-export function VetDirectoryClient({
-  initialQuery = "",
-  initialEmergency = false,
+function subscribeToSearch(onStoreChange: () => void) {
+  window.addEventListener("popstate", onStoreChange);
+  return () => window.removeEventListener("popstate", onStoreChange);
+}
+
+function getSearchSnapshot() {
+  return window.location.search;
+}
+
+function getServerSearchSnapshot() {
+  return "";
+}
+
+export function VetDirectoryClient() {
+  const search = useSyncExternalStore(
+    subscribeToSearch,
+    getSearchSnapshot,
+    getServerSearchSnapshot,
+  );
+  const params = new URLSearchParams(search);
+  const emergency = params.get("emergency");
+
+  return (
+    <VetDirectoryClientInner
+      key={search}
+      initialQuery={(params.get("q") ?? "").slice(0, 100)}
+      initialEmergency={emergency === "1" || emergency === "true"}
+    />
+  );
+}
+
+function VetDirectoryClientInner({
+  initialQuery,
+  initialEmergency,
 }: {
-  initialQuery?: string;
-  initialEmergency?: boolean;
-} = {}) {
+  initialQuery: string;
+  initialEmergency: boolean;
+}) {
   const { t } = useLanguage();
   const [query, setQuery] = useState(initialQuery);
   const [division, setDivision] = useState<DivFilter>("All");
@@ -172,6 +207,10 @@ export function VetDirectoryClient({
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="search"
+              name="vet-search"
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -179,7 +218,7 @@ export function VetDirectoryClient({
               }}
               placeholder="Search clinic, district, address, or service…"
               aria-label="Search veterinary clinics"
-              className="min-h-11 w-full rounded-xl border border-border bg-background/85 pl-10 pr-4 text-sm outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
+              className="min-h-11 w-full rounded-xl border border-border bg-background/85 pl-10 pr-4 text-base outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 sm:text-sm"
             />
           </div>
           <GlassTabs<ViewMode>
@@ -232,12 +271,13 @@ export function VetDirectoryClient({
         <div className="flex flex-wrap items-center gap-2">
           <select
             aria-label="Filter by clinic type"
+            autoComplete="off"
             value={clinicType}
             onChange={(e) => {
               setClinicType(e.target.value as TypeFilter);
               setVisibleCount(PAGE_SIZE);
             }}
-            className="min-h-10 rounded-xl border border-border bg-background/85 px-3 text-xs font-medium outline-none focus:border-emerald-600"
+            className="min-h-10 rounded-xl border border-border bg-background/85 px-3 text-base font-medium outline-none focus:border-emerald-600 sm:text-sm"
           >
             <option value="All">All Clinic Types</option>
             <option value="Private">Private Clinic</option>
@@ -416,13 +456,15 @@ export function VetDirectoryClient({
         </>
       )}
 
-      <BookingDialog
-        vetId={bookingVetId}
-        open={bookingVetId !== null}
-        onOpenChange={(open) => {
-          if (!open) setBookingVetId(null);
-        }}
-      />
+      {bookingVetId && (
+        <BookingDialog
+          vetId={bookingVetId}
+          open
+          onOpenChange={(open) => {
+            if (!open) setBookingVetId(null);
+          }}
+        />
+      )}
     </div>
   );
 }

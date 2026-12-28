@@ -18,6 +18,7 @@ Configuration files:
 - [`open-next.config.ts`](../../open-next.config.ts) — OpenNext Cloudflare adapter
 - [`wrangler.jsonc`](../../wrangler.jsonc) — Worker name (`pawnir`), `nodejs_compat`, static `ASSETS` binding
 - [`vercel.json`](../../vercel.json) — Reference/fallback host-based 301 redirect rules (kept valid & loop-free)
+- [`scripts/open-next-build.mjs`](../../scripts/open-next-build.mjs) — Cross-platform OpenNext CLI launcher; on Windows remaps pnpm standalone junctions into `.open-next/server-functions/*` with directory-junction fallback when symlink creation returns `EPERM` (no admin/WSL required). Used by `pnpm build` and `pnpm build:cf`.
 
 ## 2. Cloudflare Dashboard Free Edge Redirect Rules
 

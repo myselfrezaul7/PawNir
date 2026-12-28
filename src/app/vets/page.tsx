@@ -10,15 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://pawnir.com/vets" },
 };
 
-export default async function VetsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string; emergency?: string }>;
-}) {
-  const params = await searchParams;
-  const initialQuery = typeof params.q === "string" ? params.q.slice(0, 100) : "";
-  const initialEmergency = params.emergency === "1" || params.emergency === "true";
-
+export default function VetsPage() {
   return (
     <PageShell>
       <section className="mb-8 max-w-3xl">
@@ -35,10 +27,7 @@ export default async function VetsPage({
         </p>
       </section>
 
-      <VetDirectoryClient
-        initialQuery={initialQuery}
-        initialEmergency={initialEmergency}
-      />
+      <VetDirectoryClient />
 
       <div className="mt-10">
         <SponsorAdBanner placement="vets" />

@@ -10,11 +10,6 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ from?: string }>;
-}) {
-  const params = await searchParams;
-  return <FlagshipFoundation initialSource={params.from} />;
+export default function HomePage() {
+  return <FlagshipFoundation />;
 }

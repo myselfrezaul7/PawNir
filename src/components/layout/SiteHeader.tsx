@@ -77,32 +77,19 @@ export function SiteHeader() {
       >
         <div className="flex w-full items-center justify-between gap-1.5 px-2.5 py-2 sm:gap-4 sm:px-5 sm:py-2.5">
           <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5">
-            <div className="relative size-8 shrink-0 overflow-hidden rounded-full border border-border bg-surface shadow-xs sm:size-9">
+            <div className="relative size-9 shrink-0 overflow-hidden rounded-xl bg-[#09090b] shadow-xs ring-1 ring-border sm:size-10">
               <Image
-                src="/pawnir-logo.png"
+                src="/pawnir-logo.webp"
                 alt="PawNir logo"
                 fill
-                sizes="36px"
-                className="object-contain p-1 dark:hidden"
-                priority
-              />
-              <Image
-                src="/pawnir-logo-dark.png"
-                alt="PawNir logo"
-                fill
-                sizes="36px"
-                className="hidden object-contain p-1 dark:block"
+                sizes="40px"
+                className="object-contain p-1"
                 priority
               />
             </div>
-            <div className="min-w-0">
-              <p className="truncate font-display text-sm font-bold leading-none tracking-tight sm:text-base">
-                {t.brand.name}
-              </p>
-              <p className="mt-0.5 hidden truncate text-[10px] font-medium text-muted-foreground sm:block">
-                {t.brand.tagline}
-              </p>
-            </div>
+            <p className="truncate font-display text-sm font-bold leading-none tracking-tight sm:text-base">
+              {t.brand.name}
+            </p>
           </Link>
 
           <nav

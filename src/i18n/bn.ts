@@ -3,7 +3,7 @@ import type { TranslationDict } from "./en";
 export const bn: TranslationDict = {
   brand: {
     name: "PawNir",
-    tagline: "কুত্তাওয়ালা + ক্যাটওয়ালা · বাংলাদেশ",
+    tagline: "বাংলাদেশ প্রাণী কল্যাণ নেটওয়ার্ক",
     helplineLabel: "DLS পশু হেল্পলাইন",
     helplineCopied: "DLS হেল্পলাইন কপি হয়েছে: ১৬৩৫৮",
     helplineDesc: "বাংলাদেশের টোল-ফ্রি সরকারি পশুচিকিৎসা সহায়তা।",

@@ -210,20 +210,20 @@ const HOME_FAQ = [
   },
 ];
 
-export function FlagshipFoundation({ initialSource }: { initialSource?: string }) {
+export function FlagshipFoundation() {
   const router = useRouter();
   const { t } = useLanguage();
   const [species, setSpecies] = useState<SpeciesFilter>("all");
 
   useEffect(() => {
-    if (!initialSource) return;
-    if (initialSource === "kuttawaala" || initialSource === "catwaala") {
-      const label = initialSource === "kuttawaala" ? "Kuttawaala" : "Catwaala";
+    const source = new URLSearchParams(window.location.search).get("from");
+    if (source === "kuttawaala" || source === "catwaala") {
+      const label = source === "kuttawaala" ? "Kuttawaala" : "Catwaala";
       toast.info(`Welcome from ${label}`, {
         description: "Everything you need for dogs and cats now lives together on PawNir.",
       });
     }
-  }, [initialSource]);
+  }, []);
 
   const searchLayers = useMemo<GlassSearchLayer[]>(
     () => [
@@ -322,7 +322,7 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
   }, [species]);
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-background text-foreground">
+    <div className="min-h-dvh overflow-x-clip bg-background text-foreground">
       <SiteHeader />
 
       <main className="mx-auto w-full max-w-6xl px-3.5 pb-28 pt-5 sm:px-8 sm:pt-10 md:pb-20">
@@ -393,7 +393,7 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
             <div className="glass-tile relative aspect-[4/4.2] w-full overflow-hidden rounded-[2rem] bg-muted/60 p-3 sm:aspect-[4/4.4]">
               <div className="relative size-full overflow-hidden rounded-[1.5rem] bg-gradient-to-b from-amber-50/70 via-background to-emerald-50/60 dark:from-zinc-900 dark:via-zinc-900 dark:to-emerald-950/30">
                 <Image
-                  src="/hero-baby-stray-sleeping-vector.png"
+                  src="/hero-baby-stray-sleeping-vector.webp"
                   alt="Rescued newborn Bangladeshi Deshi puppy and kitten sleeping safely together"
                   fill
                   priority

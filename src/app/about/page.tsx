@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
-import { GlassCard } from "@/components/liquid-glass";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { VET_STATS } from "@/data/vets";
 
@@ -32,18 +31,18 @@ export default function AboutPage() {
       </section>
 
       <section className="mt-10 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
-        <GlassCard className="rounded-2xl border border-border/70 p-5">
+        <div className="glass-tile gpu-card rounded-2xl p-5">
           <p className="font-display text-3xl font-bold">{VET_STATS.totalClinics}</p>
           <p className="mt-1 text-xs text-muted-foreground">Unique verified vet centers</p>
-        </GlassCard>
-        <GlassCard className="rounded-2xl border border-border/70 p-5">
+        </div>
+        <div className="glass-tile gpu-card rounded-2xl p-5">
           <p className="font-display text-3xl font-bold">{VET_STATS.districtsCovered}</p>
           <p className="mt-1 text-xs text-muted-foreground">Districts covered across Bangladesh</p>
-        </GlassCard>
-        <GlassCard className="rounded-2xl border border-border/70 p-5">
+        </div>
+        <div className="glass-tile gpu-card rounded-2xl p-5">
           <p className="font-display text-3xl font-bold">100%</p>
           <p className="mt-1 text-xs text-muted-foreground">Free community adoptions &amp; support</p>
-        </GlassCard>
+        </div>
       </section>
 
       <section className="mt-10 max-w-3xl rounded-3xl border border-border bg-surface p-6 sm:p-8">

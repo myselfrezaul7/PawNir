@@ -75,7 +75,7 @@ export function BeforeAfterSlider({ className = "", caption }: BeforeAfterSlider
       >
         {/* Base layer: healthy grown dog & cat today */}
         <Image
-          src="/hero-bangladesh-stray-vector-02.png"
+          src="/hero-bangladesh-stray-vector-02.webp"
           alt="Healthy grown Deshi dog and cat together today after rescue"
           fill
           sizes="(max-width: 1024px) 100vw, 560px"
@@ -89,7 +89,7 @@ export function BeforeAfterSlider({ className = "", caption }: BeforeAfterSlider
           style={{ clipPath: "inset(0 calc(100% - var(--slider-pos)) 0 0)" }}
         >
           <Image
-            src="/hero-baby-stray-sleeping-vector.png"
+            src="/hero-baby-stray-sleeping-vector.webp"
             alt="Rescued newborn Deshi puppy and kitten sleeping safely together on rescue day"
             fill
             sizes="(max-width: 1024px) 100vw, 560px"

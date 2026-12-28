@@ -212,10 +212,13 @@ export function DonateClient() {
                   type="number"
                   min={100}
                   max={500000}
+                  inputMode="numeric"
+                  enterKeyHint="next"
+                  autoComplete="off"
                   required
                   value={amount}
                   onChange={(e) => setAmount(Number(e.target.value))}
-                  className="min-h-11 w-full rounded-xl border border-border bg-background/80 px-3.5 text-sm outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
+                  className="min-h-11 w-full rounded-xl border border-border bg-background/80 px-3.5 text-base outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 sm:text-sm"
                 />
               </label>
 
@@ -223,9 +226,11 @@ export function DonateClient() {
                 <span className="font-medium">Your Name</span>
                 <input
                   required
+                  autoComplete="name"
+                  enterKeyHint="next"
                   value={donorName}
                   onChange={(e) => setDonorName(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-border bg-background/80 px-3.5 text-sm outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
+                  className="min-h-11 w-full rounded-xl border border-border bg-background/80 px-3.5 text-base outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 sm:text-sm"
                 />
               </label>
 
@@ -234,9 +239,12 @@ export function DonateClient() {
                 <input
                   required
                   type="email"
+                  inputMode="email"
+                  enterKeyHint="next"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-border bg-background/80 px-3.5 text-sm outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
+                  className="min-h-11 w-full rounded-xl border border-border bg-background/80 px-3.5 text-base outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 sm:text-sm"
                 />
               </label>
 
@@ -244,10 +252,13 @@ export function DonateClient() {
                 <span className="font-medium">Note (optional)</span>
                 <textarea
                   rows={3}
+                  inputMode="text"
+                  enterKeyHint="done"
+                  autoComplete="off"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Specific rescue case or district preference..."
-                  className="w-full rounded-xl border border-border bg-background/80 p-3 text-sm outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
+                  className="w-full rounded-xl border border-border bg-background/80 p-3 text-base outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 sm:text-sm"
                 />
               </label>
 

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Phone } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
-import { GlassCard } from "@/components/liquid-glass";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { CARE_RESOURCES } from "@/data/resources";
 import { GUIDE_BODY } from "@/data/guide-content";
@@ -58,7 +57,7 @@ export default async function GuideDetailPage({
         </h1>
         <p className="mt-4 text-base leading-relaxed text-muted-foreground">{guide.summary}</p>
 
-        <GlassCard className="mt-8 space-y-4 rounded-3xl border border-border/70 p-6 sm:p-8">
+        <div className="glass-tile gpu-card mt-8 space-y-4 rounded-3xl p-6 sm:p-8">
           <h2 className="font-display text-xl font-bold">Essential Takeaways</h2>
           <ul className="space-y-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
             {tips.map((tip) => (
@@ -68,7 +67,7 @@ export default async function GuideDetailPage({
               </li>
             ))}
           </ul>
-        </GlassCard>
+        </div>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <GlassLinkButton

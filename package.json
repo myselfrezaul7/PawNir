@@ -6,7 +6,7 @@
   "packageManager": "pnpm@12.21.0",
   "scripts": {
     "dev": "next dev",
-    "build": "next build && opennextjs-cloudflare build --skipNextBuild",
+    "build": "next build && node scripts/open-next-build.mjs build --skipNextBuild",
     "build:next": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -14,7 +14,7 @@
     "verify:context": "node scripts/verify-context.mjs",
     "verify": "pnpm verify:context && pnpm typecheck && pnpm lint && pnpm build",
     "prepare:hooks": "git config core.hooksPath .githooks",
-    "build:cf": "next build && opennextjs-cloudflare build --skipNextBuild",
+    "build:cf": "next build && node scripts/open-next-build.mjs build --skipNextBuild",
     "preview:cf": "pnpm run build && opennextjs-cloudflare preview",
     "deploy:cf": "pnpm run build && opennextjs-cloudflare deploy"
   },

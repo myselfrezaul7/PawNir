@@ -9,18 +9,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut as firebaseSignOut,
-  type User,
-} from "firebase/auth";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import type { User } from "firebase/auth";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { type LostFoundReport } from "@/data/lost-reports";
-import { getFirebaseAuth, getFirebaseDb, isFirebaseConfigured } from "@/lib/firebase";
+import { isFirebaseConfigured } from "@/lib/firebase-config";
 
 export interface UserProfileState {
   displayName: string;
@@ -130,55 +122,88 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(isFirebaseConfigured);
 
   useEffect(() => {
-    const auth = getFirebaseAuth();
-    if (!auth) return;
+    if (!isFirebaseConfigured) return;
 
-    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
-      setUser(nextUser);
-      if (nextUser) {
-        const db = getFirebaseDb();
-        let merged: UserProfileState = {
-          ...readStoredProfile(),
-          displayName: nextUser.displayName || readStoredProfile().displayName,
-          email: nextUser.email || "",
-          photoURL: nextUser.photoURL || readStoredProfile().photoURL,
-        };
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
 
-        if (db) {
-          try {
-            const snap = await getDoc(doc(db, "users", nextUser.uid));
-            if (snap.exists()) {
-              const data = snap.data() as Partial<UserProfileState>;
-              merged = {
-                ...merged,
-                ...data,
-                favorites: Array.isArray(data.favorites) ? data.favorites : merged.favorites,
-                earnedBadges: Array.isArray(data.earnedBadges)
-                  ? data.earnedBadges
-                  : merged.earnedBadges,
-                points: typeof data.points === "number" ? data.points : merged.points,
-              };
-            } else {
-              await setDoc(doc(db, "users", nextUser.uid), merged, { merge: true });
-            }
-          } catch {
-            // Keep resilient local profile if Firestore rules/network fail
-          }
+    void (async () => {
+      try {
+        const [{ getFirebaseAuth, getFirebaseDb }, { onAuthStateChanged }] = await Promise.all([
+          import("@/lib/firebase"),
+          import("firebase/auth"),
+        ]);
+        const auth = getFirebaseAuth();
+        if (!auth) {
+          if (!cancelled) setLoading(false);
+          return;
         }
 
-        setProfile(merged);
-        persistProfile(merged);
-      }
-      setLoading(false);
-    });
+        unsubscribe = onAuthStateChanged(auth, (nextUser) => {
+          if (cancelled) return;
+          setUser(nextUser);
 
-    return () => unsubscribe();
+          void (async () => {
+            if (nextUser) {
+              const db = getFirebaseDb();
+              let merged: UserProfileState = {
+                ...readStoredProfile(),
+                displayName: nextUser.displayName || readStoredProfile().displayName,
+                email: nextUser.email || "",
+                photoURL: nextUser.photoURL || readStoredProfile().photoURL,
+              };
+
+              if (db) {
+                try {
+                  const { doc, getDoc, setDoc } = await import("firebase/firestore");
+                  const snap = await getDoc(doc(db, "users", nextUser.uid));
+                  if (snap.exists()) {
+                    const data = snap.data() as Partial<UserProfileState>;
+                    merged = {
+                      ...merged,
+                      ...data,
+                      favorites: Array.isArray(data.favorites) ? data.favorites : merged.favorites,
+                      earnedBadges: Array.isArray(data.earnedBadges)
+                        ? data.earnedBadges
+                        : merged.earnedBadges,
+                      points: typeof data.points === "number" ? data.points : merged.points,
+                    };
+                  } else {
+                    await setDoc(doc(db, "users", nextUser.uid), merged, { merge: true });
+                  }
+                } catch {
+                  // Keep resilient local profile if Firestore rules/network fail
+                }
+              }
+
+              if (!cancelled) {
+                setProfile(merged);
+                persistProfile(merged);
+              }
+            }
+            if (!cancelled) setLoading(false);
+          })();
+        });
+      } catch {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
   }, []);
 
   const syncRemote = useCallback(async (uid: string, next: UserProfileState) => {
-    const db = getFirebaseDb();
-    if (!db) return;
+    if (!isFirebaseConfigured) return;
     try {
+      const [{ getFirebaseDb }, { doc, setDoc }] = await Promise.all([
+        import("@/lib/firebase"),
+        import("firebase/firestore"),
+      ]);
+      const db = getFirebaseDb();
+      if (!db) return;
       await setDoc(doc(db, "users", uid), next, { merge: true });
     } catch {
       // Non-fatal: local state remains updated
@@ -186,37 +211,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
-    const auth = getFirebaseAuth();
-    if (!auth) {
+    if (!isFirebaseConfigured) {
       toast.info("Cloud sign-in pending setup", {
         description: "Add NEXT_PUBLIC_FIREBASE_* keys in Cloudflare to enable live Google login.",
       });
       return;
     }
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
     try {
-      await signInWithPopup(auth, provider);
-      toast.success("Signed in with Google");
-    } catch (err: unknown) {
-      const code =
-        typeof err === "object" && err !== null && "code" in err
-          ? String((err as { code?: unknown }).code)
-          : "";
-      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
-        await signInWithRedirect(auth, provider);
-        return;
+      const [{ getFirebaseAuth }, authSdk] = await Promise.all([
+        import("@/lib/firebase"),
+        import("firebase/auth"),
+      ]);
+      const auth = getFirebaseAuth();
+      if (!auth) return;
+      const provider = new authSdk.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      try {
+        await authSdk.signInWithPopup(auth, provider);
+        toast.success("Signed in with Google");
+      } catch (err: unknown) {
+        const code =
+          typeof err === "object" && err !== null && "code" in err
+            ? String((err as { code?: unknown }).code)
+            : "";
+        if (
+          code === "auth/popup-blocked" ||
+          code === "auth/operation-not-supported-in-this-environment"
+        ) {
+          await authSdk.signInWithRedirect(auth, provider);
+          return;
+        }
+        if (code !== "auth/popup-closed-by-user") {
+          toast.error("Google sign-in could not complete. Please try again.");
+        }
       }
-      if (code !== "auth/popup-closed-by-user") {
-        toast.error("Google sign-in could not complete. Please try again.");
-      }
+    } catch {
+      toast.error("Google sign-in could not complete. Please try again.");
     }
   }, []);
 
   const signOut = useCallback(async () => {
-    const auth = getFirebaseAuth();
-    if (auth) {
-      await firebaseSignOut(auth);
+    if (isFirebaseConfigured) {
+      try {
+        const [{ getFirebaseAuth }, { signOut: firebaseSignOut }] = await Promise.all([
+          import("@/lib/firebase"),
+          import("firebase/auth"),
+        ]);
+        const auth = getFirebaseAuth();
+        if (auth) {
+          await firebaseSignOut(auth);
+        }
+      } catch {
+        // Local sign-out still completes if Firebase is unreachable
+      }
     }
     setUser(null);
     toast.success("Signed out");

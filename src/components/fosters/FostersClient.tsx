@@ -173,6 +173,10 @@ export function FostersClient() {
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="search"
+              name="foster-search"
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -180,7 +184,7 @@ export function FostersClient() {
                 resetPagination();
               }}
               placeholder="Search name, district, or area (e.g. Uttara, Sylhet, Khulna)…"
-              className="min-h-11 w-full rounded-xl border border-border bg-background/85 pl-10 pr-4 text-sm outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
+              className="min-h-11 w-full rounded-xl border border-border bg-background/85 pl-10 pr-4 text-base outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 sm:text-sm"
             />
           </label>
           <div className="flex gap-1.5">

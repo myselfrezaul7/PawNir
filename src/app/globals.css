@@ -14,9 +14,9 @@
   --color-accent-emerald: #059669;
   --color-accent-amber: #d97706;
   --color-accent-rose: #e11d48;
-  --font-sans: "Geist", "Hind Siliguri", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "Plus Jakarta Sans", "Geist", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
-  --font-bengali: "Hind Siliguri", "Geist", ui-sans-serif, sans-serif;
+  --font-sans: var(--font-geist), var(--font-hind-siliguri), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-plus-jakarta), var(--font-geist), var(--font-hind-siliguri), ui-sans-serif, system-ui, sans-serif;
+  --font-bengali: var(--font-hind-siliguri), var(--font-geist), ui-sans-serif, sans-serif;
 }
 
 :root {
@@ -47,6 +47,7 @@
 
 html {
   scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -56,6 +57,14 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  overscroll-behavior-y: contain;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 :focus-visible {
@@ -111,6 +120,18 @@ body {
   box-shadow:
     0 1px 0 0 rgb(255 255 255 / 0.06) inset,
     0 12px 30px -18px rgb(0 0 0 / 0.55);
+}
+
+@media (hover: none), (max-width: 767px) {
+  .glass-tile {
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(8px) saturate(1.15);
+    -webkit-backdrop-filter: blur(8px) saturate(1.15);
+  }
+
+  .dark .glass-tile {
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+  }
 }
 
 @media (hover: hover) {

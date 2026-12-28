@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Megaphone } from "lucide-react";
-import { GlassCard } from "@/components/liquid-glass";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { SPONSOR_SLOTS } from "@/data/community";
 
@@ -32,8 +31,8 @@ export function SponsorAdBanner({
     placement === "vets" ? t.sponsor.vetsDescription : t.sponsor.defaultDescription;
 
   return (
-    <GlassCard
-      className={`min-w-0 rounded-2xl border border-dashed border-border/80 p-4 sm:p-5 ${className}`.trim()}
+    <div
+      className={`glass-tile gpu-card min-w-0 rounded-2xl border border-dashed border-border/80 p-4 sm:p-5 ${className}`.trim()}
     >
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
@@ -66,6 +65,6 @@ export function SponsorAdBanner({
           {t.sponsor.cta}
         </Link>
       </div>
-    </GlassCard>
+    </div>
   );
 }

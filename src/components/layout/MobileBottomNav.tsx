@@ -35,6 +35,7 @@ type MobileNavTab = "home" | "vets" | "adopt" | "report" | "more";
 
 const TAB_BAR_STYLE = {
   "--tab-bar-accent": "var(--ring)",
+  bottom: "calc(0.75rem + env(safe-area-inset-bottom))",
 } as CSSProperties;
 
 export function MobileBottomNav() {
@@ -89,7 +90,7 @@ export function MobileBottomNav() {
     { href: "/adopt", label: "Adopt a Pet", icon: HeartHandshake, note: "Dogs & cats across Bangladesh" },
     { href: "/lost-found", label: "Lost & Found SOS", icon: AlertTriangle, note: "Nearby missing & found alerts" },
     { href: "/donors", label: "Blood Donors", icon: HeartHandshake, note: "Private DEA 1.1 & A/B/AB matching" },
-    { href: "/fosters", label: "Fosters & Shelters", icon: HomeIcon, note: "52+ Google Maps listings across 8 divisions" },
+    { href: "/fosters", label: "Fosters & Shelters", icon: HomeIcon, note: "62 Google Maps listings across 8 divisions" },
     { href: "/memorial", label: "Rainbow Bridge", icon: BookOpen, note: "Tributes & sky lanterns" },
     { href: "/dogs", label: "Dogs Hub", icon: Dog, note: "Rescues, Happy Tails & 17K+ group" },
     { href: "/cats", label: "Cats Hub", icon: Cat, note: "Rescues, Happy Tails & 450K+ group" },
@@ -108,7 +109,7 @@ export function MobileBottomNav() {
     <>
       {/* Kuttawaala-style floating bottom dock powered verbatim by onemorethink.dev GlassTabBar */}
       <div
-        className="fixed bottom-3 left-3 right-3 z-50 mx-auto max-w-md md:hidden"
+        className="fixed left-3 right-3 z-50 mx-auto max-w-md md:hidden"
         style={TAB_BAR_STYLE}
       >
         <GlassTabBar<MobileNavTab>
@@ -127,25 +128,29 @@ export function MobileBottomNav() {
       <GlassDialog open={menuOpen} onOpenChange={setMenuOpen}>
         <GlassDialogContent className="max-w-sm">
           <GlassDialogTitle>{t.brand.name}</GlassDialogTitle>
-          <GlassDialogDescription>{t.brand.tagline}</GlassDialogDescription>
+          <GlassDialogDescription>Bangladesh Animal Welfare Network</GlassDialogDescription>
 
-          <div className="mt-3 max-h-[55vh] min-h-0 space-y-1.5 overflow-y-auto pr-1">
+          <div className="mt-3 grid max-h-[58vh] min-h-0 grid-cols-2 gap-1.5 overflow-y-auto pr-1">
             {menuLinks.map((entry) => {
               const Icon = entry.icon;
               return (
                 <Link
-                  key={entry.href}
+                  key={`${entry.href}-${entry.label}`}
                   href={entry.href}
                   onClick={() => setMenuOpen(false)}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-muted/80"
+                  className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-border/70 bg-background/55 px-2 py-1.5 text-left transition-colors hover:bg-muted/80"
                 >
-                  <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-                    <Icon className="size-4" />
+                  <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+                    <Icon className="size-3.5" />
                   </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{entry.label}</p>
-                    <p className="truncate text-xs text-muted-foreground">{entry.note}</p>
-                  </div>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[11px] font-semibold sm:text-xs">
+                      {entry.label}
+                    </span>
+                    <span className="block truncate text-[9px] text-muted-foreground">
+                      {entry.note}
+                    </span>
+                  </span>
                 </Link>
               );
             })}
@@ -154,31 +159,37 @@ export function MobileBottomNav() {
               href="https://www.petbhai.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-muted/80"
+              className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-border/70 bg-background/55 px-2 py-1.5 text-left transition-colors hover:bg-muted/80"
             >
-              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-600/15 text-amber-800 dark:text-amber-300">
-                <ShoppingBag className="size-4" />
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-600/15 text-amber-800 dark:text-amber-300">
+                <ShoppingBag className="size-3.5" />
               </span>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{t.nav.shop}</p>
-                <p className="truncate text-xs text-muted-foreground">Official store partner</p>
-              </div>
+              <span className="min-w-0">
+                <span className="block truncate text-[11px] font-semibold sm:text-xs">
+                  {t.nav.shop}
+                </span>
+                <span className="block truncate text-[9px] text-muted-foreground">
+                  Official store partner
+                </span>
+              </span>
             </a>
 
             <button
               type="button"
               onClick={toggleLocale}
-              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-muted/80"
+              className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-border/70 bg-background/55 px-2 py-1.5 text-left transition-colors hover:bg-muted/80"
             >
-              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600/15 text-emerald-700 dark:text-emerald-300">
-                <Globe className="size-4" />
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600/15 text-emerald-700 dark:text-emerald-300">
+                <Globe className="size-3.5" />
               </span>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">
-                  Language: {locale === "en" ? "English → বাংলা" : "বাংলা → English"}
-                </p>
-                <p className="truncate text-xs text-muted-foreground">Switch interface language</p>
-              </div>
+              <span className="min-w-0">
+                <span className="block truncate text-[11px] font-semibold sm:text-xs">
+                  {locale === "en" ? "English → বাংলা" : "বাংলা → English"}
+                </span>
+                <span className="block truncate text-[9px] text-muted-foreground">
+                  Switch interface language
+                </span>
+              </span>
             </button>
           </div>
 

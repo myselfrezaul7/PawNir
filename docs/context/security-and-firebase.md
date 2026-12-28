@@ -12,3 +12,4 @@
    - `foster_reviews`: Publishable only after an operator verifies a completed foster request.
 4. **Input Safety**: Validate all user payloads with Zod (`src/lib/validation.ts`), strip HTML/control characters, restrict URLs to `http:`/`https:`, and rate-limit mutations.
 5. **Secrets**: Keep `FIREBASE_ADMIN_*`, `RECAPTCHA_SECRET_KEY`, and `WEB3FORMS_ACCESS_KEY` strictly server-side (never prefix with `NEXT_PUBLIC_`). Never commit `.env.local`.
+6. **Lazy Client SDK**: `AuthContext` dynamically imports `firebase/auth` and `firebase/firestore` only when `isFirebaseConfigured()` is true or on sign-in/profile sync; lightweight config checks live in `src/lib/firebase-config.ts` so anonymous route bundles stay free of Firebase SDK chunks.

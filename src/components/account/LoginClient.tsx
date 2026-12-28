@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { ArrowRight, LogIn, ShieldAlert, ShieldCheck } from "lucide-react";
-import { GlassButton, GlassCard } from "@/components/liquid-glass";
+import { GlassButton } from "@/components/liquid-glass";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function LoginClient() {
@@ -18,7 +18,7 @@ export function LoginClient() {
   }, [user, loading, router]);
 
   return (
-    <GlassCard className="mx-auto max-w-md rounded-3xl border border-border/80 p-6 text-center sm:p-8">
+    <div className="glass-tile gpu-card mx-auto max-w-md rounded-3xl border border-border/80 p-6 text-center sm:p-8">
       <div className="mx-auto inline-flex size-12 items-center justify-center rounded-2xl bg-emerald-600/12 text-emerald-700 dark:text-emerald-300">
         <LogIn className="size-6" />
       </div>
@@ -67,6 +67,6 @@ export function LoginClient() {
         <ShieldCheck className="size-3.5 text-emerald-600" />
         Powered by Firebase Auth · Zero passwords stored
       </p>
-    </GlassCard>
+    </div>
   );
 }

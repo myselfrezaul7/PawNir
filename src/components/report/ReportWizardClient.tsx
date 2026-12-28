@@ -534,18 +534,22 @@ export function ReportWizardClient() {
                       <MapPin className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-emerald-600 dark:text-emerald-400" />
                       <input
                         aria-label="Specific landmarks or location details"
+                        autoComplete="off"
+                        enterKeyHint="next"
                         value={area}
                         onChange={(e) => setArea(e.target.value)}
                         placeholder="Specific details (e.g. Beside the tea stall, Dhanmondi 10A…)"
-                        className="min-h-13 w-full rounded-2xl border border-border bg-background/85 pl-12 pr-4 text-sm font-medium outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15"
+                        className="min-h-13 w-full rounded-2xl border border-border bg-background/85 pl-12 pr-4 text-base font-medium outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 sm:text-sm"
                       />
                     </div>
                     <input
                       aria-label="District or city"
+                      autoComplete="address-level2"
+                      enterKeyHint="next"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       placeholder="District (e.g. Dhaka, Chattogram, Sylhet)"
-                      className="min-h-12 w-full rounded-2xl border border-border bg-background/85 px-4 text-sm font-medium outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15"
+                      className="min-h-12 w-full rounded-2xl border border-border bg-background/85 px-4 text-base font-medium outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 sm:text-sm"
                     />
                     <p className="text-center text-[11px] text-muted-foreground">
                       Coordinates: {coords.lat}, {coords.lng}
@@ -566,19 +570,24 @@ export function ReportWizardClient() {
                   <div className="space-y-4">
                     <input
                       aria-label="Short headline for the report"
+                      autoComplete="off"
+                      enterKeyHint="next"
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
                       placeholder="Short headline (e.g. Injured puppy near Lake Road)"
-                      className="min-h-12 w-full rounded-2xl border border-border bg-background/85 px-4 text-sm font-medium outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15"
+                      className="min-h-12 w-full rounded-2xl border border-border bg-background/85 px-4 text-base font-medium outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 sm:text-sm"
                     />
 
                     <textarea
                       aria-label="Describe the animal's condition"
                       rows={4}
+                      inputMode="text"
+                      enterKeyHint="done"
+                      autoComplete="off"
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="Describe the animal (color, size, collar, injury, behavior — min 10 characters)…"
-                      className="w-full resize-none rounded-2xl border border-border bg-background/85 p-4 text-sm font-medium leading-relaxed outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15"
+                      className="w-full resize-none rounded-2xl border border-border bg-background/85 p-4 text-base font-medium leading-relaxed outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 sm:text-sm"
                     />
 
                     {/* Kuttawaala Large Dashed Upload Dropzone — strictly 5 MB total, JPG/PNG/WebP photos only, NO videos */}
@@ -665,20 +674,25 @@ export function ReportWizardClient() {
                   <div className="space-y-3">
                     <input
                       aria-label="Your name"
+                      autoComplete="name"
+                      enterKeyHint="next"
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
                       placeholder="Your full name"
-                      className="min-h-12 w-full rounded-2xl border border-border bg-background/85 px-4 text-sm font-semibold outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15"
+                      className="min-h-12 w-full rounded-2xl border border-border bg-background/85 px-4 text-base font-semibold outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 sm:text-sm"
                     />
                     <div className="relative">
                       <Shield className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-emerald-600 dark:text-emerald-400" />
                       <input
                         aria-label="Your mobile number"
                         type="tel"
+                        inputMode="tel"
+                        enterKeyHint="done"
+                        autoComplete="tel"
                         value={contactPhone}
                         onChange={(e) => setContactPhone(e.target.value)}
                         placeholder="Mobile Number (e.g. 01XXXXXXXXX)"
-                        className="min-h-14 w-full rounded-2xl border border-border bg-background/85 pl-12 pr-4 text-base font-bold outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15"
+                        className="min-h-14 w-full rounded-2xl border border-border bg-background/85 pl-12 pr-4 text-base font-bold outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 sm:text-sm"
                       />
                     </div>
                   </div>
@@ -694,11 +708,13 @@ export function ReportWizardClient() {
                     <input
                       type="number"
                       inputMode="numeric"
+                      enterKeyHint="done"
+                      autoComplete="off"
                       aria-label={`Solve ${mathChallenge.q}`}
                       value={userMathAnswer}
                       onChange={(e) => setUserMathAnswer(e.target.value)}
                       placeholder="?"
-                      className={`mt-2 min-h-12 w-28 rounded-xl border bg-background text-center text-lg font-bold outline-none transition-[border-color,box-shadow] ${
+                      className={`mt-2 min-h-12 w-28 rounded-xl border bg-background text-center text-base font-bold outline-none transition-[border-color,box-shadow] sm:text-sm ${
                         mathSolved
                           ? "border-emerald-600 ring-2 ring-emerald-600/20"
                           : "border-border focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20"

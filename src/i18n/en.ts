@@ -1,7 +1,7 @@
 export const en = {
   brand: {
     name: "PawNir",
-    tagline: "Kuttawaala + Catwaala · BD",
+    tagline: "Bangladesh Animal Welfare Network",
     helplineLabel: "DLS Vet Helpline",
     helplineCopied: "DLS Helpline copied: 16358",
     helplineDesc: "Bangladesh toll-free government veterinary support.",

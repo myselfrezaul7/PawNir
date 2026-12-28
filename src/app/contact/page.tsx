@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ArrowUpRight, Phone, Users } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
-import { GlassCard } from "@/components/liquid-glass";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { COMMUNITY_BRIDGES } from "@/data/animals";
 
@@ -29,7 +28,7 @@ export default function ContactPage() {
       </section>
 
       <section className="mt-10 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
-        <GlassCard className="flex flex-col justify-between rounded-2xl border border-border/70 p-5">
+        <div className="glass-tile gpu-card flex flex-col justify-between rounded-2xl p-5">
           <div>
             <Phone className="size-6 text-emerald-700 dark:text-emerald-400" />
             <h2 className="mt-3 font-display text-xl font-bold">Emergency Vet Helpline</h2>
@@ -45,9 +44,9 @@ export default function ContactPage() {
           >
             Call 16358
           </GlassLinkButton>
-        </GlassCard>
+        </div>
 
-        <GlassCard className="flex flex-col justify-between rounded-2xl border border-border/70 p-5">
+        <div className="glass-tile gpu-card flex flex-col justify-between rounded-2xl p-5">
           <div>
             <Users className="size-6 text-amber-700 dark:text-amber-400" />
             <h2 className="mt-3 font-display text-xl font-bold">Dog Rescue Community</h2>
@@ -62,9 +61,9 @@ export default function ContactPage() {
           >
             Join Dog Group <ArrowUpRight className="size-4" />
           </GlassLinkButton>
-        </GlassCard>
+        </div>
 
-        <GlassCard className="flex flex-col justify-between rounded-2xl border border-border/70 p-5">
+        <div className="glass-tile gpu-card flex flex-col justify-between rounded-2xl p-5">
           <div>
             <Users className="size-6 text-rose-700 dark:text-rose-400" />
             <h2 className="mt-3 font-display text-xl font-bold">Cat Rescue Community</h2>
@@ -79,7 +78,7 @@ export default function ContactPage() {
           >
             Visit Cat Community <ArrowUpRight className="size-4" />
           </GlassLinkButton>
-        </GlassCard>
+        </div>
       </section>
 
       <div className="mt-8">

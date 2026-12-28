@@ -23,7 +23,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         <LanguageProvider>
           <AuthProvider>
             {children}
-            <GlassToaster side="bottom" align="center" />
+            <GlassToaster side="top" align="center" />
           </AuthProvider>
         </LanguageProvider>
       </GlassSurfaceProvider>

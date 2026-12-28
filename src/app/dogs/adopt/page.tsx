@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ArrowUpRight, CheckCircle2, HeartHandshake } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
-import { GlassCard } from "@/components/liquid-glass";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { ANIMALS, COMMUNITY_BRIDGES } from "@/data/animals";
 
@@ -48,7 +47,7 @@ export default function DogsAdoptPage() {
 
       <section className="mt-10 grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         {dogs.map((dog) => (
-          <GlassCard key={dog.id} className="flex flex-col justify-between rounded-2xl border border-border/70 p-5">
+          <div key={dog.id} className="glass-tile gpu-card flex flex-col justify-between rounded-2xl border border-border/70 p-5">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-xl font-bold">{dog.name}</h2>
@@ -73,7 +72,7 @@ export default function DogsAdoptPage() {
                 </span>
               )}
             </div>
-          </GlassCard>
+          </div>
         ))}
       </section>
     </PageShell>

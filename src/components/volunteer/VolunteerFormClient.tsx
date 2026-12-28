@@ -210,10 +210,12 @@ export function VolunteerFormClient() {
                 <User className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input
                   required
+                  autoComplete="name"
+                  enterKeyHint="next"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Enter your full name"
-                  className="min-h-12 w-full rounded-2xl border border-border bg-background/80 pl-10 pr-4 text-sm outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20"
+                  className="min-h-12 w-full rounded-2xl border border-border bg-background/80 pl-10 pr-4 text-base outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20 sm:text-sm"
                 />
               </div>
             </label>
@@ -226,10 +228,13 @@ export function VolunteerFormClient() {
                   <input
                     required
                     type="email"
+                    inputMode="email"
+                    enterKeyHint="next"
+                    autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="your@email.com"
-                    className="min-h-12 w-full rounded-2xl border border-border bg-background/80 pl-10 pr-4 text-sm outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20"
+                    className="min-h-12 w-full rounded-2xl border border-border bg-background/80 pl-10 pr-4 text-base outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20 sm:text-sm"
                   />
                 </div>
               </label>
@@ -241,10 +246,13 @@ export function VolunteerFormClient() {
                   <input
                     required
                     type="tel"
+                    inputMode="tel"
+                    enterKeyHint="next"
+                    autoComplete="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+880 1XXX XXXXXX"
-                    className="min-h-12 w-full rounded-2xl border border-border bg-background/80 pl-10 pr-4 text-sm outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20"
+                    className="min-h-12 w-full rounded-2xl border border-border bg-background/80 pl-10 pr-4 text-base outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20 sm:text-sm"
                   />
                 </div>
               </label>
@@ -253,9 +261,10 @@ export function VolunteerFormClient() {
             <label className="block space-y-1.5 text-sm">
               <span className="font-semibold">I want to help with…</span>
               <select
+                autoComplete="off"
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                className="min-h-12 w-full rounded-2xl border border-border bg-background/80 px-4 text-sm outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20"
+                className="min-h-12 w-full rounded-2xl border border-border bg-background/80 px-4 text-base outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20 sm:text-sm"
               >
                 {ROLES.map((r) => (
                   <option key={r.value} value={r.value}>
@@ -273,10 +282,13 @@ export function VolunteerFormClient() {
                 <MessageSquare className="pointer-events-none absolute left-3.5 top-4 size-4 text-muted-foreground" />
                 <textarea
                   rows={4}
+                  inputMode="text"
+                  enterKeyHint="done"
+                  autoComplete="off"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Tell us your district, availability, and why you'd like to join…"
-                  className="w-full rounded-2xl border border-border bg-background/80 py-3 pl-10 pr-4 text-sm outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20"
+                  className="w-full rounded-2xl border border-border bg-background/80 py-3 pl-10 pr-4 text-base outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20 sm:text-sm"
                 />
               </div>
             </label>

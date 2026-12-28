@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { AlertTriangle, ArrowUpRight, Phone } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
-import { GlassCard } from "@/components/liquid-glass";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { COMMUNITY_BRIDGES } from "@/data/animals";
 import { LOST_REPORTS } from "@/data/lost-reports";
@@ -56,7 +55,7 @@ export default function CatsReportPage() {
         <h2 className="font-display text-2xl font-bold tracking-tight">Recent Nearby Reports</h2>
         <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-4">
           {reports.map((r) => (
-            <GlassCard key={r.id} className="rounded-2xl border border-border/70 p-5">
+            <div key={r.id} className="glass-tile gpu-card rounded-2xl border border-border/70 p-5">
               <div className="flex items-center justify-between gap-2">
                 <span className="rounded-full bg-rose-600/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-rose-700 dark:text-rose-300">
                   {r.type}
@@ -65,7 +64,7 @@ export default function CatsReportPage() {
               </div>
               <h3 className="mt-3 font-display text-lg font-semibold">{r.title}</h3>
               <p className="mt-2 text-sm text-muted-foreground">{r.description}</p>
-            </GlassCard>
+            </div>
           ))}
         </div>
       </section>
