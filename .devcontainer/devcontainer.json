@@ -1,0 +1,1 @@
+{"name":"OpenCode","image":"mcr.microsoft.com/devcontainers/javascript-node:20","postCreateCommand":"curl -fsSL https://opencode.ai/install | bash"}
