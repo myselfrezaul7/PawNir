@@ -45,13 +45,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   }));
 
-  const resourceRoutes: MetadataRoute.Sitemap = CARE_RESOURCES.map((res) => ({
-    url: `${BASE_URL}/resources/${res.slug}`,
-    lastModified: now,
-    changeFrequency: "monthly",
-    priority: 0.8,
-  }));
-
   const adoptRoutes: MetadataRoute.Sitemap = ANIMALS.map((pet) => ({
     url: `${BASE_URL}/adopt/${pet.id}`,
     lastModified: now,
@@ -68,6 +61,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     ...adoptRoutes,
     ...guideRoutes,
-    ...resourceRoutes,
   ];
 }

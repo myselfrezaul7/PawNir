@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -27,26 +26,26 @@ import {
   Stethoscope,
   Users,
 } from "lucide-react";
-import { GlassButton, GlassCounter, GlassTabs } from "@/components/liquid-glass";
+import { GlassButton, GlassTabs } from "@/components/liquid-glass";
 import {
   GlassAccordion,
   GlassAccordionContent,
   GlassAccordionItem,
   GlassAccordionTrigger,
 } from "@/components/liquid-glass/glass-accordion";
-import { GlassSearch, type GlassSearchLayer } from "@/components/liquid-glass/glass-search";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { EmergencyFAB } from "@/components/layout/EmergencyFAB";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { BeforeAfterSlider } from "@/components/home/BeforeAfterSlider";
+import { InstantSearch } from "@/components/home/InstantSearch";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { ANIMALS, COMMUNITY_BRIDGES, HAPPY_TAILS } from "@/data/animals";
 import { BLOOD_DONORS } from "@/data/donors";
-import { FOSTERS, FOSTER_STATS } from "@/data/fosters";
+import { FOSTER_STATS } from "@/data/fosters";
 import { CARE_RESOURCES } from "@/data/resources";
-import { VETS, VET_STATS } from "@/data/vets";
+import { VET_STATS } from "@/data/vets";
 
 type SpeciesFilter = "all" | "dog" | "cat";
 
@@ -211,7 +210,6 @@ const HOME_FAQ = [
 ];
 
 export function FlagshipFoundation() {
-  const router = useRouter();
   const { t } = useLanguage();
   const [species, setSpecies] = useState<SpeciesFilter>("all");
 
@@ -224,89 +222,6 @@ export function FlagshipFoundation() {
       });
     }
   }, []);
-
-  const searchLayers = useMemo<GlassSearchLayer[]>(
-    () => [
-      {
-        value: "vets",
-        label: "Vets",
-        icon: <Stethoscope className="size-4" />,
-        items: VETS.slice(0, 60).map((vet) => ({
-          value: vet.name,
-          label: vet.name,
-          description: `${vet.district} · ${vet.usesHelpline ? "DLS 16358" : vet.phone}`,
-          keywords: [vet.district, vet.division, vet.type, ...vet.services],
-        })),
-      },
-      {
-        value: "fosters",
-        label: "Shelters",
-        icon: <HomeIcon className="size-4" />,
-        items: FOSTERS.map((f) => ({
-          value: f.id,
-          label: f.name,
-          description: `${f.area}, ${f.city} · ${f.category}`,
-          keywords: [f.division, f.city, f.area, f.category, ...f.tags],
-        })),
-      },
-      {
-        value: "adopt",
-        label: "Adopt",
-        icon: <HeartHandshake className="size-4" />,
-        items: [
-          ...ANIMALS.map((a) => ({
-            value: `adopt:${a.id}`,
-            label: `${a.name} — ${a.breed}`,
-            description: `${a.area} · ${a.age}`,
-            keywords: [a.species, a.area, a.breed],
-          })),
-          ...BLOOD_DONORS.map((d) => ({
-            value: `donor:${d.id}`,
-            label: `${d.petName} (Donor · ${d.bloodType})`,
-            description: `${d.area}, ${d.city} · ${d.badge}`,
-            keywords: [d.species, d.bloodType, d.city, "blood", "donor"],
-          })),
-        ],
-      },
-      {
-        value: "guides",
-        label: "Guides",
-        icon: <BookOpen className="size-4" />,
-        items: CARE_RESOURCES.map((g) => ({
-          value: g.slug,
-          label: g.title,
-          description: `${g.category} · ${g.readTime}`,
-          keywords: [g.species, g.legacySource, g.summary],
-        })),
-      },
-    ],
-    [],
-  );
-
-  const handleSearchAction = (
-    item: { value: string; label: string },
-    layer: { value: string },
-  ) => {
-    if (layer.value === "vets") {
-      router.push(`/vets?q=${encodeURIComponent(item.value)}`);
-      return;
-    }
-    if (layer.value === "fosters") {
-      router.push("/fosters");
-      return;
-    }
-    if (layer.value === "adopt") {
-      if (item.value.startsWith("adopt:")) {
-        router.push(`/adopt/${item.value.replace("adopt:", "")}`);
-      } else {
-        router.push("/donors");
-      }
-      return;
-    }
-    if (layer.value === "guides") {
-      router.push(`/resources/${item.value}`);
-    }
-  };
 
   const featuredRescues = useMemo(() => {
     const pool = species === "all" ? ANIMALS : ANIMALS.filter((a) => a.species === species);
@@ -341,18 +256,16 @@ export function FlagshipFoundation() {
               </span>
             </h1>
 
-            <p className="mx-auto mt-3.5 max-w-lg text-sm leading-relaxed text-muted-foreground sm:mt-4 sm:text-base lg:mx-0">
-              Bangladesh&apos;s open community platform uniting Kuttawaala &amp; Catwaala — verified
-              vets, shelters, free adoptions, and rescue alerts in one fast home.
+            <p className="mx-auto mt-3.5 max-w-lg text-[13px] leading-relaxed text-muted-foreground sm:mt-4 sm:text-base lg:mx-0">
+              United with Kuttawaala &amp; Catwaala — verified vets, shelters, free adoptions, and
+              rescue alerts in one fast home.
             </p>
 
             <div className="mx-auto mt-5 w-full max-w-lg sm:mt-6 lg:mx-0">
-              <GlassSearch
+              <InstantSearch
                 label={t.hero.searchLabel}
                 placeholder={t.hero.searchPlaceholder}
-                layers={searchLayers}
                 className="w-full"
-                onAction={handleSearchAction}
               />
             </div>
 
@@ -380,7 +293,7 @@ export function FlagshipFoundation() {
 
               <Link
                 href="/report"
-                className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/10 px-4 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-500/15 dark:text-rose-300"
+                className="hidden min-h-12 items-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/10 px-4 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-500/15 sm:inline-flex dark:text-rose-300"
               >
                 <MapPin className="size-4" />
                 Report SOS
@@ -407,20 +320,20 @@ export function FlagshipFoundation() {
             <div className="glass-tile absolute -bottom-4 inset-x-3 z-20 rounded-2xl px-3 py-2.5 shadow-lg sm:inset-x-5 sm:px-4 sm:py-3">
               <div className="grid grid-cols-3 divide-x divide-border/70 text-center">
                 <div>
-                  <p className="font-display text-base font-bold leading-none sm:text-lg">
-                    <GlassCounter value={VET_STATS.totalClinics} />
+                  <p className="font-display text-base font-bold leading-none tabular-nums sm:text-lg">
+                    {VET_STATS.totalClinics}
                   </p>
                   <p className="mt-1 text-[10px] font-medium text-muted-foreground">Vets</p>
                 </div>
                 <div>
-                  <p className="font-display text-base font-bold leading-none sm:text-lg">
-                    <GlassCounter value={FOSTER_STATS.total} />
+                  <p className="font-display text-base font-bold leading-none tabular-nums sm:text-lg">
+                    {FOSTER_STATS.total}
                   </p>
                   <p className="mt-1 text-[10px] font-medium text-muted-foreground">Shelters</p>
                 </div>
                 <div>
-                  <p className="font-display text-base font-bold leading-none text-emerald-700 sm:text-lg dark:text-emerald-400">
-                    <GlassCounter value={VET_STATS.districtsCovered} />
+                  <p className="font-display text-base font-bold leading-none tabular-nums text-emerald-700 sm:text-lg dark:text-emerald-400">
+                    {VET_STATS.districtsCovered}
                   </p>
                   <p className="mt-1 text-[10px] font-medium text-muted-foreground">Districts</p>
                 </div>
@@ -430,7 +343,7 @@ export function FlagshipFoundation() {
         </section>
 
         {/* Band 2: 6-Card Unified Platform Bento — 2 Side-by-Side on Mobile */}
-        <section id="platform" className="cv-auto mt-16 sm:mt-24">
+        <section id="platform" className="cv-auto mt-12 sm:mt-20">
           <div className="flex flex-col items-start justify-between gap-3.5 sm:flex-row sm:items-end">
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
@@ -490,7 +403,7 @@ export function FlagshipFoundation() {
         </section>
 
         {/* Band 3: Featured Rescues & Kuttawaala Rehoming Pathways */}
-        <section className="cv-auto mt-16 sm:mt-24">
+        <section className="cv-auto mt-12 sm:mt-20">
           <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
             <div>
               <p className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
@@ -560,8 +473,7 @@ export function FlagshipFoundation() {
                 Adopt a Pet or Give One for Adoption
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                PawNir connects individual rescuers, fosters, and adopters across Bangladesh. Choose
-                your pathway below to get started:
+                Connect directly with rescuers and fosters across Bangladesh — 100% free.
               </p>
             </div>
 
@@ -612,8 +524,8 @@ export function FlagshipFoundation() {
         </section>
 
         {/* Band 4: Kuttawaala PromoPetBhai Dark-Purple Card */}
-        <section className="cv-auto mt-16 sm:mt-20">
-          <div className="relative overflow-hidden rounded-3xl border border-purple-500/25 bg-gradient-to-br from-zinc-900 via-zinc-900 to-purple-950/90 p-7 text-center text-white shadow-lg sm:p-10 md:p-12">
+        <section className="cv-auto mt-12 sm:mt-20">
+          <div className="relative overflow-hidden rounded-3xl border border-purple-500/25 bg-gradient-to-br from-zinc-900 via-zinc-900 to-purple-950/90 p-5 text-center text-white shadow-lg sm:p-10 md:p-12">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-purple-500/20 blur-3xl"
@@ -634,9 +546,9 @@ export function FlagshipFoundation() {
                   PetBhai.com
                 </span>
               </h2>
-              <p className="max-w-xl text-sm leading-relaxed text-zinc-300 sm:text-base">
-                Trusted food, litter, collars, and care essentials delivered nationwide across
-                Bangladesh. External partner store — PawNir never processes retail checkout in-app.
+              <p className="max-w-xl text-[13px] leading-relaxed text-zinc-300 sm:text-base">
+                Trusted food, litter &amp; care essentials delivered across Bangladesh. External
+                partner store — PawNir never processes retail checkout in-app.
               </p>
               <a
                 href="https://www.petbhai.com"
@@ -653,7 +565,7 @@ export function FlagshipFoundation() {
         </section>
 
         {/* Band 5: Happy Tails (Kuttawaala Quote Header + 2-col Mobile Cards) */}
-        <section id="stories" className="cv-auto mt-16 sm:mt-24">
+        <section id="stories" className="cv-auto mt-12 sm:mt-20">
           <div className="mb-8 text-center sm:mb-10">
             <div className="mx-auto mb-3 inline-flex rounded-2xl border border-amber-500/25 bg-amber-500/10 p-2.5 text-amber-600 dark:text-amber-400">
               <Quote className="size-5 sm:size-6" />
@@ -703,7 +615,7 @@ export function FlagshipFoundation() {
         </section>
 
         {/* Band 6: Kuttawaala Incredible Transformations */}
-        <section className="cv-auto mt-16 sm:mt-24">
+        <section className="cv-auto mt-12 sm:mt-20">
           <div className="mb-8 text-center sm:mb-10">
             <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
               <Sparkles className="size-3.5" />
@@ -767,7 +679,7 @@ export function FlagshipFoundation() {
         </section>
 
         {/* Band 7: Kuttawaala Our Mission & Impact (2-col Mobile / 4-col Desktop) */}
-        <section className="cv-auto mt-16 text-center sm:mt-24">
+        <section className="cv-auto mt-12 text-center sm:mt-20">
           <div className="mx-auto max-w-2xl">
             <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
               <Sparkles className="size-3.5" />
@@ -833,8 +745,8 @@ export function FlagshipFoundation() {
         </section>
 
         {/* Band 8: Kuttawaala Ready to Make a Difference CTA + Quick Answers FAQ */}
-        <section className="cv-auto mt-16 space-y-10 sm:mt-24">
-          <div className="glass-tile mx-auto max-w-4xl rounded-3xl p-7 text-center sm:p-12 md:p-14">
+        <section className="cv-auto mt-12 space-y-8 sm:mt-20 sm:space-y-10">
+          <div className="glass-tile mx-auto max-w-4xl rounded-3xl p-5 text-center sm:p-12 md:p-14">
             <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
               <span className="relative flex size-2">
                 <span className="absolute inline-flex size-full animate-pulse rounded-full bg-emerald-500 opacity-60" />

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { PageShell } from "@/components/layout/PageShell";
 import { FaqClient } from "@/components/faq/FaqClient";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { FAQ_SECTIONS } from "@/data/faq";
 
 export const metadata: Metadata = {
   title: "Frequently Asked Questions",
@@ -9,9 +11,25 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://pawnir.com/faq" },
 };
 
+const FAQ_JSON_LD: Record<string, unknown> = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQ_SECTIONS.flatMap((section) =>
+    section.items.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.a,
+      },
+    })),
+  ),
+};
+
 export default function FaqPage() {
   return (
     <PageShell>
+      <JsonLd data={FAQ_JSON_LD} />
       <div className="mb-8 max-w-2xl space-y-3">
         <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
           Help Center

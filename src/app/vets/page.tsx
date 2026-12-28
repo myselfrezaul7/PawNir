@@ -3,11 +3,34 @@ import { SponsorAdBanner } from "@/components/home/SponsorAdBanner";
 import { PageShell } from "@/components/layout/PageShell";
 import { VetDirectoryClient } from "@/components/vet/VetDirectoryClient";
 import { VET_STATS } from "@/data/vets";
+import { SITE_OG_IMAGE, SITE_TWITTER_IMAGE } from "@/lib/seo";
+
+const DESCRIPTION = `Search ${VET_STATS.totalClinics} verified private clinics, university teaching hospitals, and government veterinary centers across all 64 districts of Bangladesh. DLS Helpline: 16358.`;
 
 export const metadata: Metadata = {
   title: "Find Verified Vets Across All 64 Districts of Bangladesh",
-  description: `Search ${VET_STATS.totalClinics} verified private clinics, university teaching hospitals, and government veterinary centers across all 64 districts of Bangladesh. DLS Helpline: 16358.`,
+  description: DESCRIPTION,
+  keywords: [
+    "veterinary clinics Bangladesh",
+    "24/7 emergency vet Dhaka",
+    "government veterinary hospital",
+    "DLS 16358",
+    "64 district vets",
+  ],
   alternates: { canonical: "https://pawnir.com/vets" },
+  openGraph: {
+    title: "Verified Veterinary Directory — 64 Districts | PawNir",
+    description: `Find ${VET_STATS.totalClinics} verified vets and ${VET_STATS.emergencyCenters} emergency animal hospitals across all 64 districts of Bangladesh.`,
+    url: "https://pawnir.com/vets",
+    type: "website",
+    images: [SITE_OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Find Verified Vets Across Bangladesh | PawNir",
+    description: `${VET_STATS.totalClinics} verified clinics, ${VET_STATS.emergencyCenters} emergency centers, and DLS helpline 16358 in one directory.`,
+    images: [SITE_TWITTER_IMAGE],
+  },
 };
 
 export default function VetsPage() {

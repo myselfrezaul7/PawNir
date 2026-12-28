@@ -60,7 +60,7 @@ export function ResourcesClient() {
         {filtered.map((res) => (
           <Link
             key={res.slug}
-            href={`/resources/${res.slug}`}
+            href={`/guides/${res.slug}`}
             className="glass-tile gpu-card group flex flex-col justify-between rounded-2xl p-3.5 sm:rounded-3xl sm:p-6"
           >
             <div>

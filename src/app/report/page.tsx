@@ -1,12 +1,36 @@
 import type { Metadata } from "next";
 import { PageShell } from "@/components/layout/PageShell";
 import { ReportWizardClient } from "@/components/report/ReportWizardClient";
+import { SITE_OG_IMAGE, SITE_TWITTER_IMAGE } from "@/lib/seo";
+
+const DESCRIPTION =
+  "Submit a guided 4-step rescue report for lost, found, or injured street dogs and cats across Bangladesh, or dial the toll-free DLS vet helpline 16358.";
 
 export const metadata: Metadata = {
   title: "Report a Lost, Found or Injured Animal — PawNir SOS",
-  description:
-    "Submit a guided 4-step rescue report for lost, found, or injured street dogs and cats across Bangladesh, or dial the toll-free DLS vet helpline 16358.",
+  description: DESCRIPTION,
+  keywords: [
+    "report injured animal Bangladesh",
+    "lost pet alert Dhaka",
+    "found dog report",
+    "injured cat rescue",
+    "animal emergency 16358",
+  ],
   alternates: { canonical: "https://pawnir.com/report" },
+  openGraph: {
+    title: "Report a Lost, Found or Injured Animal | PawNir SOS",
+    description: DESCRIPTION,
+    url: "https://pawnir.com/report",
+    type: "website",
+    images: [SITE_OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Report an Animal in Need — PawNir SOS",
+    description:
+      "Alert local dog and cat rescuers with a pinned map location and photos, or call the DLS helpline 16358 for emergencies.",
+    images: [SITE_TWITTER_IMAGE],
+  },
 };
 
 export default function ReportPage() {

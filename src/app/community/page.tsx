@@ -14,12 +14,36 @@ import {
 } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
 import { CARE_RESOURCES } from "@/data/resources";
+import { SITE_OG_IMAGE, SITE_TWITTER_IMAGE } from "@/lib/seo";
+
+const DESCRIPTION =
+  "Connect with Bangladesh's largest unified dog and cat welfare communities — Kuttawaala (80K+ & 17K+) and Catwaala (450K+) — now united under PawNir.";
 
 export const metadata: Metadata = {
   title: "Community Hub",
-  description:
-    "Connect with Bangladesh's largest unified dog and cat welfare communities — Kuttawaala (80K+ & 17K+) and Catwaala (450K+) — now united under PawNir.",
+  description: DESCRIPTION,
+  keywords: [
+    "Kuttawaala Facebook group",
+    "Catwaala community",
+    "animal rescue community Bangladesh",
+    "dog welfare groups",
+    "cat welfare Bangladesh",
+  ],
   alternates: { canonical: "https://pawnir.com/community" },
+  openGraph: {
+    title: "PawNir Community Hub — Dog & Cat Welfare Groups",
+    description: DESCRIPTION,
+    url: "https://pawnir.com/community",
+    type: "website",
+    images: [SITE_OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Join Bangladesh's Animal Welfare Communities | PawNir",
+    description:
+      "Connect with 450K+ cat rescuers and 80K+ dog welfare members across Kuttawaala and Catwaala, united on PawNir.",
+    images: [SITE_TWITTER_IMAGE],
+  },
 };
 
 const COMMUNITIES = [
@@ -197,7 +221,7 @@ export default function CommunityPage() {
           {CARE_RESOURCES.slice(0, 3).map((guide) => (
             <Link
               key={guide.slug}
-              href={`/resources/${guide.slug}`}
+              href={`/guides/${guide.slug}`}
               className="glass-tile gpu-card group rounded-2xl p-3.5 sm:rounded-3xl sm:p-5"
             >
               <span className="inline-flex size-9 items-center justify-center rounded-xl bg-emerald-600/12 text-emerald-700 dark:text-emerald-400">

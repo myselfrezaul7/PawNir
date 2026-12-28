@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUpRight, LogIn, Moon, Phone, Sun } from "lucide-react";
-import { GlassButtonGroup, GlassButtonGroupItem } from "@/components/liquid-glass";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -122,27 +121,34 @@ export function SiteHeader() {
           </nav>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <GlassButtonGroup aria-label="Language, theme and helpline" className="shrink-0">
-              <GlassButtonGroupItem
+            <div
+              role="group"
+              aria-label="Language, theme and helpline"
+              className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border/80 bg-surface/90 p-1 text-foreground shadow-xs"
+            >
+              <button
+                type="button"
                 aria-label="Toggle language between English and Bengali"
                 onClick={toggleLocale}
-                className="min-h-9 px-2 text-xs font-semibold sm:px-2.5"
+                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full px-2 text-xs font-semibold transition-colors hover:bg-muted active:scale-95 sm:px-2.5"
               >
                 {locale === "en" ? "BN" : "EN"}
-              </GlassButtonGroupItem>
-              <GlassButtonGroupItem
+              </button>
+              <button
+                type="button"
                 aria-label="Toggle color theme"
                 onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-                className="min-h-9 min-w-9"
+                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full transition-colors hover:bg-muted active:scale-95"
               >
                 {mounted && resolvedTheme === "dark" ? (
                   <Sun className="size-4" />
                 ) : (
                   <Moon className="size-4" />
                 )}
-              </GlassButtonGroupItem>
+              </button>
               <span className="hidden sm:inline-flex">
-                <GlassButtonGroupItem
+                <button
+                  type="button"
                   aria-label="Copy DLS national veterinary helpline 16358"
                   onClick={() => {
                     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -152,13 +158,13 @@ export function SiteHeader() {
                       description: t.brand.helplineDesc,
                     });
                   }}
-                  className="min-h-9 min-w-9 sm:px-2.5"
+                  className="inline-flex min-h-9 min-w-9 items-center justify-center gap-1 rounded-full px-2 text-xs font-semibold transition-colors hover:bg-muted active:scale-95 sm:px-2.5"
                 >
                   <Phone className="size-4" />
                   <span className="hidden xl:inline">16358</span>
-                </GlassButtonGroupItem>
+                </button>
               </span>
-            </GlassButtonGroup>
+            </div>
 
             {user ? (
               <Link

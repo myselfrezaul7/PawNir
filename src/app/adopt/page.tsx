@@ -1,12 +1,36 @@
 import type { Metadata } from "next";
 import { PageShell } from "@/components/layout/PageShell";
 import { AdoptHubClient } from "@/components/adopt/AdoptHubClient";
+import { SITE_OG_IMAGE, SITE_TWITTER_IMAGE } from "@/lib/seo";
+
+const DESCRIPTION =
+  "Browse rescued Deshi dogs, puppies, cats, and kittens across Bangladesh. Zero adoption fees, responsible screening, printable agreement, and direct rescuer connections.";
 
 export const metadata: Metadata = {
   title: "Adopt a Dog or Cat in Bangladesh — Free Rescue Adoption",
-  description:
-    "Browse rescued Deshi dogs, puppies, cats, and kittens across Bangladesh. Zero adoption fees, responsible screening, printable agreement, and direct rescuer connections.",
+  description: DESCRIPTION,
+  keywords: [
+    "adopt a dog Bangladesh",
+    "adopt a cat Dhaka",
+    "free pet adoption",
+    "Deshi dog adoption",
+    "rescue kittens Bangladesh",
+  ],
   alternates: { canonical: "https://pawnir.com/adopt" },
+  openGraph: {
+    title: "Adopt a Rescued Dog or Cat — 100% Free | PawNir",
+    description: DESCRIPTION,
+    url: "https://pawnir.com/adopt",
+    type: "website",
+    images: [SITE_OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Adopt a Dog or Cat in Bangladesh | PawNir",
+    description:
+      "Meet rescued Deshi dogs, puppies, cats, and kittens looking for a safe forever home — free adoption with direct rescuer contact.",
+    images: [SITE_TWITTER_IMAGE],
+  },
 };
 
 export default function AdoptPage() {

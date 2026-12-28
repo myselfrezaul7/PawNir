@@ -13,18 +13,18 @@
 - **Contrast**: Every text-on-glass surface must preserve >= 4.5:1 WCAG AA contrast.
 
 ## Component-to-Feature Mapping (One Verb Each)
-- `GlassSearch` (**Find**) — Hero & `⌘K` multi-layer search (Vets, Adoptions, Donors, Alerts, Guides)
+- `InstantSearch` (**Find**, zero-WebGL) — Homepage instant search across Vets, Shelters, Adoptions, Donors & Guides with category pills and keyboard navigation; `GlassSearch` reserved for WebGL interactive surfaces
 - `GlassTabs` / `GlassTabBar` (**Travel**) — Species switcher (`All | Dogs | Cats`), 8-division bar, Mobile Bottom Nav
 - `GlassDateReel` (**Spin**) — `Asia/Dhaka` vet appointment slot picker
 - `GlassSlideToConfirm` (**Drag**) — Urgent Lost-Pet SOS, Blood Donor request, Booking confirm
-- `GlassActionButton` + `sweepPage` (**Merge / Turn**) — Async form submits + one signature app-wide transition
+- `GlassButton` (`type="submit"`, `material="tinted"`) (**Press / Submit**) — Standard jelly submit buttons on all forms; `GlassActionButton` is no longer used for app-wide form submits
 - `GlassCard` (**Hold**) — Interactive/feature surfaces only; static list/grid cards across `/dogs`, `/cats`, `/about`, `/contact`, `/resources`, `/guides`, and banners/login use `.glass-tile gpu-card` (no static WebGL2 contexts)
-- `GlassButton` / `GlassButtonGroup` (**Press / Share**) — Primary CTAs, Copy/Call/Directions groups
+- `GlassButton` / CSS frosted pills (**Press / Share**) — Primary CTAs, Copy/Call/Directions groups; header locale/theme/helpline controls use CSS frosted pill groups instead of `GlassButtonGroup`
 - `GlassAccordion` (**Part**) — Unified dog & cat FAQ
 - `GlassToaster` (**Arrive**) — Root notification queue (mounted once in `ThemeProvider` with `side="top"` clear of `MobileBottomNav`)
 
 ## Mobile Performance & Touch Rules
-- Static `.glass-tile` surfaces use `blur(8px)` + 92% surface under `@media (hover: none), (max-width: 767px)`; WebGL2 glass is reserved for interactive controls.
+- Static `.glass-tile` surfaces drop `backdrop-filter` on mobile (`@media (hover: none), (max-width: 767px)` → `backdrop-filter: none; background: var(--surface)`) with a crisp inset highlight for 120Hz scroll; `.cv-auto` uses `contain: layout style` (no `content-visibility: auto`), `scroll-behavior: smooth` is scoped to `@media (hover: hover)`, and `.scroll-reveal` / `.scroll-reveal-visible` respect `prefers-reduced-motion`. WebGL2 glass is reserved for interactive controls.
 - Global mobile touch rules: `-webkit-tap-highlight-color: transparent`, `touch-action: manipulation`, `overscroll-behavior-y: contain`, and `min-h-dvh` (avoid `100vh` jump under Android browser chrome).
 - Forms keep `text-base sm:text-sm` inputs (prevent iOS/Android zoom) with explicit `inputMode`, `enterKeyHint`, and `autoComplete`; `GlassToaster` stays at top so it never collides with the floating bottom nav.
 - `public/sw.js` is `pawnir-shell-v2` with stale-while-revalidate for `/`, `/offline`, icons/images, and font/static assets; header/footer render `/pawnir-logo.webp` in a `#09090b` rounded badge with compact 2-col mobile footer and `size-11` social targets.

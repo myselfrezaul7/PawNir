@@ -41,6 +41,9 @@ interface AuthContextValue {
   loading: boolean;
   isConfigured: boolean;
   signInWithGoogle: () => Promise<void>;
+  signInWithEmail: (email: string, password: string, rememberMe: boolean) => Promise<void>;
+  signUpWithEmail: (name: string, email: string, password: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (patch: ProfilePatch) => Promise<void>;
   toggleFavorite: (id: string, label?: string) => void;
@@ -250,6 +253,99 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const signInWithEmail = useCallback(
+    async (email: string, password: string, rememberMe: boolean) => {
+      if (!isFirebaseConfigured) {
+        toast.info("Cloud sign-in pending setup", {
+          description: "Add NEXT_PUBLIC_FIREBASE_* keys in Cloudflare to enable live email login.",
+        });
+        const error = new Error("Firebase Auth is not configured.");
+        (error as Error & { code?: string }).code = "auth/not-configured";
+        throw error;
+      }
+      const [{ getFirebaseAuth }, authSdk] = await Promise.all([
+        import("@/lib/firebase"),
+        import("firebase/auth"),
+      ]);
+      const auth = getFirebaseAuth();
+      if (!auth) {
+        const error = new Error("Firebase Auth is not configured.");
+        (error as Error & { code?: string }).code = "auth/not-configured";
+        throw error;
+      }
+      await authSdk.setPersistence(
+        auth,
+        rememberMe ? authSdk.browserLocalPersistence : authSdk.browserSessionPersistence,
+      );
+      await authSdk.signInWithEmailAndPassword(auth, email.trim(), password);
+      toast.success("Signed in with email");
+    },
+    [],
+  );
+
+  const signUpWithEmail = useCallback(async (name: string, email: string, password: string) => {
+    if (!isFirebaseConfigured) {
+      toast.info("Cloud sign-up pending setup", {
+        description: "Add NEXT_PUBLIC_FIREBASE_* keys in Cloudflare to enable live accounts.",
+      });
+      const error = new Error("Firebase Auth is not configured.");
+      (error as Error & { code?: string }).code = "auth/not-configured";
+      throw error;
+    }
+    const [{ getFirebaseAuth }, authSdk] = await Promise.all([
+      import("@/lib/firebase"),
+      import("firebase/auth"),
+    ]);
+    const auth = getFirebaseAuth();
+    if (!auth) {
+      const error = new Error("Firebase Auth is not configured.");
+      (error as Error & { code?: string }).code = "auth/not-configured";
+      throw error;
+    }
+    await authSdk.setPersistence(auth, authSdk.browserLocalPersistence);
+    const credential = await authSdk.createUserWithEmailAndPassword(
+      auth,
+      email.trim(),
+      password,
+    );
+    const cleanName = name.trim();
+    if (cleanName) {
+      await authSdk.updateProfile(credential.user, { displayName: cleanName });
+    }
+    setUser(credential.user);
+    setProfile((prev) => {
+      const next: UserProfileState = {
+        ...prev,
+        displayName: cleanName || prev.displayName,
+        email: email.trim(),
+      };
+      persistProfile(next);
+      return next;
+    });
+    toast.success("Account created");
+  }, []);
+
+  const sendPasswordReset = useCallback(async (email: string) => {
+    if (!isFirebaseConfigured) {
+      toast.info("Cloud sign-in pending setup", {
+        description: "Password reset emails activate once Firebase is configured.",
+      });
+      const error = new Error("Firebase Auth is not configured.");
+      (error as Error & { code?: string }).code = "auth/not-configured";
+      throw error;
+    }
+    const [{ getFirebaseAuth }, authSdk] = await Promise.all([
+      import("@/lib/firebase"),
+      import("firebase/auth"),
+    ]);
+    const auth = getFirebaseAuth();
+    if (!auth) return;
+    await authSdk.sendPasswordResetEmail(auth, email.trim());
+    toast.success("Password reset email sent", {
+      description: "Check your inbox for a secure Firebase reset link.",
+    });
+  }, []);
+
   const signOut = useCallback(async () => {
     if (isFirebaseConfigured) {
       try {
@@ -342,6 +438,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       isConfigured: isFirebaseConfigured,
       signInWithGoogle,
+      signInWithEmail,
+      signUpWithEmail,
+      sendPasswordReset,
       signOut,
       updateProfile,
       toggleFavorite,
@@ -354,6 +453,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localReports,
       loading,
       signInWithGoogle,
+      signInWithEmail,
+      signUpWithEmail,
+      sendPasswordReset,
       signOut,
       updateProfile,
       toggleFavorite,

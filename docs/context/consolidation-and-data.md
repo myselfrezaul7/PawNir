@@ -35,4 +35,4 @@ Deploy on `kuttawaala.com` and `catwaala.com` Vercel configs after soft launch:
 | `/donate` | `https://pawnir.com/donate` |
 | `/volunteer` | `https://pawnir.com/volunteer` |
 | `/community` | `https://pawnir.com/community` |
-| `/resources/:slug` | `https://pawnir.com/resources/:slug` |
+| `/resources/:slug` | `https://pawnir.com/guides/:slug` |

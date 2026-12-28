@@ -19,7 +19,6 @@ import {
   Zap,
 } from "lucide-react";
 import {
-  GlassActionButton,
   GlassButton,
   GlassCounter,
   GlassTabs,
@@ -499,9 +498,14 @@ export function DashboardClient() {
               />
             </label>
 
-            <GlassActionButton onAction={handleSaveProfile} className="min-h-11 w-full justify-center">
+            <GlassButton
+              type="button"
+              material="tinted"
+              onClick={() => void handleSaveProfile()}
+              className="min-h-11 w-full justify-center bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-600"
+            >
               Save Profile
-            </GlassActionButton>
+            </GlassButton>
           </div>
         </GlassDialogContent>
       </GlassDialog>

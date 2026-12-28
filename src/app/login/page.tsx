@@ -4,7 +4,8 @@ import { LoginClient } from "@/components/account/LoginClient";
 
 export const metadata: Metadata = {
   title: "Login — PawNir",
-  description: "Sign in with Google to access your dynamic PawNir profile, favorites, badges, and rescue reports.",
+  description:
+    "Sign in with Google or email to access your PawNir profile, favorites, badges, and rescue reports.",
   robots: { index: false, follow: false },
 };
 

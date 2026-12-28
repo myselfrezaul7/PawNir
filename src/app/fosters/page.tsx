@@ -2,11 +2,34 @@ import type { Metadata } from "next";
 import { PageShell } from "@/components/layout/PageShell";
 import { FostersClient } from "@/components/fosters/FostersClient";
 import { FOSTER_STATS } from "@/data/fosters";
+import { SITE_OG_IMAGE, SITE_TWITTER_IMAGE } from "@/lib/seo";
+
+const DESCRIPTION = `Discover ${FOSTER_STATS.total} animal shelters, pet foster homes, and boarding services from Google Maps across all ${FOSTER_STATS.divisionsCovered} divisions of Bangladesh.`;
 
 export const metadata: Metadata = {
   title: "Fosters & Animal Shelters Across Bangladesh",
-  description: `Discover ${FOSTER_STATS.total} animal shelters, pet foster homes, and boarding services from Google Maps across all ${FOSTER_STATS.divisionsCovered} divisions of Bangladesh.`,
+  description: DESCRIPTION,
+  keywords: [
+    "animal shelters Bangladesh",
+    "pet foster homes Dhaka",
+    "cat boarding Bangladesh",
+    "dog rescue shelter",
+    "pet boarding divisions",
+  ],
   alternates: { canonical: "https://pawnir.com/fosters" },
+  openGraph: {
+    title: "Fosters, Shelters & Pet Boarding | PawNir",
+    description: `Browse ${FOSTER_STATS.total} verified shelters, foster homes, and boarding listings across ${FOSTER_STATS.divisionsCovered} divisions with direct map directions.`,
+    url: "https://pawnir.com/fosters",
+    type: "website",
+    images: [SITE_OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Fosters & Animal Shelters in Bangladesh | PawNir",
+    description: `Find ${FOSTER_STATS.total} shelters and foster homes across ${FOSTER_STATS.divisionsCovered} divisions of Bangladesh.`,
+    images: [SITE_TWITTER_IMAGE],
+  },
 };
 
 export default function FostersPage() {

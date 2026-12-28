@@ -25,7 +25,7 @@ const CARE_RESOURCES = [
 ];
 
 export function SiteFooter() {
-  const { locale, t, toggleLocale } = useLanguage();
+  const { t } = useLanguage();
 
   return (
     <footer className="cv-auto relative overflow-hidden border-t border-border/80 bg-muted/45 pb-[calc(7rem_+_env(safe-area-inset-bottom))] md:pb-0">
@@ -190,13 +190,6 @@ export function SiteFooter() {
                   <Mail className="size-4 text-emerald-600 dark:text-emerald-400" />
                   contact@pawnir.com
                 </a>
-                <button
-                  type="button"
-                  onClick={toggleLocale}
-                  className="inline-flex min-h-11 items-center text-xs font-semibold text-foreground/80 underline-offset-2 transition-colors hover:text-foreground hover:underline"
-                >
-                  {locale === "en" ? "বাংলায় দেখুন" : "Switch to English"}
-                </button>
               </div>
             </div>
           </div>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Globe, MapPin } from "lucide-react";
-import { GlassActionButton, GlassButton } from "@/components/liquid-glass";
+import { GlassButton } from "@/components/liquid-glass";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -53,21 +53,33 @@ export function ProfileClient() {
         <h2 className="inline-flex items-center gap-2 font-display text-lg font-bold">
           <MapPin className="size-5 text-emerald-600" /> Profile &amp; District
         </h2>
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Your display name"
-          className="min-h-11 w-full rounded-xl border border-border bg-background/85 px-3.5 text-sm"
-        />
-        <input
-          value={city}
-          onChange={(e) => setCity(e.target.value)}
-          placeholder="Dhaka, Chattogram, Sylhet…"
-          className="min-h-11 w-full rounded-xl border border-border bg-background/85 px-3.5 text-sm"
-        />
-        <GlassActionButton onAction={handleSave} className="min-h-11 px-6">
-          Save Preferences
-        </GlassActionButton>
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSave();
+          }}
+        >
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Your display name"
+            className="min-h-11 w-full rounded-xl border border-border bg-background/85 px-3.5 text-sm"
+          />
+          <input
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            placeholder="Dhaka, Chattogram, Sylhet…"
+            className="min-h-11 w-full rounded-xl border border-border bg-background/85 px-3.5 text-sm"
+          />
+          <GlassButton
+            type="submit"
+            material="tinted"
+            className="min-h-11 justify-center bg-emerald-700 px-6 text-white hover:bg-emerald-800 dark:bg-emerald-600"
+          >
+            Save Preferences
+          </GlassButton>
+        </form>
       </div>
     </div>
   );

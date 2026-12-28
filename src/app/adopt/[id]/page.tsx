@@ -6,6 +6,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import { AdoptionApplyDialog } from "@/components/adopt/AdoptionApplyDialog";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { ANIMALS } from "@/data/animals";
+import { SITE_OG_IMAGE, SITE_TWITTER_IMAGE } from "@/lib/seo";
 
 export function generateStaticParams() {
   return ANIMALS.map((pet) => ({ id: pet.id }));
@@ -27,6 +28,13 @@ export async function generateMetadata({
       title: `Adopt ${pet.name} on PawNir`,
       description: `${pet.breed} · ${pet.age} · ${pet.area}. Free responsible adoption.`,
       url: `https://pawnir.com/adopt/${pet.id}`,
+      images: [SITE_OG_IMAGE],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `Adopt ${pet.name} on PawNir`,
+      description: `${pet.breed} · ${pet.age} · ${pet.area}. Free responsible adoption.`,
+      images: [SITE_TWITTER_IMAGE],
     },
   };
 }

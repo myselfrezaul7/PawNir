@@ -4,7 +4,9 @@ import Script from "next/script";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
 import { MergeAnnouncementBanner } from "@/components/layout/MergeAnnouncementBanner";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { PwaRegister } from "@/components/shared/PwaRegister";
+import { SITE_OG_IMAGE, SITE_TWITTER_IMAGE } from "@/lib/seo";
 import "./globals.css";
 
 const geist = Geist({
@@ -37,6 +39,37 @@ export const metadata: Metadata = {
   },
   description:
     "Uniting Kuttawaala and Catwaala under one roof: verified 64-district veterinary care, dog & cat adoption, live lost-pet alerts, blood donors, foster homes, and rescue resources across Bangladesh.",
+  keywords: [
+    "PawNir",
+    "Bangladesh animal welfare",
+    "veterinary clinics Bangladesh",
+    "64 districts vets",
+    "DLS 16358",
+    "pet adoption Dhaka",
+    "dog rescue Bangladesh",
+    "cat rescue Bangladesh",
+    "lost pet alerts",
+    "pet blood donors",
+    "animal shelters Bangladesh",
+    "foster homes Bangladesh",
+    "Kuttawaala",
+    "Catwaala",
+    "PetBhai",
+  ],
+  authors: [{ name: "PawNir", url: "https://pawnir.com" }],
+  creator: "PawNir",
+  publisher: "PawNir",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -56,14 +89,50 @@ export const metadata: Metadata = {
     title: "PawNir — One Home for Animal Safety & Care in Bangladesh",
     description:
       "Find verified vets across all 64 districts, adopt rescued dogs and cats, broadcast lost-pet alerts, locate pet blood donors, and connect with foster homes.",
-    images: ["/og-image.svg"],
+    images: [SITE_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "PawNir — Bangladesh's Animal Safety & Care Network",
     description:
       "Verified vets, dog & cat adoption, blood donor registry, foster care, and live rescue alerts.",
-    images: ["/og-image.svg"],
+    images: [SITE_TWITTER_IMAGE],
+  },
+};
+
+const ORGANIZATION_JSON_LD: Record<string, unknown> = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "PawNir",
+  alternateName: ["Kuttawaala", "Catwaala"],
+  url: "https://pawnir.com",
+  logo: {
+    "@type": "ImageObject",
+    url: "https://pawnir.com/pawnir-logo.webp",
+  },
+  email: "contact@pawnir.com",
+  description:
+    "Bangladesh's unified animal safety, veterinary care, rescue, adoption, blood donor, foster, and community platform.",
+  sameAs: [
+    "https://www.facebook.com/kuttawaalaa/",
+    "https://www.instagram.com/kutta_waala",
+    "https://www.youtube.com/@kuttawaala",
+    "https://www.tiktok.com/@kuttawaala",
+  ],
+};
+
+const WEBSITE_JSON_LD: Record<string, unknown> = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "PawNir",
+  url: "https://pawnir.com",
+  potentialAction: {
+    "@type": "SearchAction",
+    target: {
+      "@type": "EntryPoint",
+      urlTemplate: "https://pawnir.com/vets?q={search_term_string}",
+    },
+    "query-input": "required name=search_term_string",
   },
 };
 
@@ -85,6 +154,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${geist.variable} ${plusJakarta.variable} ${hindSiliguri.variable}`}
     >
       <body className="min-h-dvh bg-background text-foreground antialiased">
+        <JsonLd data={ORGANIZATION_JSON_LD} />
+        <JsonLd data={WEBSITE_JSON_LD} />
         <Script id="pawnir-banner-prepaint" strategy="beforeInteractive">
           {BANNER_PREPAINT_SCRIPT}
         </Script>

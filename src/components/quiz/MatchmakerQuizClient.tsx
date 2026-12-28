@@ -53,7 +53,7 @@ export function MatchmakerQuizClient() {
         : result === "cat"
           ? "Cozy Rescued Cat"
           : "Either a Dog or Cat";
-    const guideHref = result === "cat" ? "/resources/new-kitten-checklist" : "/resources/new-dog-checklist";
+    const guideHref = result === "cat" ? "/guides/new-kitten-checklist" : "/guides/new-dog-checklist";
 
     return (
       <div className="space-y-8">
