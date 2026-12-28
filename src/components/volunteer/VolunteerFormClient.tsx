@@ -71,15 +71,38 @@ export function VolunteerFormClient() {
     }
     addImpact(20, "volunteer");
     setRefId(json.referenceId || "VOL-OK");
+
+    if (
+      typeof window !== "undefined" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      void import("canvas-confetti").then(({ default: confetti }) => {
+        const canvas = document.createElement("canvas");
+        canvas.setAttribute("aria-hidden", "true");
+        canvas.style.cssText =
+          "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999";
+        document.body.appendChild(canvas);
+        const fire = confetti.create(canvas, { useWorker: false, resize: true });
+        void fire({
+          particleCount: 150,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ["#F59E0B", "#10B981", "#ffffff"],
+          disableForReducedMotion: true,
+        })?.finally(() => {
+          canvas.remove();
+        });
+      });
+    }
   };
 
   if (refId) {
     return (
-      <div className="glass-tile mx-auto max-w-xl rounded-3xl border-emerald-600/35 p-8 text-center">
-        <div className="mx-auto mb-5 inline-flex size-16 items-center justify-center rounded-full bg-emerald-600/15 text-emerald-600 dark:text-emerald-400">
-          <CheckCircle2 className="size-9" />
+      <div className="animate-zoom-in glass-tile mx-auto max-w-xl rounded-3xl border-emerald-600/35 p-8 text-center">
+        <div className="mx-auto mb-6 inline-flex size-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-lg shadow-emerald-500/15 sm:size-24 dark:bg-emerald-900/30 dark:text-emerald-400">
+          <CheckCircle2 className="size-10 sm:size-12" />
         </div>
-        <h2 className="font-display text-3xl font-bold tracking-tight">
+        <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
           Application Received!
         </h2>
         <p className="mt-2 text-xs text-muted-foreground">
@@ -88,7 +111,11 @@ export function VolunteerFormClient() {
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
           Thank you for offering your time and love. Our Rescue Squad coordinators will reach out soon.
         </p>
-        <GlassButton type="button" className="mt-6 min-h-11 px-6" onClick={() => setRefId(null)}>
+        <GlassButton
+          type="button"
+          className="mt-6 min-h-12 border-emerald-200 px-8 text-base transition-colors hover:bg-emerald-50 hover:text-emerald-700 dark:border-emerald-800 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-400"
+          onClick={() => setRefId(null)}
+        >
           Submit Another Application
         </GlassButton>
       </div>
@@ -98,7 +125,7 @@ export function VolunteerFormClient() {
   return (
     <div className="space-y-8">
       {/* 2-Column Mobile Role Picker Grid */}
-      <div>
+      <div className="reveal-up stagger-1">
         <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
           Choose how you want to help
         </p>
@@ -136,10 +163,10 @@ export function VolunteerFormClient() {
         </div>
       </div>
 
-      {/* Catwaala-inspired 2-column Info + Form split */}
+      {/* Kuttawaala & Catwaala inspired 2-column Info + Form split */}
       <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
         {/* Left: Why Volunteer? */}
-        <aside className="glass-tile rounded-3xl p-6 sm:p-8 lg:sticky lg:top-24 lg:col-span-5">
+        <aside className="reveal-up stagger-2 glass-tile rounded-3xl p-6 shadow-xl shadow-amber-500/5 sm:p-8 lg:sticky lg:top-24 lg:col-span-5">
           <h2 className="flex items-center gap-3 font-display text-2xl font-bold tracking-tight">
             <span className="inline-flex size-10 items-center justify-center rounded-xl bg-rose-500/15 text-rose-500">
               <Heart className="size-5 fill-current" />
@@ -147,13 +174,13 @@ export function VolunteerFormClient() {
             Why Volunteer?
           </h2>
 
-          <ul className="mt-6 space-y-4">
+          <ul className="mt-6 space-y-5">
             {WHY_VOLUNTEER.map((item) => (
               <li
                 key={item}
-                className="flex items-start gap-3 text-sm font-medium leading-relaxed text-muted-foreground sm:text-base"
+                className="group flex items-start gap-3.5 text-sm font-medium leading-relaxed text-muted-foreground sm:text-base"
               >
-                <span className="mt-2 size-2 shrink-0 rounded-full bg-amber-500" />
+                <span className="mt-2 size-2 shrink-0 rounded-full bg-amber-500 transition-transform duration-300 group-hover:scale-150" />
                 <span>{item}</span>
               </li>
             ))}
@@ -166,12 +193,12 @@ export function VolunteerFormClient() {
         </aside>
 
         {/* Right: Application Form */}
-        <div className="glass-tile rounded-3xl p-6 sm:p-8 lg:col-span-7">
+        <div className="reveal-up stagger-3 glass-tile rounded-3xl p-6 shadow-2xl shadow-amber-500/10 sm:p-8 lg:col-span-7">
           <div className="space-y-4">
             {formError && (
               <p
                 role="alert"
-                className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-300"
+                className="animate-slide-down rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-700 dark:text-rose-300"
               >
                 {formError}
               </p>
@@ -186,7 +213,7 @@ export function VolunteerFormClient() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Enter your full name"
-                  className="min-h-12 w-full rounded-2xl border border-border bg-background/80 pl-10 pr-4 text-sm outline-none focus:border-amber-500"
+                  className="min-h-12 w-full rounded-2xl border border-border bg-background/80 pl-10 pr-4 text-sm outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20"
                 />
               </div>
             </label>
@@ -202,7 +229,7 @@ export function VolunteerFormClient() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="your@email.com"
-                    className="min-h-12 w-full rounded-2xl border border-border bg-background/80 pl-10 pr-4 text-sm outline-none focus:border-amber-500"
+                    className="min-h-12 w-full rounded-2xl border border-border bg-background/80 pl-10 pr-4 text-sm outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20"
                   />
                 </div>
               </label>
@@ -213,10 +240,11 @@ export function VolunteerFormClient() {
                   <Phone className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                   <input
                     required
+                    type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+880 1XXX XXXXXX"
-                    className="min-h-12 w-full rounded-2xl border border-border bg-background/80 pl-10 pr-4 text-sm outline-none focus:border-amber-500"
+                    className="min-h-12 w-full rounded-2xl border border-border bg-background/80 pl-10 pr-4 text-sm outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20"
                   />
                 </div>
               </label>
@@ -227,7 +255,7 @@ export function VolunteerFormClient() {
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                className="min-h-12 w-full rounded-2xl border border-border bg-background/80 px-4 text-sm outline-none focus:border-amber-500"
+                className="min-h-12 w-full rounded-2xl border border-border bg-background/80 px-4 text-sm outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20"
               >
                 {ROLES.map((r) => (
                   <option key={r.value} value={r.value}>
@@ -248,14 +276,14 @@ export function VolunteerFormClient() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Tell us your district, availability, and why you'd like to join…"
-                  className="w-full rounded-2xl border border-border bg-background/80 py-3 pl-10 pr-4 text-sm outline-none focus:border-amber-500"
+                  className="w-full rounded-2xl border border-border bg-background/80 py-3 pl-10 pr-4 text-sm outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20"
                 />
               </div>
             </label>
 
             <GlassActionButton
               onAction={handleAction}
-              className="min-h-12 w-full justify-center text-base font-semibold"
+              className="min-h-14 w-full justify-center text-base font-bold shadow-xl shadow-amber-500/10 transition-transform duration-150 active:scale-[0.98]"
             >
               Submit Application
             </GlassActionButton>

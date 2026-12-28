@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 import {
   GlassActionButton,
-  GlassBadge,
   GlassButton,
   GlassCounter,
   GlassTabs,
@@ -186,9 +185,10 @@ export function DashboardClient() {
               <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
                 {profile.displayName}
               </h2>
-              <GlassBadge dotColor="#10b981" className="text-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
                 {user ? "Google Verified" : "Local Profile"}
-              </GlassBadge>
+              </span>
             </div>
             <p className="mt-1 flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground sm:justify-start sm:text-sm">
               <span className="inline-flex items-center gap-1">
@@ -325,7 +325,9 @@ export function DashboardClient() {
               <div key={item.id} className="glass-tile flex flex-col justify-between rounded-2xl p-3.5 sm:p-5">
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <GlassBadge className="text-[10px]">{item.badge}</GlassBadge>
+                    <span className="inline-flex items-center rounded-full border border-border/80 bg-muted/80 px-2 py-0.5 text-[10px] font-semibold">
+                      {item.badge}
+                    </span>
                     <button
                       type="button"
                       onClick={() => toggleFavorite(item.id, item.title)}
@@ -367,9 +369,10 @@ export function DashboardClient() {
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
             {localReports.map((rep) => (
               <article key={rep.id} className="glass-tile rounded-2xl p-3.5 sm:p-5">
-                <GlassBadge dotColor="#e11d48" className="text-[10px] capitalize">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200/80 bg-rose-50/90 px-2.5 py-0.5 text-[10px] font-semibold capitalize text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
+                  <span className="size-1.5 rounded-full bg-rose-500" aria-hidden="true" />
                   {rep.type}
-                </GlassBadge>
+                </span>
                 <h3 className="mt-2.5 line-clamp-2 font-display text-sm font-bold sm:text-base">
                   {rep.title}
                 </h3>

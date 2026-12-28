@@ -11,7 +11,6 @@ import {
   Weight,
 } from "lucide-react";
 import {
-  GlassBadge,
   GlassButton,
   GlassSlideToConfirm,
   GlassTabs,
@@ -281,12 +280,10 @@ export function DonorsClient() {
                       </span>
                     </p>
                   </div>
-                  <GlassBadge
-                    dotColor="#f43f5e"
-                    className="shrink-0 whitespace-nowrap text-[10px]"
-                  >
+                  <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-rose-200/80 bg-rose-50/90 px-2.5 py-0.5 text-[10px] font-bold text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
+                    <span className="size-1.5 rounded-full bg-rose-500" aria-hidden="true" />
                     {shortType}
-                  </GlassBadge>
+                  </span>
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] sm:mt-4 sm:gap-2 sm:text-xs">

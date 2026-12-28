@@ -5,20 +5,23 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
-  ArrowLeft,
   ArrowRight,
   Camera,
   Cat,
   CheckCircle2,
+  ChevronRight,
   Dog,
+  ExternalLink,
   Info,
-  LocateFixed,
   MapPin,
+  PawPrint,
   Phone,
+  Shield,
   ShieldCheck,
+  Users,
   X,
 } from "lucide-react";
-import { GlassBadge, GlassButton, GlassSlideToConfirm } from "@/components/liquid-glass";
+import { GlassButton, GlassSlideToConfirm } from "@/components/liquid-glass";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { LOST_REPORTS, type LostFoundReport } from "@/data/lost-reports";
@@ -28,14 +31,14 @@ const LocationPicker = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-52 w-full items-center justify-center rounded-2xl border border-border bg-muted text-xs text-muted-foreground">
-        Loading map picker…
+      <div className="flex h-[280px] w-full animate-pulse items-center justify-center rounded-2xl border border-border bg-muted text-sm font-medium text-muted-foreground sm:h-[310px]">
+        Loading Bangladesh map…
       </div>
     ),
   },
 );
 
-type Situation = "injured" | "lost" | "found";
+type Situation = "lost" | "found" | "injured";
 type Species = "dog" | "cat" | "other";
 type Urgency = "critical" | "urgent" | "standard";
 
@@ -48,18 +51,54 @@ interface SelectedPhoto {
 
 const MAX_TOTAL_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-const STEPS = ["Situation", "Location", "Details", "Confirm"] as const;
+
+const STEPS = [
+  { id: 1, title: "Situation", icon: AlertTriangle },
+  { id: 2, title: "Location", icon: MapPin },
+  { id: 3, title: "Details", icon: Camera },
+  { id: 4, title: "Contact", icon: Shield },
+] as const;
+
+const SITUATION_CARDS: Array<{
+  value: Situation;
+  label: string;
+  icon: typeof AlertTriangle;
+  iconBg: string;
+  activeBorder: string;
+}> = [
+  {
+    value: "lost",
+    label: "Lost",
+    icon: Shield,
+    iconBg: "bg-orange-100 text-orange-600 dark:bg-orange-900/40 dark:text-orange-300",
+    activeBorder: "border-orange-500 bg-orange-500/10 shadow-lg shadow-orange-500/10",
+  },
+  {
+    value: "found",
+    label: "Found",
+    icon: PawPrint,
+    iconBg: "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300",
+    activeBorder: "border-emerald-600 bg-emerald-600/10 shadow-lg shadow-emerald-600/10",
+  },
+  {
+    value: "injured",
+    label: "Injured",
+    icon: AlertTriangle,
+    iconBg: "bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300",
+    activeBorder: "border-rose-600 bg-rose-600/10 shadow-lg shadow-rose-600/10",
+  },
+];
 
 export function ReportWizardClient() {
   const { profile, localReports, addImpact, addSubmittedReport } = useAuth();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(0); // 0..3 matching STEPS
   const [situation, setSituation] = useState<Situation>("injured");
   const [species, setSpecies] = useState<Species>("dog");
   const [urgency, setUrgency] = useState<Urgency>("urgent");
   const [area, setArea] = useState("");
   const [city, setCity] = useState(profile.district || "Dhaka");
-  const [coords, setCoords] = useState({ lat: 23.7465, lng: 90.376 });
-  const [gpsStatus, setGpsStatus] = useState<string | null>(null);
+  const [coords, setCoords] = useState({ lat: 23.8103, lng: 90.4125 });
+  const [hasPinned, setHasPinned] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
@@ -68,6 +107,8 @@ export function ReportWizardClient() {
     profile.displayName !== "Animal Friend" ? profile.displayName : "",
   );
   const [contactPhone, setContactPhone] = useState(profile.phone || "");
+  const [mathChallenge, setMathChallenge] = useState({ q: "3 + 4", a: "7" });
+  const [userMathAnswer, setUserMathAnswer] = useState("");
   const [submittedReport, setSubmittedReport] = useState<LostFoundReport | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -88,35 +129,30 @@ export function ReportWizardClient() {
     [photos],
   );
   const usedMb = (totalBytes / (1024 * 1024)).toFixed(2);
+  const mathSolved = userMathAnswer.trim() === mathChallenge.a;
 
   const canAdvance =
     step === 0
       ? true
       : step === 1
-        ? area.trim().length >= 2
+        ? area.trim().length >= 3
         : step === 2
           ? title.trim().length >= 4 && description.trim().length >= 10
-          : contactName.trim().length >= 2 && contactPhone.trim().length >= 6;
+          : contactName.trim().length >= 2 && contactPhone.trim().length >= 6 && mathSolved;
 
-  const handleUseGps = () => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setGpsStatus("GPS is unavailable on this browser.");
-      return;
+  const rollMathChallenge = () => {
+    const n1 = Math.floor(Math.random() * 8) + 2;
+    const n2 = Math.floor(Math.random() * 7) + 1;
+    setMathChallenge({ q: `${n1} + ${n2}`, a: String(n1 + n2) });
+    setUserMathAnswer("");
+  };
+
+  const handleNextStep = () => {
+    if (!canAdvance) return;
+    if (step === 2) {
+      rollMathChallenge();
     }
-    setGpsStatus("Locating…");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({
-          lat: Number(pos.coords.latitude.toFixed(5)),
-          lng: Number(pos.coords.longitude.toFixed(5)),
-        });
-        setGpsStatus("GPS pin updated.");
-      },
-      () => {
-        setGpsStatus("Location permission denied — tap the map instead.");
-      },
-      { enableHighAccuracy: true, timeout: 8000 },
-    );
+    setStep((s) => Math.min(STEPS.length - 1, s + 1));
   };
 
   const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -159,14 +195,17 @@ export function ReportWizardClient() {
     }
 
     if (rejectedVideo) {
-      setMediaWarning("Videos aren't allowed — please upload JPG, PNG, or WebP photos only (max 5 MB total).");
+      setMediaWarning(
+        "Videos aren't allowed — please upload JPG, PNG, or WebP photos only (max 5 MB total).",
+      );
     } else if (rejectedSize) {
-      setMediaWarning("Maximum 5 MB total photo limit reached. Remove a photo or choose a smaller image.");
+      setMediaWarning(
+        "Maximum 5 MB total photo limit reached. Remove a photo or choose a smaller image.",
+      );
     } else if (rejectedFormat) {
       setMediaWarning("Only JPG, PNG, and WebP photos are supported (max 5 MB total).");
     }
 
-    // Reset input so selecting the same file again re-triggers onChange
     e.target.value = "";
   };
 
@@ -181,6 +220,11 @@ export function ReportWizardClient() {
 
   const handleConfirm = async () => {
     setSubmitError(null);
+    if (!mathSolved) {
+      setSubmitError(`Please solve ${mathChallenge.q} to confirm.`);
+      throw new Error("Math verification failed");
+    }
+
     const payload = {
       type: situation,
       species,
@@ -211,9 +255,7 @@ export function ReportWizardClient() {
         description: "Dial DLS 16358 immediately for life-threatening injuries.",
       });
     } catch (err) {
-      if (!submitError) {
-        setSubmitError("Network error while sending report. Please try again.");
-      }
+      setSubmitError((prev) => prev || "Network error while sending report. Please try again.");
       throw err;
     }
   };
@@ -224,341 +266,501 @@ export function ReportWizardClient() {
   }, [localReports, feedFilter]);
 
   return (
-    <div className="space-y-12">
-      {/* 4-Step SOS Wizard */}
-      {submittedReport ? (
-        <div className="glass-tile max-w-2xl rounded-3xl border-emerald-600/35 bg-emerald-600/10 p-6 sm:p-8">
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 size-6 shrink-0 text-emerald-700 dark:text-emerald-400" />
-            <div>
-              <h2 className="font-display text-2xl font-bold">Rescue Alert Live</h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                Thank you, {contactName}. Your{" "}
-                <strong className="capitalize text-foreground">{submittedReport.type}</strong>{" "}
-                {submittedReport.species} alert near{" "}
-                <strong className="text-foreground">
-                  {submittedReport.area}, {submittedReport.city}
-                </strong>{" "}
-                is now visible in the live feed below (+25 impact pts earned). For life-threatening emergencies, call{" "}
-                <strong className="text-foreground">16358</strong> right away.
-              </p>
+    <div className="space-y-14">
+      {/* Kuttawaala 4-Step Centered Wizard */}
+      <div className="mx-auto w-full max-w-2xl">
+        {submittedReport ? (
+          <div className="animate-zoom-in glass-tile rounded-[2rem] border-emerald-600/35 p-8 text-center sm:p-10">
+            <div className="mx-auto mb-6 inline-flex size-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-lg shadow-emerald-500/15 sm:size-24 dark:bg-emerald-900/30 dark:text-emerald-400">
+              <CheckCircle2 className="size-10 sm:size-12" />
+            </div>
+            <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+              Report Received
+            </h2>
+            <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Thank you, {contactName}. Your{" "}
+              <strong className="capitalize text-foreground">{submittedReport.type}</strong>{" "}
+              {submittedReport.species} alert near{" "}
+              <strong className="text-foreground">
+                {submittedReport.area}, {submittedReport.city}
+              </strong>{" "}
+              is now visible in the live feed below (+25 impact pts earned). For life-threatening
+              injuries, call <strong className="text-foreground">16358</strong> right away.
+            </p>
+            <div className="mt-7 flex flex-col justify-center gap-2.5 sm:flex-row sm:flex-wrap">
+              <a
+                href="tel:16358"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-rose-600 px-6 text-sm font-bold text-white shadow-md transition-colors hover:bg-rose-700"
+              >
+                <Phone className="size-4" /> Call 16358
+              </a>
+              <Link
+                href="/vets"
+                className="inline-flex min-h-12 items-center justify-center rounded-full border border-border bg-surface px-6 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+              >
+                24/7 Vets
+              </Link>
+              <GlassButton
+                type="button"
+                onClick={() => {
+                  setSubmittedReport(null);
+                  setStep(0);
+                  setTitle("");
+                  setDescription("");
+                  setUserMathAnswer("");
+                  setHasPinned(false);
+                  photos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+                  setPhotos([]);
+                }}
+                className="min-h-12 justify-center px-6"
+              >
+                Submit Another Report
+              </GlassButton>
             </div>
           </div>
-          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">
-            <a
-              href="tel:16358"
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-rose-600 px-5 text-sm font-semibold text-white hover:bg-rose-700"
-            >
-              <Phone className="size-4" /> Call 16358
-            </a>
-            <Link
-              href="/vets"
-              className="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-surface px-5 text-sm font-semibold text-foreground hover:bg-muted"
-            >
-              24/7 Vets
-            </Link>
-            <button
-              type="button"
-              onClick={() => {
-                setSubmittedReport(null);
-                setStep(0);
-                setTitle("");
-                setDescription("");
-                photos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
-                setPhotos([]);
-              }}
-              className="col-span-2 inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-background/80 px-5 text-sm font-semibold text-foreground hover:bg-muted sm:col-span-1"
-            >
-              Report another animal
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="max-w-2xl space-y-5">
-          {/* Progress Steps */}
-          <ol aria-label="Report steps" className="grid grid-cols-4 gap-1.5 sm:gap-2">
-            {STEPS.map((label, idx) => (
-              <li
-                key={label}
-                className={`rounded-xl border px-1.5 py-2 text-center text-[11px] font-semibold transition-colors sm:px-2 sm:text-xs ${
-                  idx === step
-                    ? "border-emerald-600 bg-emerald-600/12 text-emerald-800 dark:text-emerald-300"
-                    : idx < step
-                      ? "border-border bg-surface text-foreground"
-                      : "border-border/60 bg-background text-muted-foreground"
-                }`}
-              >
-                {idx + 1}. {label}
-              </li>
-            ))}
-          </ol>
+        ) : (
+          <div className="space-y-6">
+            {/* Circular Icon Progress Stepper (Kuttawaala signature) */}
+            <div className="relative flex items-center justify-between px-2 sm:px-4">
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-6 top-6 h-1 -translate-y-1/2 rounded-full bg-border sm:inset-x-10 sm:top-7"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute left-6 top-6 h-1 -translate-y-1/2 rounded-full bg-emerald-600 transition-[width] duration-500 ease-out sm:left-10 sm:top-7"
+                style={{
+                  width: `calc(${(step / (STEPS.length - 1)) * 100}% - ${(step / (STEPS.length - 1)) * 3}rem)`,
+                }}
+              />
 
-          <div className="glass-tile rounded-3xl p-4 sm:p-7">
-            {step === 0 && (
-              <div className="space-y-6">
-                <div>
-                  <h2 className="font-display text-lg font-bold sm:text-xl">What happened?</h2>
-                  <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-2.5">
-                    {(["injured", "lost", "found"] as const).map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => setSituation(s)}
-                        className={`flex min-h-14 flex-col items-center justify-center rounded-2xl border text-xs font-semibold capitalize transition-colors ${
-                          situation === s
-                            ? "border-rose-600 bg-rose-600/12 text-rose-700 dark:text-rose-300"
-                            : "border-border bg-background/70 text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        <AlertTriangle className="mb-1 size-4" />
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <h2 className="font-display text-lg font-bold sm:text-xl">Which animal?</h2>
-                  <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-2.5">
-                    {(["dog", "cat", "other"] as const).map((sp) => (
-                      <button
-                        key={sp}
-                        type="button"
-                        onClick={() => setSpecies(sp)}
-                        className={`flex min-h-14 flex-col items-center justify-center rounded-2xl border text-xs font-semibold capitalize transition-colors ${
-                          species === sp
-                            ? "border-emerald-600 bg-emerald-600/12 text-emerald-800 dark:text-emerald-300"
-                            : "border-border bg-background/70 text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        {sp === "dog" ? (
-                          <Dog className="mb-1 size-4" />
-                        ) : sp === "cat" ? (
-                          <Cat className="mb-1 size-4" />
-                        ) : (
-                          <MapPin className="mb-1 size-4" />
-                        )}
-                        {sp}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <h2 className="font-display text-sm font-bold uppercase tracking-wider text-muted-foreground">
-                    Urgency
-                  </h2>
-                  <div className="mt-2 grid grid-cols-3 gap-2">
-                    {(["critical", "urgent", "standard"] as const).map((u) => (
-                      <button
-                        key={u}
-                        type="button"
-                        onClick={() => setUrgency(u)}
-                        className={`min-h-10 rounded-full border text-xs font-semibold capitalize transition-colors ${
-                          urgency === u
-                            ? u === "critical"
-                              ? "border-rose-600 bg-rose-600 text-white"
-                              : "border-foreground bg-foreground text-background"
-                            : "border-border bg-background/70 text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        {u}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {step === 1 && (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-display text-xl font-bold">Where is the animal?</h2>
+              {STEPS.map((s, idx) => {
+                const Icon = s.icon;
+                const isActive = step >= idx;
+                const isCurrent = step === idx;
+                return (
                   <button
+                    key={s.id}
                     type="button"
-                    onClick={handleUseGps}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-emerald-600/35 bg-emerald-600/10 px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-600/15 dark:text-emerald-300"
+                    disabled={idx > step}
+                    onClick={() => idx < step && setStep(idx)}
+                    className="relative z-10 flex flex-col items-center gap-1.5 disabled:cursor-default"
+                    aria-current={isCurrent ? "step" : undefined}
                   >
-                    <LocateFixed className="size-3.5" /> Use GPS
-                  </button>
-                </div>
-
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  <input
-                    value={area}
-                    onChange={(e) => setArea(e.target.value)}
-                    placeholder="Area / road (e.g. Dhanmondi 10A)"
-                    className="min-h-11 w-full rounded-xl border border-border bg-background/85 px-3.5 text-sm outline-none focus:border-emerald-600"
-                  />
-                  <input
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder="District (e.g. Dhaka)"
-                    className="min-h-11 w-full rounded-xl border border-border bg-background/85 px-3.5 text-sm outline-none focus:border-emerald-600"
-                  />
-                </div>
-
-                <p className="text-xs text-muted-foreground">
-                  {gpsStatus ? `${gpsStatus} ` : ""}Tap the map to pin ({coords.lat}, {coords.lng}):
-                </p>
-                <LocationPicker
-                  lat={coords.lat}
-                  lng={coords.lng}
-                  onSelect={(lat, lng) => setCoords({ lat, lng })}
-                />
-              </div>
-            )}
-
-            {step === 2 && (
-              <div className="space-y-4">
-                <h2 className="font-display text-xl font-bold">Describe &amp; attach photos</h2>
-                <input
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Short headline (e.g. Injured puppy near Lake Road)"
-                  className="min-h-11 w-full rounded-xl border border-border bg-background/85 px-3.5 text-sm outline-none focus:border-emerald-600"
-                />
-                <textarea
-                  rows={4}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Color, collar, injury details, or landmarks (min 10 characters)…"
-                  className="w-full rounded-xl border border-border bg-background/85 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-600"
-                />
-
-                {/* Photo-only uploader (max 5 MB total, NO videos) */}
-                <div className="space-y-2 rounded-2xl border border-dashed border-border bg-background/50 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-border bg-surface px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted">
-                      <Camera className="size-3.5 text-emerald-600" />
-                      Add photos
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        multiple
-                        onChange={handlePhotoSelect}
-                        className="sr-only"
-                      />
-                    </label>
-                    <span className="text-[11px] font-medium text-muted-foreground">
-                      {usedMb} / 5.00 MB used
+                    <span
+                      className={`flex size-12 items-center justify-center rounded-full border-4 transition-[background-color,border-color,color,box-shadow] duration-300 sm:size-14 ${
+                        isActive
+                          ? "border-emerald-600/25 bg-emerald-600 text-white shadow-lg shadow-emerald-600/25"
+                          : "border-muted bg-background text-muted-foreground"
+                      }`}
+                    >
+                      <Icon className="size-5 sm:size-6" />
                     </span>
+                    <span
+                      className={`text-[11px] font-semibold sm:text-xs ${
+                        isCurrent ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"
+                      }`}
+                    >
+                      {s.title}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Pulsing Facebook Community Banner (Kuttawaala adapted for PawNir) */}
+            <div className="reveal-up overflow-hidden rounded-[2rem] bg-gradient-to-r from-[#1877F2] to-blue-500 p-1 shadow-lg shadow-blue-500/20">
+              <div className="flex flex-col items-center justify-between gap-4 rounded-[1.75rem] border border-white/20 bg-white/10 p-4 backdrop-blur-md sm:flex-row sm:p-5">
+                <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
+                  <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-inner">
+                    <Users className="size-6" />
+                  </div>
+                  <div className="text-white">
+                    <h2 className="flex items-center justify-center gap-2 text-base font-bold sm:justify-start sm:text-lg">
+                      Join 17K+ Dog &amp; 450K+ Cat Rescuers
+                      <span className="relative flex size-2.5">
+                        <span className="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75" />
+                        <span className="relative inline-flex size-2.5 rounded-full bg-white" />
+                      </span>
+                    </h2>
+                    <p className="text-xs font-medium text-blue-100">
+                      Post directly in our Facebook rescue groups for immediate local help.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex w-full gap-2 sm:w-auto sm:shrink-0">
+                  <a
+                    href="https://www.facebook.com/groups/721498465956239/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-white px-3 text-xs font-bold text-[#1877F2] shadow-sm transition-colors hover:bg-blue-50 sm:flex-none"
+                  >
+                    Dogs <ExternalLink className="size-3" />
+                  </a>
+                  <a
+                    href="https://www.facebook.com/groups/catwaala"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-xl border border-white/40 bg-white/15 px-3 text-xs font-bold text-white transition-colors hover:bg-white/25 sm:flex-none"
+                  >
+                    Cats <ExternalLink className="size-3" />
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            {/* Liquid Glass Wizard Card */}
+            <div className="glass-tile rounded-[2rem] p-5 shadow-xl sm:rounded-[2.5rem] sm:p-8 md:p-10">
+              {step === 0 && (
+                <div key="step-0" className="animate-step-in space-y-6">
+                  <div className="text-center">
+                    <h2 className="font-display text-2xl font-bold">What&apos;s the situation?</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Choose the option that best describes the emergency.
+                    </p>
                   </div>
 
-                  <p className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                    <Info className="size-3 shrink-0" />
-                    Photos only (JPG, PNG, WebP) · Max 5 MB total · No videos allowed.
-                  </p>
+                  {/* Kuttawaala 3 Big Tactile Situation Cards */}
+                  <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+                    {SITUATION_CARDS.map((item) => {
+                      const Icon = item.icon;
+                      const active = situation === item.value;
+                      return (
+                        <button
+                          key={item.value}
+                          type="button"
+                          onClick={() => setSituation(item.value)}
+                          className={`flex h-28 flex-col items-center justify-center rounded-3xl border-2 p-2 transition-[border-color,background-color,box-shadow,transform] duration-200 active:scale-[0.96] sm:h-32 sm:p-4 ${
+                            active
+                              ? item.activeBorder
+                              : "border-border bg-background/60 hover:border-foreground/30"
+                          }`}
+                        >
+                          <span
+                            className={`mb-2 flex size-10 items-center justify-center rounded-full sm:mb-3 sm:size-12 ${item.iconBg}`}
+                          >
+                            <Icon className="size-5 sm:size-6" />
+                          </span>
+                          <span
+                            className={`text-sm font-bold sm:text-base ${
+                              active ? "text-foreground" : "text-muted-foreground"
+                            }`}
+                          >
+                            {item.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
 
-                  {mediaWarning && (
+                  {/* Unified Animal Selector */}
+                  <div className="space-y-2">
+                    <p className="text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Which animal?
+                    </p>
+                    <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                      {(["dog", "cat", "other"] as const).map((sp) => (
+                        <button
+                          key={sp}
+                          type="button"
+                          onClick={() => setSpecies(sp)}
+                          className={`flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border text-xs font-bold capitalize transition-colors sm:text-sm ${
+                            species === sp
+                              ? "border-emerald-600 bg-emerald-600/12 text-emerald-800 dark:text-emerald-300"
+                              : "border-border bg-background/60 text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          {sp === "dog" ? (
+                            <Dog className="size-4" />
+                          ) : sp === "cat" ? (
+                            <Cat className="size-4" />
+                          ) : (
+                            <PawPrint className="size-4" />
+                          )}
+                          {sp}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Urgency Pills */}
+                  <div className="space-y-2">
+                    <p className="text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Urgency
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(["critical", "urgent", "standard"] as const).map((u) => (
+                        <button
+                          key={u}
+                          type="button"
+                          onClick={() => setUrgency(u)}
+                          className={`min-h-10 rounded-full border text-xs font-semibold capitalize transition-colors ${
+                            urgency === u
+                              ? u === "critical"
+                                ? "border-rose-600 bg-rose-600 text-white"
+                                : "border-foreground bg-foreground text-background"
+                              : "border-border bg-background/70 text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          {u}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {step === 1 && (
+                <div key="step-1" className="animate-step-in space-y-5">
+                  <div className="text-center">
+                    <h2 className="font-display text-2xl font-bold">Where is it?</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Pin the exact location to help rescuers find it fast.
+                    </p>
+                  </div>
+
+                  <LocationPicker
+                    lat={coords.lat}
+                    lng={coords.lng}
+                    pinned={hasPinned}
+                    onSelect={(lat, lng) => {
+                      setCoords({ lat, lng });
+                      setHasPinned(true);
+                    }}
+                  />
+
+                  <div className="space-y-3">
+                    <div className="relative">
+                      <MapPin className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-emerald-600 dark:text-emerald-400" />
+                      <input
+                        aria-label="Specific landmarks or location details"
+                        value={area}
+                        onChange={(e) => setArea(e.target.value)}
+                        placeholder="Specific details (e.g. Beside the tea stall, Dhanmondi 10A…)"
+                        className="min-h-13 w-full rounded-2xl border border-border bg-background/85 pl-12 pr-4 text-sm font-medium outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15"
+                      />
+                    </div>
+                    <input
+                      aria-label="District or city"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="District (e.g. Dhaka, Chattogram, Sylhet)"
+                      className="min-h-12 w-full rounded-2xl border border-border bg-background/85 px-4 text-sm font-medium outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15"
+                    />
+                    <p className="text-center text-[11px] text-muted-foreground">
+                      Coordinates: {coords.lat}, {coords.lng}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {step === 2 && (
+                <div key="step-2" className="animate-step-in space-y-5">
+                  <div className="text-center">
+                    <h2 className="font-display text-2xl font-bold">Add Details</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      A clear photo and condition note helps volunteers act faster.
+                    </p>
+                  </div>
+
+                  <div className="space-y-4">
+                    <input
+                      aria-label="Short headline for the report"
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      placeholder="Short headline (e.g. Injured puppy near Lake Road)"
+                      className="min-h-12 w-full rounded-2xl border border-border bg-background/85 px-4 text-sm font-medium outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15"
+                    />
+
+                    <textarea
+                      aria-label="Describe the animal's condition"
+                      rows={4}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="Describe the animal (color, size, collar, injury, behavior — min 10 characters)…"
+                      className="w-full resize-none rounded-2xl border border-border bg-background/85 p-4 text-sm font-medium leading-relaxed outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15"
+                    />
+
+                    {/* Kuttawaala Large Dashed Upload Dropzone — strictly 5 MB total, JPG/PNG/WebP photos only, NO videos */}
+                    <div className="space-y-3">
+                      <label className="group relative block cursor-pointer overflow-hidden rounded-3xl border-2 border-dashed border-border bg-muted/40 p-6 text-center transition-colors hover:border-emerald-600/60 hover:bg-emerald-600/5 sm:p-8">
+                        <input
+                          type="file"
+                          aria-label="Upload photos of the animal (max 5 MB total, no videos)"
+                          accept="image/jpeg,image/png,image/webp"
+                          multiple
+                          onChange={handlePhotoSelect}
+                          className="sr-only"
+                        />
+                        <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-emerald-600/12 text-emerald-700 transition-transform duration-200 group-hover:scale-110 sm:size-16 dark:text-emerald-400">
+                          <Camera className="size-7 sm:size-8" />
+                        </div>
+                        <h3 className="font-display text-base font-bold sm:text-lg">
+                          Upload Photos
+                        </h3>
+                        <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+                          Tap to select from gallery{" "}
+                          <span className="font-semibold text-foreground">(Max 5 MB total)</span>
+                        </p>
+                        <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                          <Info className="size-3 shrink-0" />
+                          Photos only (JPG, PNG, WebP) · No videos allowed · {usedMb} / 5.00 MB used
+                        </p>
+                      </label>
+
+                      {mediaWarning && (
+                        <p
+                          role="status"
+                          className="animate-slide-down rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-900 dark:text-amber-300"
+                        >
+                          {mediaWarning}
+                        </p>
+                      )}
+
+                      {photos.length > 0 && (
+                        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+                          {photos.map((photo) => (
+                            <div
+                              key={photo.id}
+                              className="relative aspect-square overflow-hidden rounded-2xl border border-border bg-muted"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={photo.previewUrl}
+                                alt="Attached animal photo preview"
+                                className="size-full object-cover"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => removePhoto(photo.id)}
+                                aria-label="Remove photo"
+                                className="absolute right-1.5 top-1.5 inline-flex size-7 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-black"
+                              >
+                                <X className="size-3.5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {step === 3 && (
+                <div key="step-3" className="animate-step-in space-y-5">
+                  <div className="text-center">
+                    <h2 className="font-display text-2xl font-bold">Final Step</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">How can rescuers reach you?</p>
+                  </div>
+
+                  <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-600/25 bg-emerald-600/8 p-3.5 text-xs text-muted-foreground">
+                    <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <p>
+                      Your phone number is strictly private for rescuer coordination and never
+                      displayed in the public listing.
+                    </p>
+                  </div>
+
+                  <div className="space-y-3">
+                    <input
+                      aria-label="Your name"
+                      value={contactName}
+                      onChange={(e) => setContactName(e.target.value)}
+                      placeholder="Your full name"
+                      className="min-h-12 w-full rounded-2xl border border-border bg-background/85 px-4 text-sm font-semibold outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15"
+                    />
+                    <div className="relative">
+                      <Shield className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-emerald-600 dark:text-emerald-400" />
+                      <input
+                        aria-label="Your mobile number"
+                        type="tel"
+                        value={contactPhone}
+                        onChange={(e) => setContactPhone(e.target.value)}
+                        placeholder="Mobile Number (e.g. 01XXXXXXXXX)"
+                        className="min-h-14 w-full rounded-2xl border border-border bg-background/85 pl-12 pr-4 text-base font-bold outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Kuttawaala Simple Math Verification */}
+                  <div className="rounded-2xl border border-border bg-muted/50 p-4 text-center sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Quick Security Check
+                    </p>
+                    <p className="mt-2 font-display text-lg font-bold">
+                      What is {mathChallenge.q}?
+                    </p>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      aria-label={`Solve ${mathChallenge.q}`}
+                      value={userMathAnswer}
+                      onChange={(e) => setUserMathAnswer(e.target.value)}
+                      placeholder="?"
+                      className={`mt-2 min-h-12 w-28 rounded-xl border bg-background text-center text-lg font-bold outline-none transition-[border-color,box-shadow] ${
+                        mathSolved
+                          ? "border-emerald-600 ring-2 ring-emerald-600/20"
+                          : "border-border focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20"
+                      }`}
+                    />
+                  </div>
+
+                  {submitError && (
                     <p
-                      role="status"
-                      className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-300"
+                      role="alert"
+                      className="animate-slide-down rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-center text-xs font-medium text-rose-700 dark:text-rose-300"
                     >
-                      {mediaWarning}
+                      {submitError}
                     </p>
                   )}
 
-                  {photos.length > 0 && (
-                    <div className="grid grid-cols-3 gap-2 pt-1 sm:grid-cols-4">
-                      {photos.map((photo) => (
-                        <div
-                          key={photo.id}
-                          className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={photo.previewUrl}
-                            alt="Attached animal photo preview"
-                            className="size-full object-cover"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => removePhoto(photo.id)}
-                            aria-label="Remove photo"
-                            className="absolute right-1 top-1 inline-flex size-6 items-center justify-center rounded-full bg-black/65 text-white hover:bg-black/80"
-                          >
-                            <X className="size-3.5" />
-                          </button>
-                        </div>
-                      ))}
+                  {canAdvance ? (
+                    <div className="pt-1">
+                      <GlassSlideToConfirm
+                        pendingLabel="Sending alert…"
+                        successLabel="Alert posted"
+                        onConfirm={handleConfirm}
+                      >
+                        Slide to send SOS alert
+                      </GlassSlideToConfirm>
                     </div>
+                  ) : (
+                    <p className="text-center text-xs font-medium text-amber-800 dark:text-amber-300">
+                      Enter your name, mobile number, and solve {mathChallenge.q} to unlock submission.
+                    </p>
                   )}
                 </div>
-              </div>
-            )}
-
-            {step === 3 && (
-              <div className="space-y-4">
-                <h2 className="font-display text-xl font-bold">Your contact &amp; confirm</h2>
-                <div className="flex items-start gap-2 rounded-xl border border-emerald-600/25 bg-emerald-600/8 p-3 text-xs text-muted-foreground">
-                  <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-                  <p>
-                    Your phone number is strictly private for rescuer coordination and never displayed in the public listing.
-                  </p>
-                </div>
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  <input
-                    value={contactName}
-                    onChange={(e) => setContactName(e.target.value)}
-                    placeholder="Your name"
-                    className="min-h-11 w-full rounded-xl border border-border bg-background/85 px-3.5 text-sm outline-none focus:border-emerald-600"
-                  />
-                  <input
-                    value={contactPhone}
-                    onChange={(e) => setContactPhone(e.target.value)}
-                    placeholder="Phone (e.g. 01XXXXXXXXX)"
-                    className="min-h-11 w-full rounded-xl border border-border bg-background/85 px-3.5 text-sm outline-none focus:border-emerald-600"
-                  />
-                </div>
-                {submitError && (
-                  <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
-                    {submitError}
-                  </p>
-                )}
-                {canAdvance ? (
-                  <div className="pt-2">
-                    <GlassSlideToConfirm
-                      pendingLabel="Sending alert…"
-                      successLabel="Alert posted"
-                      onConfirm={handleConfirm}
-                    >
-                      Slide to send SOS alert
-                    </GlassSlideToConfirm>
-                  </div>
-                ) : (
-                  <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
-                    Enter your name and phone number to unlock submission.
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* Navigation Footer */}
-            <div className="mt-6 flex items-center justify-between gap-3 border-t border-border/60 pt-4">
-              <GlassButton
-                type="button"
-                disabled={step === 0}
-                onClick={() => setStep((s) => Math.max(0, s - 1))}
-                className="min-h-11 px-4"
-              >
-                <ArrowLeft className="size-4" /> Back
-              </GlassButton>
-              {step < STEPS.length - 1 && (
-                <GlassButton
-                  type="button"
-                  material="tinted"
-                  disabled={!canAdvance}
-                  onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
-                  className="min-h-11 bg-emerald-700 px-5 text-white hover:bg-emerald-800"
-                >
-                  Next <ArrowRight className="size-4" />
-                </GlassButton>
               )}
+
+              {/* Navigation Footer (Kuttawaala Back / Next buttons) */}
+              <div className="mt-7 flex gap-3 pt-2">
+                {step > 0 && (
+                  <GlassButton
+                    type="button"
+                    onClick={() => setStep((s) => Math.max(0, s - 1))}
+                    className="min-h-13 flex-1 justify-center text-sm font-bold sm:text-base"
+                  >
+                    Back
+                  </GlassButton>
+                )}
+
+                {step < STEPS.length - 1 && (
+                  <GlassButton
+                    type="button"
+                    material="tinted"
+                    disabled={!canAdvance}
+                    onClick={handleNextStep}
+                    className="min-h-13 flex-1 justify-center bg-emerald-700 text-sm font-bold text-white shadow-lg shadow-emerald-700/20 hover:bg-emerald-800 disabled:opacity-50 sm:text-base dark:bg-emerald-600"
+                  >
+                    Next Step <ChevronRight className="size-5" />
+                  </GlassButton>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Live Animals in Need Listing — 2-column mobile grid */}
       <section className="cv-auto space-y-4">
@@ -599,12 +801,12 @@ export function ReportWizardClient() {
         <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
           {activeFeed.slice(0, 6).map((report) => {
             const count = report.sightingsCount + (extraSightings[report.id] ?? 0);
-            const dot =
+            const pillClass =
               report.status === "reunited"
-                ? "#10b981"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300"
                 : report.type === "injured"
-                  ? "#e11d48"
-                  : "#d97706";
+                  ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300"
+                  : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300";
 
             return (
               <article
@@ -613,9 +815,11 @@ export function ReportWizardClient() {
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <GlassBadge dotColor={dot} className="text-[10px] capitalize">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold capitalize ${pillClass}`}
+                    >
                       {report.status === "reunited" ? "Reunited" : report.type}
-                    </GlassBadge>
+                    </span>
                     <span className="text-[10px] font-medium capitalize text-muted-foreground">
                       {report.species}
                     </span>

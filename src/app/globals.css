@@ -138,9 +138,51 @@ body {
   }
 }
 
+@keyframes pawnir-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale3d(0.94, 0.94, 1);
+  }
+  to {
+    opacity: 1;
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+@keyframes pawnir-slide-down {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pawnir-step-in {
+  from {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .reveal-up {
     animation: pawnir-reveal-up 440ms var(--ease-fluid) both;
+  }
+  .animate-zoom-in {
+    animation: pawnir-zoom-in 500ms var(--ease-spring) both;
+  }
+  .animate-slide-down {
+    animation: pawnir-slide-down 240ms var(--ease-fluid) both;
+  }
+  .animate-step-in {
+    animation: pawnir-step-in 300ms var(--ease-fluid) both;
   }
   .stagger-1 { animation-delay: 40ms; }
   .stagger-2 { animation-delay: 80ms; }

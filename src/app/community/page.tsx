@@ -1,8 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ExternalLink, HeartHandshake, ShieldCheck, Users } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Calendar,
+  ChevronRight,
+  ExternalLink,
+  HeartHandshake,
+  ShieldCheck,
+  Star,
+  Users,
+} from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
-import { GlassBadge } from "@/components/liquid-glass";
+import { CARE_RESOURCES } from "@/data/resources";
 
 export const metadata: Metadata = {
   title: "Community Hub",
@@ -23,18 +34,18 @@ const COMMUNITIES = [
   {
     name: "Kuttawaala Official Page",
     size: "80K+ followers",
-    focus: "Deshi Dogs & Advocacy",
+    focus: "Deshi Dogs",
     description:
       "Daily street dog welfare updates, anti-rabies vaccination awareness, rescue alerts, and happy adoption stories.",
-    href: "https://www.facebook.com/kuttawaala",
+    href: "https://www.facebook.com/kuttawaalaa/",
   },
   {
     name: "Kuttawaala Adoption Group",
     size: "17K+ members",
-    focus: "Dog Adoption & Rescue",
+    focus: "Dog Rescue",
     description:
       "Dedicated community helping rescued Deshi puppies and dogs find safe, permanent homes across Bangladesh.",
-    href: "https://www.facebook.com/groups/kuttawaala",
+    href: "https://www.facebook.com/groups/721498465956239/",
   },
 ];
 
@@ -48,30 +59,59 @@ const GUIDELINES = [
 export default function CommunityPage() {
   return (
     <PageShell>
-      <div className="mb-10 max-w-2xl space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
+      {/* Kuttawaala Centered Community Hero */}
+      <section className="mx-auto mb-12 max-w-3xl text-center">
+        <p className="inline-flex items-center gap-2 rounded-full border border-blue-500/25 bg-blue-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-blue-700 dark:text-blue-300">
           United Welfare Network
         </p>
-        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-5xl">
+        <h1 className="mt-4 font-display text-3xl font-bold tracking-tight sm:text-5xl">
           One Community for Every Paw
         </h1>
-        <p className="text-base leading-relaxed text-muted-foreground">
-          Kuttawaala and Catwaala keep their active Facebook communities while uniting tools, 64-district vets, and rescue data here on PawNir.
+        <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+          Join our pack of dog and cat lovers across Bangladesh — from adoption drives to vaccination
+          camps, Kuttawaala and Catwaala keep active groups united here on PawNir.
         </p>
-      </div>
 
+        <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <a
+            href="https://www.facebook.com/groups/catwaala"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1877F2] px-6 text-sm font-semibold text-white shadow-[0_6px_18px_-4px_rgba(24,119,242,0.4)] transition-[transform,background-color] duration-150 hover:bg-[#166fe5] active:scale-[0.98] sm:w-auto"
+          >
+            <Users className="size-4" />
+            <span>Catwaala Group (450K+)</span>
+            <ChevronRight className="size-4 opacity-80 transition-transform group-hover:translate-x-0.5" />
+          </a>
+          <a
+            href="https://www.facebook.com/kuttawaalaa/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-border bg-surface/90 px-6 text-sm font-semibold text-foreground shadow-sm transition-colors hover:border-[#1877F2]/50 sm:w-auto"
+          >
+            <span>Kuttawaala Page (80K+)</span>
+            <ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#1877F2]" />
+          </a>
+        </div>
+      </section>
+
+      {/* Active Groups Grid — 2-col on mobile */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3">
-        {COMMUNITIES.map((item) => (
+        {COMMUNITIES.map((item, idx) => (
           <a
             key={item.name}
             href={item.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="glass-tile gpu-card group flex flex-col justify-between rounded-2xl p-3.5 sm:rounded-3xl sm:p-6"
+            className={`glass-tile gpu-card group flex flex-col justify-between rounded-2xl p-3.5 sm:rounded-3xl sm:p-6 ${
+              idx === 2 ? "col-span-2 md:col-span-1" : ""
+            }`}
           >
             <div>
               <div className="flex flex-col items-start justify-between gap-1.5 sm:flex-row sm:items-center">
-                <GlassBadge className="text-[10px]">{item.focus}</GlassBadge>
+                <span className="inline-flex items-center rounded-full border border-border/80 bg-muted/80 px-2.5 py-0.5 text-[10px] font-semibold">
+                  {item.focus}
+                </span>
                 <span className="text-[11px] font-semibold text-emerald-700 sm:text-xs dark:text-emerald-400">
                   {item.size}
                 </span>
@@ -90,10 +130,93 @@ export default function CommunityPage() {
         ))}
       </div>
 
+      {/* Kuttawaala Upcoming Events & Volunteer of the Month */}
       <div className="mt-12 grid gap-6 lg:grid-cols-2">
-        <section className="gpu-card rounded-3xl border border-border/70 bg-card/80 p-6 sm:p-8">
+        <section className="glass-tile rounded-3xl p-7 text-center sm:p-10">
+          <div className="mx-auto inline-flex size-12 items-center justify-center rounded-2xl border border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <Calendar className="size-6" />
+          </div>
+          <h2 className="mt-4 font-display text-2xl font-bold tracking-tight">Upcoming Events</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+            We are coordinating our next vaccination drives, street feeding programs, and adoption
+            meetups across Dhaka and divisional cities.
+          </p>
+          <span className="mt-5 inline-flex min-h-10 items-center rounded-full border border-border bg-muted/70 px-5 text-xs font-semibold text-muted-foreground">
+            Schedule Announcing Soon
+          </span>
+        </section>
+
+        <section className="glass-tile rounded-3xl p-7 text-center sm:p-10">
+          <div className="mx-auto inline-flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-3.5 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300">
+            <Star className="size-3.5 fill-current" />
+            Volunteer of the Month
+          </div>
+          <h2 className="mt-4 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+            Meet Ruksath Hoqe
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+            Ruksath has been a dedicated member of our community, helping organize feeding drives
+            and coordinate emergency street rescues across Dhaka.
+          </p>
+          <div className="mt-6 flex justify-center gap-3">
+            <div className="rounded-2xl border border-border/80 bg-background/80 px-5 py-3 text-center">
+              <span className="block font-display text-2xl font-bold">50+</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Rescues
+              </span>
+            </div>
+            <div className="rounded-2xl border border-border/80 bg-background/80 px-5 py-3 text-center">
+              <span className="block font-display text-2xl font-bold">3 yrs</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Service
+              </span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Care Guides Preview */}
+      <section className="mt-12">
+        <div className="mb-6 flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-end">
+          <div>
+            <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+              Care Guides
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Practical guides on diet, health, and caring for Deshi dogs and cats.
+            </p>
+          </div>
+          <Link
+            href="/resources"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+          >
+            All guides <ArrowRight className="size-4" />
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3">
+          {CARE_RESOURCES.slice(0, 3).map((guide) => (
+            <Link
+              key={guide.slug}
+              href={`/resources/${guide.slug}`}
+              className="glass-tile gpu-card group rounded-2xl p-3.5 sm:rounded-3xl sm:p-5"
+            >
+              <span className="inline-flex size-9 items-center justify-center rounded-xl bg-emerald-600/12 text-emerald-700 dark:text-emerald-400">
+                <BookOpen className="size-4" />
+              </span>
+              <h3 className="mt-3 line-clamp-2 font-display text-sm font-bold group-hover:text-emerald-700 sm:text-base dark:group-hover:text-emerald-400">
+                {guide.title}
+              </h3>
+              <p className="mt-1 text-[11px] text-muted-foreground">{guide.readTime}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Guidelines & Join Rescue Squad */}
+      <div className="mt-12 grid gap-6 lg:grid-cols-2">
+        <section className="glass-tile rounded-3xl p-6 sm:p-8">
           <h2 className="inline-flex items-center gap-2 font-display text-xl font-bold">
-            <ShieldCheck className="size-5 text-emerald-600" /> Community & Moderator Guidelines
+            <ShieldCheck className="size-5 text-emerald-600" /> Community &amp; Moderator Guidelines
           </h2>
           <ul className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground">
             {GUIDELINES.map((g) => (
@@ -105,22 +228,24 @@ export default function CommunityPage() {
           </ul>
         </section>
 
-        <section className="gpu-card flex flex-col justify-between rounded-3xl border border-emerald-500/25 bg-emerald-500/5 p-6 sm:p-8">
+        <section className="glass-tile flex flex-col justify-between rounded-3xl border-emerald-500/25 bg-emerald-500/5 p-6 sm:p-8">
           <div>
             <HeartHandshake className="size-8 text-emerald-700 dark:text-emerald-400" />
             <h2 className="mt-4 font-display text-2xl font-bold tracking-tight">
               Join the Rescue Squad
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Help with emergency transport, short-term fostering, vet verification, photography, or community moderation in your district.
+              Help with emergency transport, short-term fostering, vet verification, photography, or
+              community moderation in your district.
             </p>
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href="/volunteer"
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-700 px-6 text-sm font-semibold text-white hover:bg-emerald-800"
+              className="group inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-700 px-6 text-sm font-semibold text-white hover:bg-emerald-800"
             >
-              Sign up as a volunteer <ArrowRight className="size-4" />
+              Become a Volunteer{" "}
+              <ArrowUpRight className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </Link>
             <Link
               href="/donate"

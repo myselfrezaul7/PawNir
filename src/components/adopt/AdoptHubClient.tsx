@@ -2,13 +2,44 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowUpRight, Cat, CheckCircle2, Dog, FileText, Heart, HeartHandshake } from "lucide-react";
+import {
+  ArrowUpRight,
+  Cat,
+  CheckCircle2,
+  Clock,
+  Dog,
+  FileText,
+  Heart,
+  HeartHandshake,
+  MessageCircle,
+} from "lucide-react";
 import { GlassTabs } from "@/components/liquid-glass";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { useAuth } from "@/contexts/AuthContext";
 import { ANIMALS, COMMUNITY_BRIDGES, type AnimalSpecies } from "@/data/animals";
 
 type FilterSpecies = "all" | AnimalSpecies;
+
+const ADOPT_PILLARS = [
+  {
+    icon: Clock,
+    tone: "border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+    title: "Real-Time Rescues",
+    desc: "See newly rescued puppies, dogs, and kittens posted across Bangladesh every day.",
+  },
+  {
+    icon: MessageCircle,
+    tone: "border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400",
+    title: "Direct Rescuer Chat",
+    desc: "Connect directly with independent rescuers and fosters about health history and visits.",
+  },
+  {
+    icon: Heart,
+    tone: "border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400",
+    title: "547K+ Rescue Network",
+    desc: "Uniting Kuttawaala (80K+ & 17K+) and Catwaala (450K+) for screened free adoptions.",
+  },
+];
 
 export function AdoptHubClient() {
   const { profile, toggleFavorite } = useAuth();
@@ -25,20 +56,19 @@ export function AdoptHubClient() {
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      {/* Species Tabs & Quick Actions */}
+      {/* Species Tabs & Quick Actions — clean fit on 360px mobile (zero inner scrollbar) */}
       <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-        <div className="max-w-full overflow-x-auto sm:overflow-visible">
-          <GlassTabs<FilterSpecies>
-            aria-label="Filter adoptions by species"
-            value={species}
-            onValueChange={setSpecies}
-            options={[
-              { value: "all", label: "All Pets" },
-              { value: "dog", label: "Dogs", icon: <Dog className="size-3.5" /> },
-              { value: "cat", label: "Cats", icon: <Cat className="size-3.5" /> },
-            ]}
-          />
-        </div>
+        <GlassTabs<FilterSpecies>
+          aria-label="Filter adoptions by species"
+          size="sm"
+          value={species}
+          onValueChange={setSpecies}
+          options={[
+            { value: "all", label: "All" },
+            { value: "dog", label: "Dogs", icon: <Dog className="size-3.5" /> },
+            { value: "cat", label: "Cats", icon: <Cat className="size-3.5" /> },
+          ]}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -57,6 +87,31 @@ export function AdoptHubClient() {
             <FileText className="size-3.5" /> Agreement
           </GlassLinkButton>
         </div>
+      </div>
+
+      {/* Kuttawaala 3-Pillar Info Strip (2-col on mobile, 3-col on desktop) */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
+        {ADOPT_PILLARS.map((item, idx) => {
+          const Icon = item.icon;
+          return (
+            <div
+              key={item.title}
+              className={`glass-tile rounded-2xl p-3.5 sm:rounded-3xl sm:p-5 ${
+                idx === 2 ? "col-span-2 sm:col-span-1" : ""
+              }`}
+            >
+              <span
+                className={`inline-flex size-9 items-center justify-center rounded-xl border ${item.tone}`}
+              >
+                <Icon className="size-4" />
+              </span>
+              <h2 className="mt-2.5 font-display text-sm font-bold sm:text-base">{item.title}</h2>
+              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
+                {item.desc}
+              </p>
+            </div>
+          );
+        })}
       </div>
 
       {/* Listings Grid — 2 columns side-by-side on mobile */}
@@ -87,7 +142,11 @@ export function AdoptHubClient() {
                     <button
                       type="button"
                       onClick={() => toggleFavorite(pet.id, pet.name)}
-                      aria-label={isFav ? `Remove ${pet.name} from favorites` : `Save ${pet.name} to favorites`}
+                      aria-label={
+                        isFav
+                          ? `Remove ${pet.name} from favorites`
+                          : `Save ${pet.name} to favorites`
+                      }
                       className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background/70 text-muted-foreground transition-colors hover:text-rose-500"
                     >
                       <Heart className={`size-3.5 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
@@ -133,9 +192,9 @@ export function AdoptHubClient() {
         </div>
       )}
 
-      {/* Community Bridges — 2 columns side-by-side on mobile */}
+      {/* Dual Community Bridges — 2 columns side-by-side on mobile */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
-        <div className="glass-tile rounded-2xl p-4 sm:rounded-3xl sm:p-5">
+        <div className="glass-tile rounded-2xl p-4 sm:rounded-3xl sm:p-6">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-xs">
             Dog Community
           </p>
@@ -155,7 +214,7 @@ export function AdoptHubClient() {
           </a>
         </div>
 
-        <div className="glass-tile rounded-2xl p-4 sm:rounded-3xl sm:p-5">
+        <div className="glass-tile rounded-2xl p-4 sm:rounded-3xl sm:p-6">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-xs">
             Cat Community
           </p>
