@@ -1,0 +1,1 @@
+{"$schema":"https://opencode.ai/config.json","model":"amd/DeepSeek-V4.1-Flash","provider":{"amd":{"npm":"@ai-sdk/openai-compatible","name":"AMD Token Factory","options":{"baseURL":"https://developer.amd.com.cn/radeon/api/v1","apiKey":"{env:AMD_API_KEY}"},"models":{"DeepSeek-V4.1-Flash":{"name":"DeepSeek V4.1 Flash"},"DeepSeek-V4-Flash":{"name":"DeepSeek V4 Flash"}}}}}
