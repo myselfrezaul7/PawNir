@@ -246,25 +246,24 @@ export function FlagshipFoundation() {
           <div className="min-w-0 text-center lg:col-span-7 lg:text-left">
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-[11px] font-semibold text-amber-900 sm:text-xs dark:text-amber-300">
               <span className="size-2 rounded-full bg-amber-500 animate-pulse" />
-              Bangladesh&apos;s unified dog &amp; cat welfare platform
+              {t.homePage.badge}
             </div>
 
             <h1 className="mt-4 break-words font-display text-[2.15rem] font-bold leading-[1.07] tracking-tight sm:mt-5 sm:text-5xl lg:text-[3.55rem]">
-              Every Street Dog &amp; Cat Deserves a{" "}
+              {t.homePage.heroTitle}{" "}
               <span className="bg-gradient-to-r from-emerald-600 to-amber-500 bg-clip-text text-transparent">
-                Loving Home
+                {t.homePage.heroAccent}
               </span>
             </h1>
 
             <p className="mx-auto mt-3.5 max-w-lg text-[13px] leading-relaxed text-muted-foreground sm:mt-4 sm:text-base lg:mx-0">
-              United with Kuttawaala &amp; Catwaala — verified vets, shelters, free adoptions, and
-              rescue alerts in one fast home.
+              {t.homePage.heroSub}
             </p>
 
             <div className="mx-auto mt-5 w-full max-w-lg sm:mt-6 lg:mx-0">
               <InstantSearch
                 label={t.hero.searchLabel}
-                placeholder={t.hero.searchPlaceholder}
+                placeholder={t.search.placeholder}
                 className="w-full"
               />
             </div>
@@ -278,7 +277,7 @@ export function FlagshipFoundation() {
                 <span className="flex size-7 items-center justify-center rounded-full bg-white/20">
                   <Heart className="size-3.5 fill-current" />
                 </span>
-                <span>Adopt a Pet</span>
+                <span>{t.homePage.adoptBtn}</span>
                 <span className="flex size-7 items-center justify-center rounded-full bg-black/15 transition-transform duration-200 group-hover:translate-x-0.5">
                   <ArrowRight className="size-3.5" />
                 </span>
@@ -287,7 +286,7 @@ export function FlagshipFoundation() {
               <GlassButton asChild className="min-h-12 px-5">
                 <Link href="/vets">
                   <Stethoscope className="size-4 text-emerald-600 dark:text-emerald-400" />
-                  Find a Vet
+                  {t.homePage.findVetBtn}
                 </Link>
               </GlassButton>
 
@@ -296,7 +295,7 @@ export function FlagshipFoundation() {
                 className="hidden min-h-12 items-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/10 px-4 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-500/15 sm:inline-flex dark:text-rose-300"
               >
                 <MapPin className="size-4" />
-                Report SOS
+                {t.homePage.reportSosBtn}
               </Link>
             </div>
           </div>
@@ -323,19 +322,19 @@ export function FlagshipFoundation() {
                   <p className="font-display text-base font-bold leading-none tabular-nums sm:text-lg">
                     {VET_STATS.totalClinics}
                   </p>
-                  <p className="mt-1 text-[10px] font-medium text-muted-foreground">Vets</p>
+                  <p className="mt-1 text-[10px] font-medium text-muted-foreground">{t.homePage.statVets}</p>
                 </div>
                 <div>
                   <p className="font-display text-base font-bold leading-none tabular-nums sm:text-lg">
                     {FOSTER_STATS.total}
                   </p>
-                  <p className="mt-1 text-[10px] font-medium text-muted-foreground">Shelters</p>
+                  <p className="mt-1 text-[10px] font-medium text-muted-foreground">{t.homePage.statShelters}</p>
                 </div>
                 <div>
                   <p className="font-display text-base font-bold leading-none tabular-nums text-emerald-700 sm:text-lg dark:text-emerald-400">
                     {VET_STATS.districtsCovered}
                   </p>
-                  <p className="mt-1 text-[10px] font-medium text-muted-foreground">Districts</p>
+                  <p className="mt-1 text-[10px] font-medium text-muted-foreground">{t.homePage.statDistricts}</p>
                 </div>
               </div>
             </div>
@@ -347,10 +346,10 @@ export function FlagshipFoundation() {
           <div className="flex flex-col items-start justify-between gap-3.5 sm:flex-row sm:items-end">
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                One Unified Network
+                {t.homePage.networkEyebrow}
               </p>
               <h2 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
-                Everything your pet needs
+                {t.homePage.networkTitle}
               </h2>
             </div>
 
@@ -407,12 +406,12 @@ export function FlagshipFoundation() {
           <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
             <div>
               <p className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                Forever Homes
+                {t.homePage.featuredEyebrow}
               </p>
               <h2 className="mt-2 font-display text-2xl font-bold tracking-tight sm:text-4xl">
-                Featured{" "}
+                {t.homePage.featuredTitle}{" "}
                 <span className="bg-gradient-to-r from-emerald-600 to-amber-500 bg-clip-text text-transparent">
-                  Rescues
+                  {t.homePage.featuredAccent}
                 </span>
               </h2>
             </div>
@@ -420,7 +419,7 @@ export function FlagshipFoundation() {
               href="/adopt"
               className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
             >
-              Adoption Hub <ArrowRight className="size-4" />
+              {t.homePage.adoptionHub} <ArrowRight className="size-4" />
             </Link>
           </div>
 
@@ -459,7 +458,7 @@ export function FlagshipFoundation() {
                     </span>
                   )}
                   <span className="ml-auto font-semibold text-emerald-700 dark:text-emerald-400">
-                    View →
+                    {t.homePage.viewArrow}
                   </span>
                 </div>
               </Link>
@@ -470,10 +469,10 @@ export function FlagshipFoundation() {
           <div className="glass-tile mt-8 rounded-3xl p-5 sm:p-8 md:p-10">
             <div className="mx-auto mb-6 max-w-2xl text-center sm:mb-8">
               <h3 className="font-display text-xl font-bold tracking-tight sm:text-3xl">
-                Adopt a Pet or Give One for Adoption
+                {t.homePage.dualTitle}
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                Connect directly with rescuers and fosters across Bangladesh — 100% free.
+                {t.homePage.dualSub}
               </p>
             </div>
 
@@ -484,18 +483,17 @@ export function FlagshipFoundation() {
                     <Search className="size-5 sm:size-6" />
                   </div>
                   <h4 className="font-display text-sm font-bold sm:text-xl">
-                    Looking to Adopt?
+                    {t.homePage.lookingAdoptTitle}
                   </h4>
                   <p className="text-[11px] leading-relaxed text-muted-foreground sm:text-sm">
-                    Browse rescued dogs &amp; cats across 64 districts and connect directly with
-                    fosters. 100% free adoption.
+                    {t.homePage.lookingAdoptDesc}
                   </p>
                 </div>
                 <Link
                   href="/adopt"
                   className="mt-4 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 sm:min-h-11 sm:text-sm dark:bg-emerald-600"
                 >
-                  Browse Rescues <ArrowRight className="size-3.5" />
+                  {t.homePage.browseRescues} <ArrowRight className="size-3.5" />
                 </Link>
               </div>
 
@@ -505,18 +503,17 @@ export function FlagshipFoundation() {
                     <HeartHandshake className="size-5 sm:size-6" />
                   </div>
                   <h4 className="font-display text-sm font-bold sm:text-xl">
-                    Need to Rehome?
+                    {t.homePage.rehomeTitle}
                   </h4>
                   <p className="text-[11px] leading-relaxed text-muted-foreground sm:text-sm">
-                    Post your screened adoption plea to 17K+ dog and 450K+ cat lovers following our
-                    adoption agreement.
+                    {t.homePage.rehomeDesc}
                   </p>
                 </div>
                 <Link
                   href="/community"
                   className="mt-4 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-surface px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted sm:min-h-11 sm:text-sm"
                 >
-                  Post in Groups <ExternalLink className="size-3.5" />
+                  {t.homePage.postGroups} <ExternalLink className="size-3.5" />
                 </Link>
               </div>
             </div>
@@ -538,17 +535,15 @@ export function FlagshipFoundation() {
             <div className="relative z-10 mx-auto flex max-w-2xl flex-col items-center space-y-4">
               <span className="inline-flex items-center gap-2 rounded-full border border-purple-400/25 bg-purple-500/15 px-3.5 py-1 text-xs font-semibold text-purple-200">
                 <Sparkles className="size-3.5" />
-                Official E-Commerce Partner
+                {t.homePage.partnerBadge}
               </span>
               <h2 className="font-display text-2xl font-bold tracking-tight sm:text-4xl">
-                Meet{" "}
                 <span className="bg-gradient-to-r from-purple-300 via-fuchsia-300 to-pink-300 bg-clip-text text-transparent">
                   PetBhai.com
                 </span>
               </h2>
               <p className="max-w-xl text-[13px] leading-relaxed text-zinc-300 sm:text-base">
-                Trusted food, litter &amp; care essentials delivered across Bangladesh. External
-                partner store — PawNir never processes retail checkout in-app.
+                {t.homePage.partnerDesc}
               </p>
               <a
                 href="https://www.petbhai.com"
@@ -557,7 +552,7 @@ export function FlagshipFoundation() {
                 className="group inline-flex min-h-12 items-center gap-2.5 rounded-full bg-gradient-to-b from-purple-500 to-purple-600 px-6 text-sm font-semibold text-white shadow-[0_6px_18px_-4px_rgba(147,51,234,0.45),inset_0_1px_0_rgba(255,255,255,0.25)] transition-[transform,background-color] duration-150 hover:from-purple-400 hover:to-purple-600 active:scale-[0.98]"
               >
                 <ShoppingBag className="size-4" />
-                <span>Explore PetBhai Shop</span>
+                <span>{t.homePage.explorePetbhai}</span>
                 <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
               </a>
             </div>
@@ -571,10 +566,10 @@ export function FlagshipFoundation() {
               <Quote className="size-5 sm:size-6" />
             </div>
             <h2 className="font-display text-2xl font-bold tracking-tight sm:text-4xl">
-              Happy Tails
+              {t.homePage.happyTailsTitle}
             </h2>
             <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">
-              From street survivors to beloved family members across Bangladesh.
+              {t.homePage.happyTailsSub}
             </p>
           </div>
 
@@ -606,7 +601,7 @@ export function FlagshipFoundation() {
                 <div className="mt-3 border-t border-border/60 pt-2.5">
                   <p className="truncate text-xs font-bold text-foreground">{story.adopter}</p>
                   <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                    Adopted {story.petName}
+                    {t.stories.adopterPrefix} {story.petName}
                   </p>
                 </div>
               </article>
@@ -619,16 +614,16 @@ export function FlagshipFoundation() {
           <div className="mb-8 text-center sm:mb-10">
             <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
               <Sparkles className="size-3.5" />
-              Real Life Miracles
+              {t.homePage.miraclesBadge}
             </div>
             <h2 className="font-display text-2xl font-bold tracking-tight sm:text-4xl">
-              Incredible{" "}
+              {t.homePage.transformTitle}{" "}
               <span className="bg-gradient-to-r from-amber-500 to-emerald-600 bg-clip-text text-transparent">
-                Transformations
+                {t.homePage.transformAccent}
               </span>
             </h2>
             <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">
-              Drag the slider to compare rescue day with recovery in a loving home.
+              {t.homePage.transformSub}
             </p>
           </div>
 
@@ -640,9 +635,11 @@ export function FlagshipFoundation() {
                     <ShieldAlert className="size-5" />
                   </div>
                   <div>
-                    <h3 className="font-display text-base font-bold sm:text-lg">The Rescue</h3>
+                    <h3 className="font-display text-base font-bold sm:text-lg">
+                      {t.homePage.theRescue}
+                    </h3>
                     <p className="text-xs text-muted-foreground sm:text-sm">
-                      Found abandoned, injured, or malnourished on the street.
+                      {t.homePage.theRescueDesc}
                     </p>
                   </div>
                 </div>
@@ -652,9 +649,11 @@ export function FlagshipFoundation() {
                     <HomeIcon className="size-5" />
                   </div>
                   <div>
-                    <h3 className="font-display text-base font-bold sm:text-lg">The Recovery</h3>
+                    <h3 className="font-display text-base font-bold sm:text-lg">
+                      {t.homePage.theRecovery}
+                    </h3>
                     <p className="text-xs text-muted-foreground sm:text-sm">
-                      Thriving, vaccinated, and happy inside a permanent home.
+                      {t.homePage.theRecoveryDesc}
                     </p>
                   </div>
                 </div>
@@ -673,7 +672,7 @@ export function FlagshipFoundation() {
             </div>
 
             <div className="order-1 md:order-2">
-              <BeforeAfterSlider caption="Drag smoothly to compare rescue day with forever home life." />
+              <BeforeAfterSlider caption={t.stories.sliderHint} />
             </div>
           </div>
         </section>
@@ -683,14 +682,13 @@ export function FlagshipFoundation() {
           <div className="mx-auto max-w-2xl">
             <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
               <Sparkles className="size-3.5" />
-              Our Impact
+              {t.homePage.missionBadge}
             </div>
             <h2 className="font-display text-2xl font-bold tracking-tight sm:text-4xl">
-              Our Mission
+              {t.homePage.missionTitle}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Supporting dog and cat rescuers, fosters, and adopters across Bangladesh through
-              verified networks, vet connections, and free care resources.
+              {t.homePage.missionSub}
             </p>
           </div>
 
@@ -699,25 +697,25 @@ export function FlagshipFoundation() {
               {
                 icon: Users,
                 count: "547K+",
-                label: "Community Reach",
+                label: t.homePage.statReach,
                 tone: "border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400",
               },
               {
                 icon: Stethoscope,
                 count: `${VET_STATS.totalClinics}`,
-                label: "Vets / 64 Districts",
+                label: t.homePage.statVets64,
                 tone: "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
               },
               {
                 icon: HomeIcon,
                 count: `${FOSTER_STATS.total}`,
-                label: "Shelters & Fosters",
+                label: t.homePage.statSheltersFosters,
                 tone: "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400",
               },
               {
                 icon: Heart,
                 count: "100%",
-                label: "Free Support",
+                label: t.homePage.statFree,
                 tone: "border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400",
               },
             ].map((stat) => {
@@ -752,15 +750,14 @@ export function FlagshipFoundation() {
                 <span className="absolute inline-flex size-full animate-pulse rounded-full bg-emerald-500 opacity-60" />
                 <span className="relative inline-flex size-2 rounded-full bg-emerald-600" />
               </span>
-              United rescue network across Bangladesh
+              {t.homePage.readyBadge}
             </div>
 
             <h2 className="mt-5 font-display text-2xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-              Ready to Make a Difference?
+              {t.homePage.readyTitle}
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Join our community of dog and cat lovers and help create a safer, kinder world for
-              street animals in Bangladesh.
+              {t.homePage.readySub}
             </p>
 
             <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -769,7 +766,7 @@ export function FlagshipFoundation() {
                 className="group inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full bg-emerald-700 px-6 text-sm font-bold text-white shadow-lg shadow-emerald-700/20 transition-colors hover:bg-emerald-800 sm:w-auto dark:bg-emerald-600"
               >
                 <Heart className="size-4 fill-current" />
-                <span>Adopt a Pet</span>
+                <span>{t.homePage.adoptBtn}</span>
                 <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
               <Link
@@ -777,14 +774,16 @@ export function FlagshipFoundation() {
                 className="group inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full border border-border bg-background/85 px-6 text-sm font-bold text-foreground transition-colors hover:bg-muted sm:w-auto"
               >
                 <HeartHandshake className="size-4 text-amber-600 dark:text-amber-400" />
-                <span>Become a Volunteer</span>
+                <span>{t.homePage.becomeVolunteer}</span>
                 <ArrowUpRight className="size-4 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />
               </Link>
             </div>
           </div>
 
           <div>
-            <h2 className="mb-4 font-display text-2xl font-bold tracking-tight">Quick Answers</h2>
+            <h2 className="mb-4 font-display text-2xl font-bold tracking-tight">
+              {t.homePage.quickAnswers}
+            </h2>
             <GlassAccordion variant="tiles" defaultValue={["united"]}>
               {HOME_FAQ.map((item) => (
                 <GlassAccordionItem key={item.value} value={item.value}>

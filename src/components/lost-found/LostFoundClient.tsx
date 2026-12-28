@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Bell, CheckCircle2, MapPin, Plus, Search } from "lucide-react";
 import { GlassButton } from "@/components/liquid-glass";
 import {
@@ -13,8 +13,40 @@ import {
 } from "@/components/liquid-glass/glass-dialog";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
+import { ShareButton } from "@/components/shared/ShareButton";
 import { useAuth } from "@/contexts/AuthContext";
 import { LOST_REPORTS, type LostFoundReport } from "@/data/lost-reports";
+
+const REUNITED_KEY = "pawnir_lost_reunited_v1";
+const SIGHTINGS_KEY = "pawnir_lost_sightings_v1";
+const ALERT_AREA_KEY = "pawnir_alert_area";
+
+function readStringArray(key: string): string[] {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function readSightingsMap(): Record<string, number> {
+  try {
+    const raw = window.localStorage.getItem(SIGHTINGS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== "object") return {};
+    const clean: Record<string, number> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === "number" && Number.isFinite(v) && v >= 0) clean[k] = v;
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
 
 export function LostFoundClient() {
   const { localReports } = useAuth();
@@ -25,6 +57,21 @@ export function LostFoundClient() {
   const [speciesFilter, setSpeciesFilter] = useState<"all" | "dog" | "cat">("all");
   const [alertOpen, setAlertOpen] = useState(false);
   const [alertArea, setAlertArea] = useState("");
+  const [savedAlertArea, setSavedAlertArea] = useState("");
+
+  useEffect(() => {
+    // Hydrate persisted Lost & Found state on client mount to prevent hydration mismatch
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setReunitedIds(readStringArray(REUNITED_KEY));
+    setExtraSightings(readSightingsMap());
+    try {
+      const storedArea = window.localStorage.getItem(ALERT_AREA_KEY) ?? "";
+      setAlertArea(storedArea);
+      setSavedAlertArea(storedArea);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
 
   const reports = useMemo<LostFoundReport[]>(() => {
     const combined = [...localReports, ...LOST_REPORTS];
@@ -51,10 +98,31 @@ export function LostFoundClient() {
   }, [reports, query, typeFilter, speciesFilter]);
 
   const markReunited = (id: string) => {
-    setReunitedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setReunitedIds((prev) => {
+      const next = prev.includes(id) ? prev : [...prev, id];
+      try {
+        window.localStorage.setItem(REUNITED_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
     toast.success("Marked as reunited", {
       description: "Thank you for updating the community!",
     });
+  };
+
+  const logSighting = (id: string) => {
+    setExtraSightings((prev) => {
+      const next = { ...prev, [id]: (prev[id] ?? 0) + 1 };
+      try {
+        window.localStorage.setItem(SIGHTINGS_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+    toast.success("Sighting logged");
   };
 
   return (
@@ -66,16 +134,20 @@ export function LostFoundClient() {
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="search"
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search area or pet (e.g. Dhanmondi, Uttara, Mirpur)…"
               aria-label="Search lost and found reports"
-              className="min-h-11 w-full rounded-xl border border-border bg-background/85 pl-10 pr-4 text-sm outline-none focus:border-emerald-600"
+              className="min-h-11 w-full rounded-xl border border-border bg-background/85 pl-10 pr-4 text-base outline-none focus:border-emerald-600 sm:text-sm"
             />
           </div>
           <div className="grid grid-cols-2 gap-2 sm:flex">
             <GlassButton onClick={() => setAlertOpen(true)} className="min-h-11 justify-center">
-              <Bell className="size-4" /> Alerts
+              <Bell className="size-4" />
+              <span className="truncate">{savedAlertArea ? savedAlertArea : "Alerts"}</span>
             </GlassButton>
             <GlassLinkButton
               href="/report"
@@ -136,10 +208,10 @@ export function LostFoundClient() {
                 className="glass-tile gpu-card flex h-full min-w-0 flex-col justify-between rounded-2xl p-3 sm:rounded-3xl sm:p-5"
               >
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-start justify-between gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1">
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase ${
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase sm:px-2.5 sm:text-[11px] ${
                           isReunited
                             ? "bg-emerald-600/15 text-emerald-700 dark:text-emerald-300"
                             : "bg-rose-600/15 text-rose-700 dark:text-rose-300"
@@ -147,24 +219,34 @@ export function LostFoundClient() {
                       >
                         {isReunited ? "Reunited" : report.type}
                       </span>
-                      <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium capitalize text-muted-foreground">
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium capitalize text-muted-foreground sm:px-2.5 sm:text-[11px]">
                         {report.species}
                       </span>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                      <MapPin className="size-3.5" /> {report.area}, {report.city}
-                    </span>
+                    <ShareButton
+                      compact
+                      title={`${report.type.toUpperCase()}: ${report.title}`}
+                      text={`${report.area}, ${report.city} — ${report.description}`}
+                      url="https://pawnir.com/lost-found"
+                      ariaLabel={`Share alert: ${report.title}`}
+                    />
                   </div>
 
-                  <h2 className="mt-3 font-display text-lg font-bold leading-snug">
+                  <h2 className="mt-2.5 line-clamp-2 font-display text-sm font-bold leading-snug sm:mt-3 sm:text-lg">
                     {report.title}
                   </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground sm:text-xs">
+                    <MapPin className="size-3 shrink-0" />
+                    <span className="line-clamp-1">
+                      {report.area}, {report.city}
+                    </span>
+                  </p>
+                  <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground sm:mt-2 sm:text-sm">
                     {report.description}
                   </p>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 text-xs">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-[11px] sm:mt-4 sm:pt-3 sm:text-xs">
                   <span className="text-muted-foreground">
                     {report.sightingsCount} sighting{report.sightingsCount === 1 ? "" : "s"}
                   </span>
@@ -173,16 +255,10 @@ export function LostFoundClient() {
                       <CheckCircle2 className="size-3.5" /> Safe
                     </span>
                   ) : (
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => {
-                          setExtraSightings((prev) => ({
-                            ...prev,
-                            [report.id]: (prev[report.id] ?? 0) + 1,
-                          }));
-                          toast.success("Sighting logged");
-                        }}
+                        onClick={() => logSighting(report.id)}
                         className="font-semibold text-muted-foreground hover:text-foreground"
                       >
                         +1 Sighting
@@ -213,15 +289,17 @@ export function LostFoundClient() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (!alertArea.trim()) return;
+              const trimmed = alertArea.trim();
+              if (!trimmed) return;
               try {
-                window.localStorage.setItem("pawnir_alert_area", alertArea.trim());
+                window.localStorage.setItem(ALERT_AREA_KEY, trimmed);
               } catch {
                 // Ignore storage errors
               }
+              setSavedAlertArea(trimmed);
               setAlertOpen(false);
-              toast.success(`Alerts enabled for ${alertArea.trim()}`, {
-                description: "Saved locally. Sign-in push sync is coming soon.",
+              toast.success(`Alerts enabled for ${trimmed}`, {
+                description: "Saved on this device.",
               });
             }}
             className="mt-3 space-y-3"
@@ -231,7 +309,7 @@ export function LostFoundClient() {
               value={alertArea}
               onChange={(e) => setAlertArea(e.target.value)}
               placeholder="Neighborhood (e.g. Dhanmondi 10, Uttara)"
-              className="min-h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm outline-none focus:border-emerald-600"
+              className="min-h-11 w-full rounded-xl border border-border bg-background px-3.5 text-base outline-none focus:border-emerald-600 sm:text-sm"
             />
             <GlassButton
               type="submit"

@@ -13,6 +13,7 @@ import {
   LogIn,
   LogOut,
   MapPin,
+  Phone,
   Shield,
   Sparkles,
   Star,
@@ -32,6 +33,13 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { ANIMALS } from "@/data/animals";
 import { FOSTERS } from "@/data/fosters";
+import { VETS } from "@/data/vets";
+import {
+  ALLOWED_IMAGE_TYPES,
+  MAX_PHOTO_BYTES,
+  compressAvatar,
+  isVideoFile,
+} from "@/lib/image-compress";
 
 type DashboardTab = "badges" | "favorites" | "reports" | "activity";
 
@@ -43,9 +51,6 @@ const BADGES = [
   { id: "adopter", name: "Forever Home", desc: "Applied to adopt", icon: Star, tone: "bg-purple-500/15 text-purple-600 dark:text-purple-400" },
   { id: "legend", name: "Community Hero", desc: "100+ impact points", icon: Award, tone: "bg-emerald-600/15 text-emerald-700 dark:text-emerald-300" },
 ];
-
-const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 function getInitials(name: string): string {
   return name
@@ -78,6 +83,7 @@ export function DashboardClient() {
   const [editBio, setEditBio] = useState(profile.bio);
   const [editPhoto, setEditPhoto] = useState(profile.photoURL);
   const [avatarWarning, setAvatarWarning] = useState<string | null>(null);
+  const [avatarStatus, setAvatarStatus] = useState<string | null>(null);
 
   const [pledgesCount] = useState(() => readLocalCount("pawnir_local_pledges_v1"));
   const [donorsCount] = useState(() => readLocalCount("pawnir_local_donors_v1"));
@@ -86,7 +92,22 @@ export function DashboardClient() {
   const earnedSet = new Set(profile.earnedBadges);
   if (profile.points >= 100) earnedSet.add("legend");
 
-  const favoriteItems = [
+  const favoriteItems: Array<{
+    id: string;
+    title: string;
+    meta: string;
+    href: string;
+    badge: string;
+    phone?: string;
+  }> = [
+    ...VETS.filter((v) => profile.favorites.includes(v.id)).map((v) => ({
+      id: v.id,
+      title: v.name,
+      meta: `${v.district}, ${v.division}`,
+      href: `/vets?q=${encodeURIComponent(v.name)}`,
+      badge: v.emergency24h ? "Vet 24/7" : "Vet",
+      phone: v.phone,
+    })),
     ...ANIMALS.filter((a) => profile.favorites.includes(a.id)).map((a) => ({
       id: a.id,
       title: a.name,
@@ -98,8 +119,9 @@ export function DashboardClient() {
       id: f.id,
       title: f.name,
       meta: `${f.area}, ${f.city}`,
-      href: "/fosters",
+      href: `/fosters?q=${encodeURIComponent(f.name)}`,
       badge: f.category === "shelter" ? "Shelter" : "Foster",
+      phone: f.phone ?? undefined,
     })),
   ];
 
@@ -110,34 +132,37 @@ export function DashboardClient() {
     setEditBio(profile.bio);
     setEditPhoto(profile.photoURL);
     setAvatarWarning(null);
+    setAvatarStatus(null);
     setEditOpen(true);
   };
 
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setAvatarWarning(null);
-    if (file.type.startsWith("video/") || /\.(mp4|mov|webm|avi|mkv)$/i.test(file.name)) {
+    setAvatarStatus(null);
+
+    if (isVideoFile(file)) {
       setAvatarWarning("Videos aren't allowed — please pick a JPG, PNG, or WebP photo (max 5 MB).");
-      e.target.value = "";
       return;
     }
     if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
       setAvatarWarning("Only JPG, PNG, or WebP photos are supported.");
-      e.target.value = "";
       return;
     }
-    if (file.size > MAX_AVATAR_BYTES) {
+    if (file.size > MAX_PHOTO_BYTES) {
       setAvatarWarning("Photo exceeds the 5 MB limit. Please choose a smaller image.");
-      e.target.value = "";
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") setEditPhoto(reader.result);
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
+
+    try {
+      const { dataUrl, sizeBytes } = await compressAvatar(file);
+      setEditPhoto(dataUrl);
+      setAvatarStatus(`Optimized to ${Math.max(1, Math.round(sizeBytes / 1024))} KB (256×256)`);
+    } catch {
+      setAvatarWarning("Could not process that image. Please try another JPG, PNG, or WebP photo.");
+    }
   };
 
   const handleSaveProfile = async () => {
@@ -310,7 +335,10 @@ export function DashboardClient() {
             <Heart className="mx-auto size-8 text-muted-foreground" />
             <p className="mt-3 text-sm font-medium">No favorites saved yet.</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2.5">
-              <Link href="/adopt" className="inline-flex min-h-10 items-center rounded-full bg-emerald-700 px-5 text-xs font-semibold text-white">
+              <Link href="/vets" className="inline-flex min-h-10 items-center rounded-full bg-emerald-700 px-5 text-xs font-semibold text-white">
+                Browse Vets
+              </Link>
+              <Link href="/adopt" className="inline-flex min-h-10 items-center rounded-full border border-border bg-background px-5 text-xs font-semibold">
                 Browse Pets
               </Link>
               <Link href="/fosters" className="inline-flex min-h-10 items-center rounded-full border border-border bg-background px-5 text-xs font-semibold">
@@ -336,15 +364,25 @@ export function DashboardClient() {
                       <Heart className="size-4 fill-current" />
                     </button>
                   </div>
-                  <h3 className="mt-2.5 font-display text-sm font-bold sm:text-base">{item.title}</h3>
+                  <h3 className="mt-2.5 line-clamp-2 font-display text-sm font-bold sm:text-base">{item.title}</h3>
                   <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground sm:text-xs">{item.meta}</p>
                 </div>
-                <Link
-                  href={item.href}
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-                >
-                  View <ArrowRight className="size-3.5" />
-                </Link>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {item.phone && (
+                    <a
+                      href={`tel:${item.phone.replace(/[^\d+]/g, "")}`}
+                      className="inline-flex min-h-9 items-center gap-1 rounded-full bg-emerald-700 px-3 text-[11px] font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
+                    >
+                      <Phone className="size-3" /> Call
+                    </a>
+                  )}
+                  <Link
+                    href={item.href}
+                    className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                  >
+                    View <ArrowRight className="size-3.5" />
+                  </Link>
+                </div>
               </div>
             ))}
           </div>
@@ -448,6 +486,15 @@ export function DashboardClient() {
                 </p>
               </div>
             </div>
+
+            {avatarStatus && (
+              <p
+                role="status"
+                className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-800 dark:text-emerald-300"
+              >
+                {avatarStatus}
+              </p>
+            )}
 
             {avatarWarning && (
               <p

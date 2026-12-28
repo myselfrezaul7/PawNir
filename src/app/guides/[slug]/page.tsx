@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Phone } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { GuideInteractiveClient } from "@/components/guides/GuideInteractiveClient";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { CARE_RESOURCES } from "@/data/resources";
-import { GUIDE_BODY } from "@/data/guide-content";
+import { GUIDE_DETAILS } from "@/data/guide-content";
 import { SITE_OG_IMAGE, SITE_TWITTER_IMAGE } from "@/lib/seo";
 
 export function generateStaticParams() {
@@ -53,7 +54,11 @@ export default async function GuideDetailPage({
   const guide = CARE_RESOURCES.find((g) => g.slug === slug);
   if (!guide) notFound();
 
-  const tips = GUIDE_BODY[guide.slug] ?? [guide.summary];
+  const detail = GUIDE_DETAILS[guide.slug] ?? {
+    intro: guide.summary,
+    takeaways: [guide.summary],
+    localTip: "Call the official DLS national veterinary helpline 16358 for district guidance.",
+  };
   const canonical = `https://pawnir.com/guides/${guide.slug}`;
 
   const articleJsonLd: Record<string, unknown> = {
@@ -118,12 +123,12 @@ export default async function GuideDetailPage({
       <JsonLd data={breadcrumbJsonLd} />
       <Link
         href="/guides"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" /> Back to Care Guides
       </Link>
 
-      <article className="mt-6 max-w-3xl">
+      <article className="mt-4 max-w-3xl">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
           {guide.category} · {guide.readTime} · From {guide.legacySource}
         </p>
@@ -132,17 +137,12 @@ export default async function GuideDetailPage({
         </h1>
         <p className="mt-4 text-base leading-relaxed text-muted-foreground">{guide.summary}</p>
 
-        <div className="glass-tile gpu-card mt-8 space-y-4 rounded-3xl p-6 sm:p-8">
-          <h2 className="font-display text-xl font-bold">Essential Takeaways</h2>
-          <ul className="space-y-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            {tips.map((tip) => (
-              <li key={tip} className="flex gap-3">
-                <span className="mt-2 size-1.5 shrink-0 rounded-full bg-emerald-600" />
-                <span>{tip}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <GuideInteractiveClient
+          slug={guide.slug}
+          title={guide.title}
+          summary={guide.summary}
+          detail={detail}
+        />
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <GlassLinkButton

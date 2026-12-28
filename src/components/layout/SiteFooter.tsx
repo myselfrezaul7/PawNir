@@ -5,27 +5,27 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Facebook, Heart, Instagram, Mail, Phone, Youtube } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 
-const QUICK_LINKS = [
-  { href: "/adopt", label: "Adopt a Pet" },
-  { href: "/report", label: "Report a Rescue" },
-  { href: "/vets", label: "Find a Vet" },
-  { href: "/fosters", label: "Fosters & Shelters" },
-  { href: "/donors", label: "Blood Donors" },
-  { href: "/volunteer", label: "Volunteer" },
-  { href: "/donate", label: "Donate" },
-];
-
-const CARE_RESOURCES = [
-  { href: "/resources", label: "Care Library" },
-  { href: "/quiz", label: "Matchmaker Quiz" },
-  { href: "/memorial", label: "Memorial Wall" },
-  { href: "/faq", label: "FAQ" },
-  { href: "/dogs", label: "Dogs Hub" },
-  { href: "/cats", label: "Cats Hub" },
-];
-
 export function SiteFooter() {
   const { t } = useLanguage();
+
+  const quickLinks = [
+    { href: "/adopt", label: t.nav.adopt },
+    { href: "/report", label: t.nav.report },
+    { href: "/vets", label: t.nav.vets },
+    { href: "/fosters", label: t.nav.fosters },
+    { href: "/donors", label: t.nav.donors },
+    { href: "/volunteer", label: t.nav.volunteer },
+    { href: "/donate", label: t.nav.donate },
+  ];
+
+  const careResources = [
+    { href: "/resources", label: t.mobileNav.careLibrary },
+    { href: "/quiz", label: t.nav.quiz },
+    { href: "/memorial", label: t.nav.memorial },
+    { href: "/faq", label: t.nav.faq },
+    { href: "/dogs", label: t.mobileNav.dogsHub },
+    { href: "/cats", label: t.mobileNav.catsHub },
+  ];
 
   return (
     <footer className="cv-auto relative overflow-hidden border-t border-border/80 bg-muted/45 pb-[calc(7rem_+_env(safe-area-inset-bottom))] md:pb-0">
@@ -37,7 +37,7 @@ export function SiteFooter() {
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-foreground px-3 text-sm font-semibold text-background shadow-sm transition-transform duration-200 hover:-translate-y-0.5 sm:gap-2 sm:px-5"
           >
             <Heart className="size-4 shrink-0 fill-current" />
-            <span className="truncate">Support the Paws</span>
+            <span className="truncate">{t.footerUI.supportPaws}</span>
             <ArrowRight className="hidden size-4 shrink-0 sm:block" />
           </Link>
           <a
@@ -45,8 +45,8 @@ export function SiteFooter() {
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-emerald-600/30 bg-emerald-600/10 px-3 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-600/15 sm:gap-2 sm:px-4 dark:text-emerald-300"
           >
             <Phone className="size-3.5 shrink-0" />
-            <span className="truncate sm:hidden">DLS 16358</span>
-            <span className="hidden sm:inline">DLS Vet Helpline · 16358</span>
+            <span className="truncate sm:hidden">{t.footerUI.dlsShort}</span>
+            <span className="hidden sm:inline">{t.footerUI.dlsLong}</span>
           </a>
         </div>
 
@@ -71,11 +71,10 @@ export function SiteFooter() {
               </Link>
 
               <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                Non-Profit Animal Welfare Platform
+                {t.footerUI.nonProfit}
               </p>
               <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
-                Giving every street dog and cat in Bangladesh a chance at a warm lap, safe care, and
-                a full bowl. Uniting Kuttawaala and Catwaala.
+                {t.footerUI.mission}
               </p>
             </div>
 
@@ -83,10 +82,10 @@ export function SiteFooter() {
             <div className="grid grid-cols-2 gap-4 md:col-span-2 md:gap-6">
               <div>
                 <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-foreground">
-                  Quick Links
+                  {t.footerUI.quickLinks}
                 </h4>
                 <ul className="space-y-0.5">
-                  {QUICK_LINKS.map((link) => (
+                  {quickLinks.map((link) => (
                     <li key={link.href}>
                       <Link
                         href={link.href}
@@ -101,10 +100,10 @@ export function SiteFooter() {
 
               <div>
                 <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-foreground">
-                  Care Resources
+                  {t.footerUI.careResources}
                 </h4>
                 <ul className="space-y-0.5">
-                  {CARE_RESOURCES.map((link) => (
+                  {careResources.map((link) => (
                     <li key={link.href}>
                       <Link
                         href={link.href}
@@ -121,7 +120,7 @@ export function SiteFooter() {
                       rel="noopener noreferrer"
                       className="inline-flex min-h-11 w-full items-center gap-1 text-sm font-medium text-foreground transition-colors hover:text-emerald-700 dark:hover:text-emerald-400"
                     >
-                      PetBhai Store <ArrowUpRight className="size-3.5 shrink-0" />
+                      {t.nav.shop} <ArrowUpRight className="size-3.5 shrink-0" />
                     </a>
                   </li>
                 </ul>
@@ -131,7 +130,7 @@ export function SiteFooter() {
             {/* Connect Column */}
             <div className="flex flex-col items-center space-y-4 sm:items-start">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                Connect
+                {t.footerUI.connect}
               </h4>
 
               <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
@@ -181,7 +180,7 @@ export function SiteFooter() {
                   className="inline-flex min-h-11 items-center gap-2 font-medium transition-colors hover:text-foreground"
                 >
                   <Facebook className="size-4 text-emerald-600 dark:text-emerald-400" />
-                  Join our Community
+                  {t.footerUI.joinCommunity}
                 </Link>
                 <a
                   href="mailto:contact@pawnir.com"
@@ -197,8 +196,7 @@ export function SiteFooter() {
 
         {/* Centered Copyright */}
         <p className="mt-6 text-center text-xs text-muted-foreground">
-          © 2020–{new Date().getFullYear()} PawNir · Uniting Kuttawaala &amp; Catwaala. All rights
-          reserved.
+          © 2020–{new Date().getFullYear()} {t.footerUI.rights}
         </p>
       </div>
     </footer>

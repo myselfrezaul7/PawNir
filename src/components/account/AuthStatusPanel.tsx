@@ -93,7 +93,7 @@ export function AuthStatusPanel({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-col gap-4 rounded-2xl border border-border/70 bg-card/70 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="glass-tile flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="font-semibold">Sign in to sync your PawNir activity</p>
           <p className="text-xs text-muted-foreground">

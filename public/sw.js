@@ -1,14 +1,25 @@
-const CACHE_NAME = "pawnir-shell-v2";
+const CACHE_NAME = "pawnir-shell-v3";
 const OFFLINE_URL = "/offline";
-const SHELL_URLS = ["/", OFFLINE_URL, "/pawnir-logo.webp", "/favicon-32x32.png"];
+const SHELL_URLS = [
+  "/",
+  "/vets",
+  "/fosters",
+  "/guides/emergency-vet-list",
+  OFFLINE_URL,
+  "/pawnir-logo.webp",
+  "/favicon-32x32.png",
+];
 const STATIC_ASSET_PATTERN = /\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf)$/i;
+const NAV_TIMEOUT_MS = 2500;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
       .then((cache) =>
-        Promise.allSettled(SHELL_URLS.map((url) => cache.add(new Request(url, { cache: "reload" })))),
+        Promise.allSettled(
+          SHELL_URLS.map((url) => cache.add(new Request(url, { cache: "reload" }))),
+        ),
       )
       .then(() => self.skipWaiting()),
   );
@@ -18,7 +29,9 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then((keys) =>
+        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
+      )
       .then(() => self.clients.claim()),
   );
 });
@@ -28,6 +41,31 @@ function offlineFallback() {
     status: 503,
     headers: { "Content-Type": "text/plain; charset=utf-8" },
   });
+}
+
+async function networkFirstNavigation(request) {
+  const cache = await caches.open(CACHE_NAME);
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), NAV_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(request, { signal: controller.signal });
+    clearTimeout(timeoutId);
+    if (response && response.ok) {
+      const contentType = response.headers.get("content-type") || "";
+      if (contentType.includes("text/html")) {
+        void cache.put(request, response.clone()).catch(() => {});
+      }
+    }
+    return response;
+  } catch {
+    clearTimeout(timeoutId);
+    return (
+      (await cache.match(request)) ||
+      (await cache.match(OFFLINE_URL)) ||
+      offlineFallback()
+    );
+  }
 }
 
 async function staleWhileRevalidate(request, event) {
@@ -47,9 +85,6 @@ async function staleWhileRevalidate(request, event) {
 
   const fresh = await network;
   if (fresh) return fresh;
-  if (request.mode === "navigate") {
-    return (await cache.match(OFFLINE_URL)) || offlineFallback();
-  }
   return new Response("", { status: 504, statusText: "Offline" });
 }
 
@@ -61,23 +96,17 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname === "/sw.js") return;
 
-  const isShellRoute = url.pathname === "/" || url.pathname === OFFLINE_URL;
   const isStaticAsset =
     request.destination === "image" ||
     request.destination === "font" ||
     STATIC_ASSET_PATTERN.test(url.pathname);
 
-  if (isShellRoute || isStaticAsset) {
-    event.respondWith(staleWhileRevalidate(request, event));
+  if (request.mode === "navigate") {
+    event.respondWith(networkFirstNavigation(request));
     return;
   }
 
-  if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request).catch(async () => {
-        const cache = await caches.open(CACHE_NAME);
-        return (await cache.match(OFFLINE_URL)) || offlineFallback();
-      }),
-    );
+  if (isStaticAsset) {
+    event.respondWith(staleWhileRevalidate(request, event));
   }
 });

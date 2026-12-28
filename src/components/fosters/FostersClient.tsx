@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Check,
   Clock,
@@ -10,16 +10,21 @@ import {
   Heart,
   Home,
   List,
+  Loader2,
   Map as MapIcon,
   MapPin,
+  Navigation,
   Phone,
   Search,
   ShieldCheck,
   Star,
+  X,
 } from "lucide-react";
 import { GlassButton, GlassTabs } from "@/components/liquid-glass";
 import { toast } from "@/components/liquid-glass/glass-toast";
+import { ShareButton } from "@/components/shared/ShareButton";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import {
   FOSTER_DIVISIONS,
   FOSTER_STATS,
@@ -27,6 +32,7 @@ import {
   type FosterCategory,
 } from "@/data/fosters";
 import type { BangladeshDivision } from "@/data/vets";
+import { distanceKm, formatDistance, requestUserLocation, type GeoCoords } from "@/lib/geo";
 import reviewsJson from "../../../data/reviews.json";
 
 const FosterMap = dynamic(
@@ -68,9 +74,33 @@ const CATEGORY_META: Record<
   },
 };
 
+function subscribeToSearch(onStoreChange: () => void) {
+  window.addEventListener("popstate", onStoreChange);
+  return () => window.removeEventListener("popstate", onStoreChange);
+}
+
+function getSearchSnapshot() {
+  return window.location.search;
+}
+
+function getServerSearchSnapshot() {
+  return "";
+}
+
 export function FostersClient() {
+  const search = useSyncExternalStore(
+    subscribeToSearch,
+    getSearchSnapshot,
+    getServerSearchSnapshot,
+  );
+  const params = new URLSearchParams(search);
+  return <FostersClientInner key={search} initialQuery={(params.get("q") ?? "").slice(0, 100)} />;
+}
+
+function FostersClientInner({ initialQuery }: { initialQuery: string }) {
+  const { t } = useLanguage();
   const { profile, toggleFavorite } = useAuth();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [division, setDivision] = useState<DivFilter>("All");
   const [speciesFilter, setSpeciesFilter] = useState<"all" | "dog" | "cat">("all");
@@ -78,11 +108,20 @@ export function FostersClient() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [focusedFosterId, setFocusedFosterId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [userCoords, setUserCoords] = useState<GeoCoords | null>(null);
+  const [locating, setLocating] = useState(false);
   const mapSectionRef = useRef<HTMLDivElement | null>(null);
 
-  const filtered = useMemo(() => {
+  const activeFilterCount =
+    (query.trim() ? 1 : 0) +
+    (category !== "all" ? 1 : 0) +
+    (division !== "All" ? 1 : 0) +
+    (speciesFilter !== "all" ? 1 : 0) +
+    (userCoords ? 1 : 0);
+
+  const filteredWithDistance = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return FOSTERS.filter((f) => {
+    const list = FOSTERS.filter((f) => {
       if (category !== "all" && f.category !== category) return false;
       if (division !== "All" && f.division !== division) return false;
       if (
@@ -100,12 +139,53 @@ export function FostersClient() {
         return false;
       }
       return true;
-    });
-  }, [query, category, division, speciesFilter]);
+    }).map((f) => ({
+      foster: f,
+      km: userCoords ? distanceKm(userCoords, { lat: f.lat, lng: f.lng }) : null,
+    }));
 
-  const visibleFosters = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
+    if (userCoords) {
+      list.sort((a, b) => (a.km ?? 99999) - (b.km ?? 99999));
+    }
+
+    return list;
+  }, [query, category, division, speciesFilter, userCoords]);
+
+  const filtered = useMemo(() => filteredWithDistance.map((x) => x.foster), [filteredWithDistance]);
+  const visibleItems = useMemo(
+    () => filteredWithDistance.slice(0, visibleCount),
+    [filteredWithDistance, visibleCount],
+  );
 
   const resetPagination = () => setVisibleCount(PAGE_SIZE);
+
+  const resetFilters = () => {
+    setQuery("");
+    setCategory("all");
+    setDivision("All");
+    setSpeciesFilter("all");
+    setUserCoords(null);
+    setFocusedFosterId(null);
+    resetPagination();
+  };
+
+  const toggleNearMe = async () => {
+    if (userCoords) {
+      setUserCoords(null);
+      return;
+    }
+    setLocating(true);
+    try {
+      const coords = await requestUserLocation();
+      setUserCoords(coords);
+      resetPagination();
+      toast.success("Sorting by nearest shelter or foster");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not access GPS location");
+    } finally {
+      setLocating(false);
+    }
+  };
 
   const copyPhone = async (id: string, phone: string, name: string) => {
     try {
@@ -133,7 +213,7 @@ export function FostersClient() {
       {/* Control Panel */}
       <div className="glass-tile space-y-3.5 rounded-3xl p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="max-w-full overflow-x-auto pb-0.5 sm:overflow-visible">
+          <div className="scrollbar-none max-w-full overflow-x-auto pb-0.5 sm:overflow-visible">
             <GlassTabs<CategoryFilter>
               aria-label="Filter by shelter or foster type"
               value={category}
@@ -143,10 +223,13 @@ export function FostersClient() {
                 resetPagination();
               }}
               options={[
-                { value: "all", label: `All (${FOSTER_STATS.total})` },
-                { value: "shelter", label: `Shelters (${FOSTER_STATS.sheltersCount})` },
-                { value: "foster", label: "Fosters" },
-                { value: "boarding", label: "Boarding" },
+                { value: "all", label: `${t.fostersUI.allTab} (${FOSTER_STATS.total})` },
+                {
+                  value: "shelter",
+                  label: `${t.fostersUI.sheltersTab} (${FOSTER_STATS.sheltersCount})`,
+                },
+                { value: "foster", label: t.fostersUI.fostersTab },
+                { value: "boarding", label: t.fostersUI.boardingTab },
               ]}
             />
           </div>
@@ -160,8 +243,8 @@ export function FostersClient() {
                 if (next === "list") setFocusedFosterId(null);
               }}
               options={[
-                { value: "list", label: "List", icon: <List className="size-3.5" /> },
-                { value: "map", label: "Map", icon: <MapIcon className="size-3.5" /> },
+                { value: "list", label: t.vetsDirectory.listView, icon: <List className="size-3.5" /> },
+                { value: "map", label: t.vetsDirectory.mapView, icon: <MapIcon className="size-3.5" /> },
               ]}
             />
           </div>
@@ -183,11 +266,11 @@ export function FostersClient() {
                 setFocusedFosterId(null);
                 resetPagination();
               }}
-              placeholder="Search name, district, or area (e.g. Uttara, Sylhet, Khulna)…"
+              placeholder={t.fostersUI.searchPlaceholder}
               className="min-h-11 w-full rounded-xl border border-border bg-background/85 pl-10 pr-4 text-base outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 sm:text-sm"
             />
           </label>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {(["all", "dog", "cat"] as const).map((sp) => (
               <button
                 key={sp}
@@ -197,20 +280,45 @@ export function FostersClient() {
                   setFocusedFosterId(null);
                   resetPagination();
                 }}
-                className={`min-h-11 rounded-xl border px-3.5 text-xs font-semibold capitalize transition-colors ${
+                className={`min-h-11 rounded-xl border px-3.5 text-xs font-semibold transition-colors ${
                   speciesFilter === sp
                     ? "border-emerald-600 bg-emerald-700 text-white dark:bg-emerald-600"
                     : "border-border bg-background/70 text-foreground hover:bg-muted"
                 }`}
               >
-                {sp === "all" ? "All Pets" : `${sp}s`}
+                {sp === "all" ? t.fostersUI.allPets : sp === "dog" ? t.fostersUI.dogs : t.fostersUI.cats}
               </button>
             ))}
+
+            <button
+              type="button"
+              aria-pressed={Boolean(userCoords)}
+              disabled={locating}
+              onClick={() => void toggleNearMe()}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                userCoords
+                  ? "border-emerald-600 bg-emerald-700 text-white dark:bg-emerald-600"
+                  : "border-border bg-background/70 text-foreground hover:bg-muted"
+              }`}
+            >
+              {locating ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Navigation className="size-3.5" />
+              )}
+              <span>
+                {locating
+                  ? t.fostersUI.locating
+                  : userCoords
+                    ? t.fostersUI.nearMeActive
+                    : t.fostersUI.nearMe}
+              </span>
+            </button>
           </div>
         </div>
 
         {/* 8-Division Strip */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        <div className="scrollbar-none scroll-strip-fade flex items-center gap-1.5 overflow-x-auto pb-1 pr-6">
           <button
             type="button"
             onClick={() => {
@@ -218,13 +326,13 @@ export function FostersClient() {
               setFocusedFosterId(null);
               resetPagination();
             }}
-            className={`min-h-9 shrink-0 rounded-full px-3 text-xs font-semibold transition-colors ${
+            className={`min-h-10 shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors ${
               division === "All"
                 ? "bg-foreground text-background"
                 : "bg-muted text-muted-foreground hover:text-foreground"
             }`}
           >
-            All BD ({FOSTER_STATS.total})
+            {t.fostersUI.allBd} ({FOSTER_STATS.total})
           </button>
           {FOSTER_DIVISIONS.map((div) => (
             <button
@@ -235,7 +343,7 @@ export function FostersClient() {
                 setFocusedFosterId(null);
                 resetPagination();
               }}
-              className={`min-h-9 shrink-0 rounded-full px-3 text-xs font-semibold transition-colors ${
+              className={`min-h-10 shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors ${
                 division === div
                   ? "bg-foreground text-background"
                   : "bg-muted text-muted-foreground hover:text-foreground"
@@ -246,11 +354,23 @@ export function FostersClient() {
           ))}
         </div>
 
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>Showing shelters &amp; fosters with map coordinates and directions</span>
-          <span className="font-semibold text-foreground">
-            {filtered.length} result{filtered.length === 1 ? "" : "s"}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <span>{t.fostersUI.subtitle}</span>
+          <div className="flex items-center gap-2">
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-muted px-2.5 text-[11px] font-semibold text-foreground hover:bg-muted/80"
+              >
+                <X className="size-3" /> {t.fostersUI.clearFilters} ({activeFilterCount})
+              </button>
+            )}
+            <span className="font-semibold text-foreground">
+              {filtered.length}{" "}
+              {filtered.length === 1 ? t.fostersUI.resultsSingle : t.fostersUI.resultsPlural}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -259,14 +379,21 @@ export function FostersClient() {
         {filtered.length === 0 ? (
           <div className="glass-tile rounded-3xl p-10 text-center">
             <Home className="mx-auto size-8 text-muted-foreground" />
-            <p className="mt-3 text-sm font-medium">No shelters or fosters match that filter.</p>
+            <p className="mt-3 text-sm font-medium">{t.fostersUI.noMatch}</p>
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="mt-2 min-h-11 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+            >
+              {t.fostersUI.clearFilters}
+            </button>
           </div>
         ) : view === "map" ? (
           <FosterMap fosters={filtered} focusedFosterId={focusedFosterId} />
         ) : (
           <>
             <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
-              {visibleFosters.map((foster) => {
+              {visibleItems.map(({ foster, km }) => {
                 const isFav = profile.favorites.includes(foster.id);
                 const rev = PUBLISHED_REVIEWS.find((r) => r.fosterId === foster.id);
                 const catMeta = CATEGORY_META[foster.category];
@@ -277,18 +404,23 @@ export function FostersClient() {
                     className="glass-tile gpu-card cv-auto flex h-full min-w-0 flex-col justify-between rounded-2xl p-3 sm:rounded-3xl sm:p-5"
                   >
                     <div className="min-w-0">
-                      {/* Top Metadata Row (Matches VetCard) */}
-                      <div className="flex items-start justify-between gap-1.5">
+                      {/* Top Metadata Row */}
+                      <div className="flex items-start justify-between gap-1">
                         <div className="flex flex-wrap items-center gap-1">
                           <span className="inline-flex items-center gap-0.5 rounded-full border border-border/80 bg-muted/80 px-2 py-0.5 text-[10px] font-semibold">
                             <MapPin className="size-2.5 text-emerald-600 dark:text-emerald-400" />
-                            <span className="max-w-[74px] truncate sm:max-w-none">{foster.city}</span>
+                            <span className="max-w-[70px] truncate sm:max-w-none">{foster.city}</span>
                           </span>
                           <span
                             className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${catMeta.badgeClass}`}
                           >
                             {catMeta.label}
                           </span>
+                          {km !== null && (
+                            <span className="inline-flex items-center rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-emerald-800 dark:text-emerald-300">
+                              {formatDistance(km)}
+                            </span>
+                          )}
                         </div>
 
                         <button
@@ -332,7 +464,7 @@ export function FostersClient() {
                         </span>
                       </div>
 
-                      {/* Details List (Matches VetCard) */}
+                      {/* Details List */}
                       <div className="mt-2.5 space-y-1.5 text-[11px] text-muted-foreground sm:text-xs">
                         <p className="flex items-start gap-1.5">
                           <MapPin className="mt-0.5 size-3.5 shrink-0 text-muted-foreground/80" />
@@ -345,7 +477,6 @@ export function FostersClient() {
                         </p>
                       </div>
 
-                      {/* Capacity / Description */}
                       <p className="mt-2 hidden line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:block">
                         {foster.description}
                       </p>
@@ -361,23 +492,32 @@ export function FostersClient() {
                     <div className="mt-3 space-y-2 border-t border-border/60 pt-2.5 sm:mt-4 sm:pt-3">
                       {foster.phone ? (
                         <>
-                          <div className="flex items-center justify-between gap-1 rounded-xl border border-border/70 bg-background/70 px-2 py-1.5 text-[11px] sm:px-2.5 sm:text-xs">
+                          <div className="flex items-center justify-between gap-1 rounded-xl border border-border/70 bg-background/70 px-2 py-1 text-[11px] sm:px-2.5 sm:text-xs">
                             <span className="flex min-w-0 items-center gap-1.5 font-semibold text-foreground">
                               <Phone className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
                               <span className="truncate">{foster.phone}</span>
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => void copyPhone(foster.id, foster.phone!, foster.name)}
-                              aria-label={`Copy phone number for ${foster.name}`}
-                              className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                            >
-                              {copiedId === foster.id ? (
-                                <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                              ) : (
-                                <Copy className="size-3.5" />
-                              )}
-                            </button>
+                            <div className="flex shrink-0 items-center gap-0.5">
+                              <button
+                                type="button"
+                                onClick={() => void copyPhone(foster.id, foster.phone!, foster.name)}
+                                aria-label={`Copy phone number for ${foster.name}`}
+                                className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                              >
+                                {copiedId === foster.id ? (
+                                  <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                                ) : (
+                                  <Copy className="size-3.5" />
+                                )}
+                              </button>
+                              <ShareButton
+                                compact
+                                title={`${foster.name} (${foster.city})`}
+                                text={`${foster.address} · Phone: ${foster.phone}`}
+                                url={foster.googleMapsUrl}
+                                ariaLabel={`Share ${foster.name}`}
+                              />
+                            </div>
                           </div>
 
                           <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
@@ -385,7 +525,7 @@ export function FostersClient() {
                               href={`tel:${foster.phone.replace(/[^\d+]/g, "")}`}
                               className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl bg-emerald-700 px-2 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-800 sm:min-h-11 sm:text-xs dark:bg-emerald-600"
                             >
-                              <Phone className="size-3" /> Call
+                              <Phone className="size-3" /> {t.fostersUI.call}
                             </a>
                             <a
                               href={foster.googleMapsUrl}
@@ -393,17 +533,23 @@ export function FostersClient() {
                               rel="noopener noreferrer"
                               className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border border-border bg-background/85 px-2 text-[11px] font-semibold text-foreground transition-colors hover:bg-muted sm:min-h-11 sm:text-xs"
                             >
-                              Directions <ExternalLink className="size-3" />
+                              {t.fostersUI.directions} <ExternalLink className="size-3" />
                             </a>
                           </div>
                         </>
                       ) : (
                         <>
-                          <div className="flex items-center justify-between gap-1 rounded-xl border border-border/60 bg-muted/50 px-2 py-1.5 text-[10px] font-medium text-muted-foreground sm:px-2.5 sm:text-[11px]">
+                          <div className="flex items-center justify-between gap-1 rounded-xl border border-border/60 bg-muted/50 px-2 py-1 text-[10px] font-medium text-muted-foreground sm:px-2.5 sm:text-[11px]">
                             <span className="truncate">
                               {foster.area}, {foster.division}
                             </span>
-                            <span className="shrink-0">Map listed</span>
+                            <ShareButton
+                              compact
+                              title={`${foster.name} (${foster.city})`}
+                              text={`${foster.address}`}
+                              url={foster.googleMapsUrl}
+                              ariaLabel={`Share ${foster.name}`}
+                            />
                           </div>
 
                           <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
@@ -413,7 +559,7 @@ export function FostersClient() {
                               className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border border-emerald-600/30 bg-emerald-600/10 px-1.5 text-[11px] font-semibold text-emerald-800 transition-colors hover:bg-emerald-600/20 sm:min-h-11 sm:px-2 sm:text-xs dark:text-emerald-300"
                             >
                               <MapPin className="size-3 shrink-0" />
-                              <span className="truncate">Pin Map</span>
+                              <span className="truncate">{t.fostersUI.pinMap}</span>
                             </button>
                             <a
                               href={foster.googleMapsUrl}
@@ -421,7 +567,7 @@ export function FostersClient() {
                               rel="noopener noreferrer"
                               className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl bg-emerald-700 px-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-800 sm:min-h-11 sm:px-2 sm:text-xs dark:bg-emerald-600"
                             >
-                              <span className="truncate">Directions</span>
+                              <span className="truncate">{t.fostersUI.directions}</span>
                               <ExternalLink className="size-3 shrink-0" />
                             </a>
                           </div>
@@ -440,7 +586,7 @@ export function FostersClient() {
                   onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
                   className="min-h-11 px-6"
                 >
-                  Load more ({filtered.length - visibleCount} remaining)
+                  {t.fostersUI.loadMore} ({filtered.length - visibleCount})
                 </GlassButton>
               </div>
             )}

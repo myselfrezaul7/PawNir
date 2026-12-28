@@ -10,18 +10,25 @@ import {
   Copy,
   ExternalLink,
   GraduationCap,
+  Heart,
   HeartHandshake,
   List,
+  Loader2,
   Map as MapIcon,
   MapPin,
+  Navigation,
   Phone,
   Search,
   ShieldCheck,
   Stethoscope,
+  X,
 } from "lucide-react";
 import { GlassButton, GlassTabs } from "@/components/liquid-glass";
 import { toast } from "@/components/liquid-glass/glass-toast";
+import { ShareButton } from "@/components/shared/ShareButton";
+import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { getDistrictCoordinates } from "@/data/district-coordinates";
 import {
   BANGLADESH_DIVISIONS,
   VETS,
@@ -29,6 +36,7 @@ import {
   type BangladeshDivision,
   type VetClinicType,
 } from "@/data/vets";
+import { distanceKm, formatDistance, requestUserLocation, type GeoCoords } from "@/lib/geo";
 
 const VetMap = dynamic(() => import("./VetMap").then((mod) => mod.VetMap), {
   ssr: false,
@@ -127,6 +135,7 @@ function VetDirectoryClientInner({
   initialEmergency: boolean;
 }) {
   const { t } = useLanguage();
+  const { profile, toggleFavorite } = useAuth();
   const [query, setQuery] = useState(initialQuery);
   const [division, setDivision] = useState<DivFilter>("All");
   const [clinicType, setClinicType] = useState<TypeFilter>("All");
@@ -135,10 +144,19 @@ function VetDirectoryClientInner({
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [bookingVetId, setBookingVetId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [userCoords, setUserCoords] = useState<GeoCoords | null>(null);
+  const [locating, setLocating] = useState(false);
 
-  const filtered = useMemo(() => {
+  const activeFilterCount =
+    (query.trim() ? 1 : 0) +
+    (division !== "All" ? 1 : 0) +
+    (clinicType !== "All" ? 1 : 0) +
+    (emergencyOnly ? 1 : 0) +
+    (userCoords ? 1 : 0);
+
+  const filteredWithDistance = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return VETS.filter((vet) => {
+    const list = VETS.filter((vet) => {
       if (division !== "All" && vet.division !== division) return false;
       if (clinicType !== "All" && vet.type !== clinicType) return false;
       if (emergencyOnly && !vet.emergency24h) return false;
@@ -151,10 +169,53 @@ function VetDirectoryClientInner({
         vet.phone.toLowerCase().includes(q) ||
         vet.services.some((s) => s.toLowerCase().includes(q))
       );
+    }).map((vet) => {
+      if (!userCoords) return { vet, km: null as number | null };
+      const distCoords = getDistrictCoordinates(vet.district);
+      return {
+        vet,
+        km: distCoords ? distanceKm(userCoords, distCoords) : null,
+      };
     });
-  }, [query, division, clinicType, emergencyOnly]);
 
-  const visibleVets = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
+    if (userCoords) {
+      list.sort((a, b) => {
+        if (a.km !== null && b.km !== null) return a.km - b.km;
+        if (a.km !== null) return -1;
+        if (b.km !== null) return 1;
+        return 0;
+      });
+    }
+
+    return list;
+  }, [query, division, clinicType, emergencyOnly, userCoords]);
+
+  const filtered = useMemo(
+    () => filteredWithDistance.map((item) => item.vet),
+    [filteredWithDistance],
+  );
+  const visibleItems = useMemo(
+    () => filteredWithDistance.slice(0, visibleCount),
+    [filteredWithDistance, visibleCount],
+  );
+
+  const toggleNearMe = async () => {
+    if (userCoords) {
+      setUserCoords(null);
+      return;
+    }
+    setLocating(true);
+    try {
+      const coords = await requestUserLocation();
+      setUserCoords(coords);
+      setVisibleCount(PAGE_SIZE);
+      toast.success("Sorting by nearest district");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not access GPS location");
+    } finally {
+      setLocating(false);
+    }
+  };
 
   const copyPhone = async (id: string, phone: string, name: string) => {
     try {
@@ -174,6 +235,7 @@ function VetDirectoryClientInner({
     setDivision("All");
     setClinicType("All");
     setEmergencyOnly(false);
+    setUserCoords(null);
     setVisibleCount(PAGE_SIZE);
   };
 
@@ -183,10 +245,10 @@ function VetDirectoryClientInner({
       <div className="glass-tile flex flex-col items-start justify-between gap-3 rounded-3xl border-emerald-600/30 bg-emerald-600/10 p-4 sm:flex-row sm:items-center">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
-            National Toll-Free Vet Helpline: 16358 (DLS)
+            {t.vetsUI.helplineTitle}
           </p>
           <p className="mt-0.5 text-xs text-emerald-800/80 dark:text-emerald-300/80">
-            Reach government district veterinary officers across all 64 districts of Bangladesh.
+            {t.vetsUI.helplineSub}
           </p>
         </div>
         <GlassButton
@@ -195,7 +257,7 @@ function VetDirectoryClientInner({
           asChild
         >
           <a href="tel:16358">
-            <Phone className="size-4" /> Call 16358
+            <Phone className="size-4" /> {t.vetsUI.call16358}
           </a>
         </GlassButton>
       </div>
@@ -216,7 +278,7 @@ function VetDirectoryClientInner({
                 setQuery(e.target.value);
                 setVisibleCount(PAGE_SIZE);
               }}
-              placeholder="Search clinic, district, address, or service…"
+              placeholder={t.vetsUI.searchPlaceholder}
               aria-label="Search veterinary clinics"
               className="min-h-11 w-full rounded-xl border border-border bg-background/85 pl-10 pr-4 text-base outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 sm:text-sm"
             />
@@ -232,7 +294,7 @@ function VetDirectoryClientInner({
           />
         </div>
 
-        <div className="flex gap-1.5 overflow-x-auto pb-1">
+        <div className="scrollbar-none scroll-strip-fade flex gap-1.5 overflow-x-auto pb-1 pr-6">
           <button
             type="button"
             onClick={() => {
@@ -240,13 +302,13 @@ function VetDirectoryClientInner({
               setVisibleCount(PAGE_SIZE);
             }}
             aria-pressed={division === "All"}
-            className={`min-h-9 shrink-0 rounded-full px-3 text-xs font-semibold transition-colors ${
+            className={`min-h-10 shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors ${
               division === "All"
                 ? "bg-foreground text-background"
                 : "bg-muted text-muted-foreground hover:text-foreground"
             }`}
           >
-            All ({VET_STATS.totalClinics})
+            {t.vetsUI.allClinics} ({VET_STATS.totalClinics})
           </button>
           {BANGLADESH_DIVISIONS.map((div) => (
             <button
@@ -257,7 +319,7 @@ function VetDirectoryClientInner({
                 setVisibleCount(PAGE_SIZE);
               }}
               aria-pressed={division === div}
-              className={`min-h-9 shrink-0 rounded-full px-3 text-xs font-semibold transition-colors ${
+              className={`min-h-10 shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors ${
                 division === div
                   ? "bg-foreground text-background"
                   : "bg-muted text-muted-foreground hover:text-foreground"
@@ -279,11 +341,11 @@ function VetDirectoryClientInner({
             }}
             className="min-h-10 rounded-xl border border-border bg-background/85 px-3 text-base font-medium outline-none focus:border-emerald-600 sm:text-sm"
           >
-            <option value="All">All Clinic Types</option>
-            <option value="Private">Private Clinic</option>
-            <option value="University">University Hospital</option>
-            <option value="Government">Government / DLS</option>
-            <option value="NGO">NGO</option>
+            <option value="All">{t.vetsUI.allTypes}</option>
+            <option value="Private">{t.vetsUI.typePrivate}</option>
+            <option value="University">{t.vetsUI.typeUniversity}</option>
+            <option value="Government">{t.vetsUI.typeGovernment}</option>
+            <option value="NGO">{t.vetsUI.typeNgo}</option>
           </select>
 
           <button
@@ -299,12 +361,49 @@ function VetDirectoryClientInner({
                 : "border-border bg-background/80 text-muted-foreground hover:text-foreground"
             }`}
           >
-            24/7 Emergency Only
+            {t.vetsUI.emergencyOnly}
           </button>
 
-          <span className="ml-auto text-xs font-medium text-muted-foreground">
-            {filtered.length} result{filtered.length === 1 ? "" : "s"}
-          </span>
+          <button
+            type="button"
+            aria-pressed={Boolean(userCoords)}
+            disabled={locating}
+            onClick={() => void toggleNearMe()}
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
+              userCoords
+                ? "border-emerald-600 bg-emerald-700 text-white dark:bg-emerald-600"
+                : "border-border bg-background/80 text-foreground hover:bg-muted"
+            }`}
+          >
+            {locating ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Navigation className="size-3.5" />
+            )}
+            <span>
+              {locating
+                ? t.vetsUI.locating
+                : userCoords
+                  ? t.vetsUI.nearMeActive
+                  : t.vetsUI.nearMe}
+            </span>
+          </button>
+
+          <div className="ml-auto flex items-center gap-2">
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-muted px-2.5 text-[11px] font-semibold text-foreground hover:bg-muted/80"
+              >
+                <X className="size-3" /> {t.vetsUI.clearFilters} ({activeFilterCount})
+              </button>
+            )}
+            <span className="text-xs font-medium text-muted-foreground">
+              {filtered.length}{" "}
+              {filtered.length === 1 ? t.vetsUI.resultsSingle : t.vetsUI.resultsPlural}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -312,13 +411,13 @@ function VetDirectoryClientInner({
       {filtered.length === 0 ? (
         <div className="glass-tile rounded-3xl p-8 text-center">
           <Stethoscope className="mx-auto size-8 text-muted-foreground" />
-          <p className="mt-3 text-sm font-medium">No clinics match your filter.</p>
+          <p className="mt-3 text-sm font-medium">{t.vetsUI.noMatch}</p>
           <button
             type="button"
             onClick={resetFilters}
             className="mt-2 min-h-11 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
           >
-            Reset all filters
+            {t.vetsUI.resetAll}
           </button>
         </div>
       ) : view === "map" ? (
@@ -326,9 +425,10 @@ function VetDirectoryClientInner({
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
-            {visibleVets.map((vet) => {
+            {visibleItems.map(({ vet, km }) => {
               const typeMeta = CLINIC_TYPE_STYLE[vet.type];
               const TypeIcon = typeMeta.Icon;
+              const isFav = profile.favorites.includes(vet.id);
 
               return (
                 <article
@@ -336,29 +436,52 @@ function VetDirectoryClientInner({
                   className="glass-tile gpu-card cv-auto flex h-full min-w-0 flex-col justify-between rounded-2xl p-3 sm:rounded-3xl sm:p-5"
                 >
                   <div className="min-w-0">
-                    {/* Kuttawaala Top Metadata Row */}
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span className="inline-flex items-center gap-0.5 rounded-full border border-border/80 bg-muted/80 px-2 py-0.5 text-[10px] font-semibold">
-                        <MapPin className="size-2.5 text-emerald-600 dark:text-emerald-400" />
-                        <span className="max-w-[74px] truncate sm:max-w-none">{vet.district}</span>
-                      </span>
-                      <span
-                        className={`inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${typeMeta.badgeClass}`}
+                    {/* Top Metadata Row + Heart Favorite */}
+                    <div className="flex items-start justify-between gap-1">
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="inline-flex items-center gap-0.5 rounded-full border border-border/80 bg-muted/80 px-2 py-0.5 text-[10px] font-semibold">
+                          <MapPin className="size-2.5 text-emerald-600 dark:text-emerald-400" />
+                          <span className="max-w-[66px] truncate sm:max-w-none">{vet.district}</span>
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${typeMeta.badgeClass}`}
+                        >
+                          <TypeIcon className="size-2.5" />
+                          {typeMeta.label}
+                        </span>
+                        {vet.emergency24h && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-rose-200/80 bg-rose-50/90 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
+                            <span className="size-1.5 rounded-full bg-rose-500" />
+                            24/7
+                          </span>
+                        )}
+                        {km !== null && (
+                          <span
+                            title="Approximate distance from your GPS to district center"
+                            className="inline-flex items-center rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-emerald-800 dark:text-emerald-300"
+                          >
+                            ~{formatDistance(km)}
+                          </span>
+                        )}
+                        {vet.bookable && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-600/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                            <ShieldCheck className="size-2.5" /> Book
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleFavorite(vet.id, vet.name)}
+                        aria-label={
+                          isFav
+                            ? `${t.vetsUI.removeFavorite}: ${vet.name}`
+                            : `${t.vetsUI.savedFavorite}: ${vet.name}`
+                        }
+                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background/75 text-muted-foreground transition-colors hover:text-rose-500"
                       >
-                        <TypeIcon className="size-2.5" />
-                        {typeMeta.label}
-                      </span>
-                      {vet.emergency24h && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-rose-200/80 bg-rose-50/90 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
-                          <span className="size-1.5 rounded-full bg-rose-500" />
-                          24/7
-                        </span>
-                      )}
-                      {vet.bookable && (
-                        <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-600/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                          <ShieldCheck className="size-2.5" /> Book
-                        </span>
-                      )}
+                        <Heart className={`size-3.5 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
+                      </button>
                     </div>
 
                     <h2 className="mt-2.5 line-clamp-2 font-display text-sm font-bold leading-snug sm:text-base">
@@ -383,27 +506,36 @@ function VetDirectoryClientInner({
                     </div>
                   </div>
 
-                  {/* Phone + Copy & Call / Directions Bar (Matches Kuttawaala VetCard) */}
+                  {/* Phone + Copy/Share & Call / Directions Bar */}
                   <div className="mt-3 border-t border-border/60 pt-2.5 sm:mt-4 sm:pt-3">
-                    <div className="flex items-center justify-between gap-1 rounded-xl border border-border/70 bg-background/70 px-2 py-1.5 text-[11px] sm:px-2.5 sm:text-xs">
+                    <div className="flex items-center justify-between gap-1 rounded-xl border border-border/70 bg-background/70 px-2 py-1 text-[11px] sm:px-2.5 sm:text-xs">
                       <span className="flex min-w-0 items-center gap-1.5 font-semibold text-foreground">
                         <Phone className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
                         <span className="truncate">
                           {vet.usesHelpline ? "16358 (DLS)" : vet.phone}
                         </span>
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => void copyPhone(vet.id, vet.phone, vet.name)}
-                        aria-label={`Copy phone number for ${vet.name}`}
-                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                      >
-                        {copiedId === vet.id ? (
-                          <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                        ) : (
-                          <Copy className="size-3.5" />
-                        )}
-                      </button>
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => void copyPhone(vet.id, vet.phone, vet.name)}
+                          aria-label={`Copy phone number for ${vet.name}`}
+                          className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          {copiedId === vet.id ? (
+                            <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                          ) : (
+                            <Copy className="size-3.5" />
+                          )}
+                        </button>
+                        <ShareButton
+                          compact
+                          title={`${vet.name} (${vet.district})`}
+                          text={`${vet.address} · Phone: ${vet.usesHelpline ? "16358 (DLS)" : vet.phone}`}
+                          url={vet.mapUrl}
+                          ariaLabel={`Share ${vet.name}`}
+                        />
+                      </div>
                     </div>
 
                     <div className="mt-1.5 grid grid-cols-2 gap-1.5 sm:mt-2 sm:gap-2">
@@ -411,7 +543,7 @@ function VetDirectoryClientInner({
                         href={`tel:${vet.phone.replace(/[^\d+]/g, "")}`}
                         className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl bg-emerald-700 px-2 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-800 sm:min-h-11 sm:text-xs dark:bg-emerald-600"
                       >
-                        <Phone className="size-3" /> Call
+                        <Phone className="size-3" /> {t.vetsUI.call}
                       </a>
                       <a
                         href={vet.mapUrl}
@@ -419,7 +551,7 @@ function VetDirectoryClientInner({
                         rel="noopener noreferrer"
                         className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border border-border bg-background/85 px-1.5 text-[11px] font-semibold transition-colors hover:bg-muted sm:min-h-11 sm:px-2 sm:text-xs"
                       >
-                        <span className="truncate">Directions</span>
+                        <span className="truncate">{t.vetsUI.directions}</span>
                         <ExternalLink className="size-3 shrink-0" />
                       </a>
                     </div>
@@ -448,8 +580,7 @@ function VetDirectoryClientInner({
                 onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
                 className="min-h-11 px-6"
               >
-                Show {Math.min(PAGE_SIZE, filtered.length - visibleCount)} more clinics (
-                {filtered.length - visibleCount} left)
+                {t.vetsUI.showMore} ({filtered.length - visibleCount})
               </GlassButton>
             </div>
           )}

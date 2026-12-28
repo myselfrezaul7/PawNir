@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, BookOpen } from "lucide-react";
-import { GlassBadge } from "@/components/liquid-glass";
 import { CARE_RESOURCES } from "@/data/resources";
 
 export function ResourcesClient() {
@@ -65,7 +64,9 @@ export function ResourcesClient() {
           >
             <div>
               <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <GlassBadge className="text-[10px]">{res.category}</GlassBadge>
+                <span className="inline-flex items-center rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">
+                  {res.category}
+                </span>
                 <span className="text-[10px] text-muted-foreground sm:text-xs">{res.readTime}</span>
               </div>
               <h2 className="mt-3 font-display text-sm font-bold leading-snug tracking-tight group-hover:text-emerald-700 sm:mt-4 sm:text-xl dark:group-hover:text-emerald-400">

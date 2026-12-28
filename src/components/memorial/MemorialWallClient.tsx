@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { Flame, Plus, Sparkles } from "lucide-react";
-import { GlassBadge, GlassButton } from "@/components/liquid-glass";
+import { GlassButton } from "@/components/liquid-glass";
 import {
   GlassDialog,
   GlassDialogContent,
@@ -165,7 +165,9 @@ export function MemorialWallClient() {
                 <h3 className="font-display text-sm font-bold sm:text-lg">{t.petName}</h3>
                 <p className="text-[11px] text-muted-foreground sm:text-xs">{t.years}</p>
               </div>
-              <GlassBadge className="text-[10px] capitalize">{t.species}</GlassBadge>
+              <span className="inline-flex shrink-0 items-center rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold capitalize text-amber-800 dark:text-amber-300">
+                {t.species}
+              </span>
             </div>
             <p className="mt-2.5 line-clamp-4 text-xs leading-relaxed text-muted-foreground sm:mt-4 sm:text-sm">
               “{t.message}”

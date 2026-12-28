@@ -5,6 +5,7 @@ import { ArrowLeft, Cat, CheckCircle2, Dog, FileText, MapPin } from "lucide-reac
 import { PageShell } from "@/components/layout/PageShell";
 import { AdoptionApplyDialog } from "@/components/adopt/AdoptionApplyDialog";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
+import { ShareButton } from "@/components/shared/ShareButton";
 import { ANIMALS } from "@/data/animals";
 import { SITE_OG_IMAGE, SITE_TWITTER_IMAGE } from "@/lib/seo";
 
@@ -100,11 +101,18 @@ export default async function AdoptDetailPage({
           )}
         </div>
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <AdoptionApplyDialog animalId={pet.id} animalName={pet.name} species={pet.species} />
           <GlassLinkButton href="/adoption-form" className="min-h-11 justify-center">
             <FileText className="size-4" /> Printable Form
           </GlassLinkButton>
+          <ShareButton
+            title={`Adopt ${pet.name} on PawNir`}
+            text={`${pet.name} (${pet.breed}, ${pet.age}) in ${pet.area} needs a loving home. Free adoption on PawNir.`}
+            url={`https://pawnir.com/adopt/${pet.id}`}
+            label="Share Profile"
+            className="min-h-11 justify-center"
+          />
         </div>
       </article>
     </PageShell>

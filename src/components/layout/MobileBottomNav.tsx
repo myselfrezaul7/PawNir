@@ -50,112 +50,6 @@ interface MobileMenuSection {
   items: MobileMenuItem[];
 }
 
-const MENU_SECTIONS: MobileMenuSection[] = [
-  {
-    id: "rescue-care",
-    title: "Rescue & Care",
-    items: [
-      {
-        href: "/fosters",
-        label: "Fosters & Shelters 62",
-        icon: HomeIcon,
-        note: "62 listings across 8 divisions",
-      },
-      {
-        href: "/donors",
-        label: "Blood Donors",
-        icon: Droplets,
-        note: "Private DEA 1.1 & A/B/AB matching",
-      },
-      {
-        href: "/lost-found",
-        label: "Lost & Found SOS",
-        icon: AlertTriangle,
-        note: "Nearby missing & found alerts",
-      },
-      {
-        href: "/dogs",
-        label: "Dogs Hub",
-        icon: Dog,
-        note: "Rescues, Happy Tails & 17K+ group",
-      },
-      {
-        href: "/cats",
-        label: "Cats Hub",
-        icon: Cat,
-        note: "Rescues, Happy Tails & 450K+ group",
-      },
-    ],
-  },
-  {
-    id: "learn-community",
-    title: "Learn & Community",
-    items: [
-      {
-        href: "/resources",
-        label: "Care Library",
-        icon: BookOpen,
-        note: "6 dog & cat care guides",
-      },
-      {
-        href: "/quiz",
-        label: "Matchmaker Quiz",
-        icon: Info,
-        note: "Find your ideal companion",
-      },
-      {
-        href: "/community",
-        label: "Community Hub",
-        icon: HeartHandshake,
-        note: "Kuttawaala & Catwaala groups",
-      },
-      {
-        href: "/memorial",
-        label: "Rainbow Bridge",
-        icon: Heart,
-        note: "Tributes & sky lanterns",
-      },
-      {
-        href: "/faq",
-        label: "FAQ",
-        icon: Info,
-        note: "Common rescue & adoption answers",
-      },
-    ],
-  },
-  {
-    id: "get-involved",
-    title: "Get Involved",
-    items: [
-      {
-        href: "/volunteer",
-        label: "Be a Volunteer",
-        icon: HeartHandshake,
-        note: "Join the Rescue Team",
-      },
-      {
-        href: "/donate",
-        label: "Support Funds",
-        icon: Heart,
-        note: "Transparent rescue pledges",
-      },
-      {
-        href: "https://www.petbhai.com",
-        label: "PetBhai Shop ↗",
-        icon: ShoppingBag,
-        note: "External partner store",
-        external: true,
-      },
-      {
-        href: "/about",
-        label: "About & Contact",
-        icon: Info,
-        note: "Our mission, contact & DLS 16358",
-      },
-    ],
-  },
-];
-
 const TAB_BAR_STYLE = {
   "--tab-bar-accent": "var(--ring)",
   bottom: "calc(0.75rem + env(safe-area-inset-bottom))",
@@ -168,13 +62,122 @@ export function MobileBottomNav() {
   const { user, profile } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const currentTab: MobileNavTab = pathname?.startsWith("/vets")
-    ? "vets"
-    : pathname?.includes("/adopt")
-      ? "adopt"
-      : pathname?.includes("/report")
-        ? "report"
-        : "home";
+  const currentTab: MobileNavTab =
+    pathname === "/"
+      ? "home"
+      : pathname?.startsWith("/vets")
+        ? "vets"
+        : pathname?.includes("/adopt")
+          ? "adopt"
+          : pathname?.includes("/report")
+            ? "report"
+            : "more";
+
+  const menuSections: MobileMenuSection[] = [
+    {
+      id: "rescue-care",
+      title: t.mobileNav.rescueCare,
+      items: [
+        {
+          href: "/fosters",
+          label: t.mobileNav.fostersShelters,
+          icon: HomeIcon,
+          note: t.mobileNav.fostersNote,
+        },
+        {
+          href: "/donors",
+          label: t.mobileNav.bloodDonors,
+          icon: Droplets,
+          note: t.mobileNav.bloodDonorsNote,
+        },
+        {
+          href: "/lost-found",
+          label: t.mobileNav.lostFound,
+          icon: AlertTriangle,
+          note: t.mobileNav.lostFoundNote,
+        },
+        {
+          href: "/dogs",
+          label: t.mobileNav.dogsHub,
+          icon: Dog,
+          note: t.mobileNav.dogsHubNote,
+        },
+        {
+          href: "/cats",
+          label: t.mobileNav.catsHub,
+          icon: Cat,
+          note: t.mobileNav.catsHubNote,
+        },
+      ],
+    },
+    {
+      id: "learn-community",
+      title: t.mobileNav.learnCommunity,
+      items: [
+        {
+          href: "/resources",
+          label: t.mobileNav.careLibrary,
+          icon: BookOpen,
+          note: t.mobileNav.careLibraryNote,
+        },
+        {
+          href: "/quiz",
+          label: t.mobileNav.matchmaker,
+          icon: Info,
+          note: t.mobileNav.matchmakerNote,
+        },
+        {
+          href: "/community",
+          label: t.mobileNav.communityHub,
+          icon: HeartHandshake,
+          note: t.mobileNav.communityHubNote,
+        },
+        {
+          href: "/memorial",
+          label: t.mobileNav.memorial,
+          icon: Heart,
+          note: t.mobileNav.memorialNote,
+        },
+        {
+          href: "/faq",
+          label: t.mobileNav.faq,
+          icon: Info,
+          note: t.mobileNav.faqNote,
+        },
+      ],
+    },
+    {
+      id: "get-involved",
+      title: t.mobileNav.getInvolved,
+      items: [
+        {
+          href: "/volunteer",
+          label: t.mobileNav.volunteer,
+          icon: HeartHandshake,
+          note: t.mobileNav.volunteerNote,
+        },
+        {
+          href: "/donate",
+          label: t.mobileNav.supportFunds,
+          icon: Heart,
+          note: t.mobileNav.supportFundsNote,
+        },
+        {
+          href: "https://www.petbhai.com",
+          label: "PetBhai Shop ↗",
+          icon: ShoppingBag,
+          note: t.mobileNav.petbhaiNote,
+          external: true,
+        },
+        {
+          href: "/about",
+          label: t.mobileNav.aboutContact,
+          icon: Info,
+          note: t.mobileNav.aboutContactNote,
+        },
+      ],
+    },
+  ];
 
   const items: GlassTabBarItem<MobileNavTab>[] = [
     { value: "home", label: t.nav.home, icon: <HomeIcon className="size-5" /> },
@@ -229,7 +232,7 @@ export function MobileBottomNav() {
       <GlassDialog open={menuOpen} onOpenChange={setMenuOpen}>
         <GlassDialogContent className="max-w-sm">
           <GlassDialogTitle>{t.brand.name}</GlassDialogTitle>
-          <GlassDialogDescription>Bangladesh Animal Welfare Network</GlassDialogDescription>
+          <GlassDialogDescription>{t.brand.tagline}</GlassDialogDescription>
 
           <div className="mt-3 max-h-[62vh] min-h-0 space-y-2 overflow-y-auto overscroll-contain pr-1">
             {/* Pinned Account row */}
@@ -243,19 +246,19 @@ export function MobileBottomNav() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-bold text-foreground">
-                  Account
+                  {t.mobileNav.account}
                 </span>
                 <span className="block truncate text-[11px] text-muted-foreground">
                   {user
-                    ? `${profile.displayName || "Animal Friend"} · ${profile.points} impact pts`
-                    : "Sign in with Google or email"}
+                    ? `${profile.displayName || "Animal Friend"} · ${profile.points} ${t.mobileNav.ptsSuffix}`
+                    : t.mobileNav.signInHint}
                 </span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
             </Link>
 
             {/* Collapsible category groups */}
-            {MENU_SECTIONS.map((section) => (
+            {menuSections.map((section) => (
               <details
                 key={section.id}
                 className="group rounded-2xl border border-border/70 bg-background/55"
@@ -334,7 +337,7 @@ export function MobileBottomNav() {
           </div>
 
           <GlassDialogFooter>
-            <GlassDialogClose className="w-full">Close</GlassDialogClose>
+            <GlassDialogClose className="w-full">{t.mobileNav.close}</GlassDialogClose>
           </GlassDialogFooter>
         </GlassDialogContent>
       </GlassDialog>

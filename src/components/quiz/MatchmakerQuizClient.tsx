@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, RotateCcw, Sparkles } from "lucide-react";
-import { GlassBadge, GlassButton } from "@/components/liquid-glass";
+import { GlassButton } from "@/components/liquid-glass";
 import { ANIMALS } from "@/data/animals";
 import { MATCHMAKER_QUIZ } from "@/data/community";
 
@@ -57,7 +57,7 @@ export function MatchmakerQuizClient() {
 
     return (
       <div className="space-y-8">
-        <div className="gpu-card rounded-3xl border border-emerald-500/30 bg-card/80 p-6 text-center sm:p-10">
+        <div className="glass-tile gpu-card rounded-3xl border-emerald-500/30 p-6 text-center sm:p-10">
           <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-emerald-500/15 px-4 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
             <Sparkles className="size-3.5" /> Your Match
           </div>
@@ -80,24 +80,26 @@ export function MatchmakerQuizClient() {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
           {recommendations.map((pet) => (
             <Link
               key={pet.id}
               href={`/adopt/${pet.id}`}
-              className="gpu-card group rounded-3xl border border-border/70 bg-card/80 p-5"
+              className="glass-tile gpu-card group rounded-2xl p-4 sm:rounded-3xl sm:p-5"
             >
               <div className="flex items-start justify-between gap-2">
-                <h3 className="font-display text-lg font-bold group-hover:text-emerald-700 dark:group-hover:text-emerald-400">
+                <h3 className="font-display text-base font-bold group-hover:text-emerald-700 sm:text-lg dark:group-hover:text-emerald-400">
                   {pet.name}
                 </h3>
-                <GlassBadge className="capitalize">{pet.species}</GlassBadge>
+                <span className="inline-flex shrink-0 items-center rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold capitalize text-emerald-800 dark:text-emerald-300">
+                  {pet.species}
+                </span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {pet.age} · {pet.area}
               </p>
-              <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{pet.description}</p>
-              <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+              <p className="mt-3 line-clamp-2 text-xs text-muted-foreground sm:text-sm">{pet.description}</p>
+              <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 sm:text-sm dark:text-emerald-400">
                 Meet {pet.name} <ArrowRight className="size-4" />
               </span>
             </Link>
@@ -108,7 +110,7 @@ export function MatchmakerQuizClient() {
   }
 
   return (
-    <div className="gpu-card mx-auto max-w-2xl rounded-3xl border border-border/70 bg-card/80 p-6 sm:p-8">
+    <div className="glass-tile gpu-card mx-auto max-w-2xl rounded-3xl p-6 sm:p-8">
       <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-widest text-muted-foreground">
         <span>
           Question {step + 1} of {MATCHMAKER_QUIZ.length}

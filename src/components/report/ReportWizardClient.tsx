@@ -13,6 +13,7 @@ import {
   Dog,
   ExternalLink,
   Info,
+  Loader2,
   MapPin,
   PawPrint,
   Phone,
@@ -23,8 +24,16 @@ import {
 } from "lucide-react";
 import { GlassButton, GlassSlideToConfirm } from "@/components/liquid-glass";
 import { toast } from "@/components/liquid-glass/glass-toast";
+import { ShareButton } from "@/components/shared/ShareButton";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { LOST_REPORTS, type LostFoundReport } from "@/data/lost-reports";
+import {
+  ALLOWED_IMAGE_TYPES,
+  MAX_PHOTO_BYTES,
+  compressReportPhoto,
+  isVideoFile,
+} from "@/lib/image-compress";
 
 const LocationPicker = dynamic(
   () => import("@/components/report/LocationPicker").then((m) => m.LocationPicker),
@@ -49,40 +58,49 @@ interface SelectedPhoto {
   sizeBytes: number;
 }
 
-const MAX_TOTAL_BYTES = 5 * 1024 * 1024; // 5 MB
-const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_TOTAL_BYTES = MAX_PHOTO_BYTES; // 5 MB strict cap
+const ALLOWED_TYPES = ALLOWED_IMAGE_TYPES;
+const DRAFT_KEY = "pawnir_report_draft_v1";
 
-const STEPS = [
-  { id: 1, title: "Situation", icon: AlertTriangle },
-  { id: 2, title: "Location", icon: MapPin },
-  { id: 3, title: "Details", icon: Camera },
-  { id: 4, title: "Contact", icon: Shield },
-] as const;
+interface ReportDraft {
+  step: number;
+  situation: Situation;
+  species: Species;
+  urgency: Urgency;
+  area: string;
+  city: string;
+  coords: { lat: number; lng: number };
+  hasPinned: boolean;
+  title: string;
+  description: string;
+  contactName: string;
+  contactPhone: string;
+}
+
+function formatMb(bytes: number): string {
+  return (bytes / (1024 * 1024)).toFixed(2);
+}
 
 const SITUATION_CARDS: Array<{
   value: Situation;
-  label: string;
   icon: typeof AlertTriangle;
   iconBg: string;
   activeBorder: string;
 }> = [
   {
     value: "lost",
-    label: "Lost",
     icon: Shield,
     iconBg: "bg-orange-100 text-orange-600 dark:bg-orange-900/40 dark:text-orange-300",
     activeBorder: "border-orange-500 bg-orange-500/10 shadow-lg shadow-orange-500/10",
   },
   {
     value: "found",
-    label: "Found",
     icon: PawPrint,
     iconBg: "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300",
     activeBorder: "border-emerald-600 bg-emerald-600/10 shadow-lg shadow-emerald-600/10",
   },
   {
     value: "injured",
-    label: "Injured",
     icon: AlertTriangle,
     iconBg: "bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300",
     activeBorder: "border-rose-600 bg-rose-600/10 shadow-lg shadow-rose-600/10",
@@ -90,8 +108,9 @@ const SITUATION_CARDS: Array<{
 ];
 
 export function ReportWizardClient() {
+  const { t } = useLanguage();
   const { profile, localReports, addImpact, addSubmittedReport } = useAuth();
-  const [step, setStep] = useState(0); // 0..3 matching STEPS
+  const [step, setStep] = useState(0); // 0..3 matching steps
   const [situation, setSituation] = useState<Situation>("injured");
   const [species, setSpecies] = useState<Species>("dog");
   const [urgency, setUrgency] = useState<Urgency>("urgent");
@@ -102,6 +121,8 @@ export function ReportWizardClient() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
+  const [compressingPhotos, setCompressingPhotos] = useState(false);
+  const [compressionNote, setCompressionNote] = useState<string | null>(null);
   const [mediaWarning, setMediaWarning] = useState<string | null>(null);
   const [contactName, setContactName] = useState(
     profile.displayName !== "Animal Friend" ? profile.displayName : "",
@@ -111,11 +132,134 @@ export function ReportWizardClient() {
   const [userMathAnswer, setUserMathAnswer] = useState("");
   const [submittedReport, setSubmittedReport] = useState<LostFoundReport | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const draftLoadedRef = useRef(false);
 
   // Live active listing state below wizard
   const [feedFilter, setFeedFilter] = useState<"all" | "injured" | "lost" | "found">("all");
   const [extraSightings, setExtraSightings] = useState<Record<string, number>>({});
   const previewUrlsRef = useRef<string[]>([]);
+
+  const steps = [
+    { id: 1, title: t.reportUI.stepSituation, icon: AlertTriangle },
+    { id: 2, title: t.reportUI.stepLocation, icon: MapPin },
+    { id: 3, title: t.reportUI.stepDetails, icon: Camera },
+    { id: 4, title: t.reportUI.stepContact, icon: Shield },
+  ] as const;
+
+  // Restore saved draft from sessionStorage on mount (protects Android tab reloads)
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(DRAFT_KEY);
+      if (raw) {
+        const draft = JSON.parse(raw) as Partial<ReportDraft>;
+        const hasMeaningfulContent = Boolean(
+          (draft.area && draft.area.trim().length > 0) ||
+            (draft.title && draft.title.trim().length > 0) ||
+            (draft.description && draft.description.trim().length > 0),
+        );
+        if (hasMeaningfulContent) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          if (typeof draft.step === "number" && draft.step >= 0 && draft.step <= 3) setStep(draft.step);
+          if (draft.situation === "lost" || draft.situation === "found" || draft.situation === "injured") {
+            setSituation(draft.situation);
+          }
+          if (draft.species === "dog" || draft.species === "cat" || draft.species === "other") {
+            setSpecies(draft.species);
+          }
+          if (draft.urgency === "critical" || draft.urgency === "urgent" || draft.urgency === "standard") {
+            setUrgency(draft.urgency);
+          }
+          if (typeof draft.area === "string") setArea(draft.area);
+          if (typeof draft.city === "string") setCity(draft.city);
+          if (
+            draft.coords &&
+            typeof draft.coords.lat === "number" &&
+            typeof draft.coords.lng === "number"
+          ) {
+            setCoords(draft.coords);
+          }
+          if (typeof draft.hasPinned === "boolean") setHasPinned(draft.hasPinned);
+          if (typeof draft.title === "string") setTitle(draft.title);
+          if (typeof draft.description === "string") setDescription(draft.description);
+          if (typeof draft.contactName === "string" && draft.contactName) setContactName(draft.contactName);
+          if (typeof draft.contactPhone === "string" && draft.contactPhone) setContactPhone(draft.contactPhone);
+          setDraftRestored(true);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    } finally {
+      draftLoadedRef.current = true;
+    }
+  }, []);
+
+  // Auto-save active draft to sessionStorage
+  useEffect(() => {
+    if (!draftLoadedRef.current || submittedReport) return;
+    const hasContent = Boolean(area.trim() || title.trim() || description.trim());
+    try {
+      if (!hasContent) {
+        window.sessionStorage.removeItem(DRAFT_KEY);
+        return;
+      }
+      const draft: ReportDraft = {
+        step,
+        situation,
+        species,
+        urgency,
+        area,
+        city,
+        coords,
+        hasPinned,
+        title,
+        description,
+        contactName,
+        contactPhone,
+      };
+      window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [
+    step,
+    situation,
+    species,
+    urgency,
+    area,
+    city,
+    coords,
+    hasPinned,
+    title,
+    description,
+    contactName,
+    contactPhone,
+    submittedReport,
+  ]);
+
+  const clearDraft = () => {
+    try {
+      window.sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    setStep(0);
+    setSituation("injured");
+    setSpecies("dog");
+    setUrgency("urgent");
+    setArea("");
+    setCity(profile.district || "Dhaka");
+    setCoords({ lat: 23.8103, lng: 90.4125 });
+    setHasPinned(false);
+    setTitle("");
+    setDescription("");
+    setUserMathAnswer("");
+    setCompressionNote(null);
+    setMediaWarning(null);
+    photos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+    setPhotos([]);
+    setDraftRestored(false);
+  };
 
   useEffect(() => {
     const urls = previewUrlsRef.current;
@@ -128,7 +272,7 @@ export function ReportWizardClient() {
     () => photos.reduce((acc, p) => acc + p.sizeBytes, 0),
     [photos],
   );
-  const usedMb = (totalBytes / (1024 * 1024)).toFixed(2);
+  const usedMb = formatMb(totalBytes);
   const mathSolved = userMathAnswer.trim() === mathChallenge.a;
 
   const canAdvance =
@@ -152,61 +296,81 @@ export function ReportWizardClient() {
     if (step === 2) {
       rollMathChallenge();
     }
-    setStep((s) => Math.min(STEPS.length - 1, s + 1));
+    setStep((s) => Math.min(steps.length - 1, s + 1));
   };
 
-  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const fileList = e.target.files;
     if (!fileList || fileList.length === 0) return;
 
+    const files = Array.from(fileList);
+    e.target.value = "";
     setMediaWarning(null);
+    setCompressionNote(null);
+    setCompressingPhotos(true);
+
     let runningBytes = photos.reduce((acc, p) => acc + p.sizeBytes, 0);
     const accepted: SelectedPhoto[] = [];
     let rejectedVideo = false;
     let rejectedFormat = false;
     let rejectedSize = false;
+    let savedOriginalBytes = 0;
+    let savedCompressedBytes = 0;
 
-    for (const file of Array.from(fileList)) {
-      if (file.type.startsWith("video/") || /\.(mp4|mov|webm|avi|mkv)$/i.test(file.name)) {
-        rejectedVideo = true;
-        continue;
+    try {
+      for (const file of files) {
+        if (isVideoFile(file)) {
+          rejectedVideo = true;
+          continue;
+        }
+        if (!ALLOWED_TYPES.has(file.type)) {
+          rejectedFormat = true;
+          continue;
+        }
+        const compressed = await compressReportPhoto(file);
+        if (runningBytes + compressed.compressedBytes > MAX_TOTAL_BYTES) {
+          rejectedSize = true;
+          continue;
+        }
+        if (compressed.wasCompressed) {
+          savedOriginalBytes += compressed.originalBytes;
+          savedCompressedBytes += compressed.compressedBytes;
+        }
+        const previewUrl = URL.createObjectURL(compressed.file);
+        previewUrlsRef.current.push(previewUrl);
+        runningBytes += compressed.compressedBytes;
+        accepted.push({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          file: compressed.file,
+          previewUrl,
+          sizeBytes: compressed.compressedBytes,
+        });
       }
-      if (!ALLOWED_TYPES.has(file.type)) {
-        rejectedFormat = true;
-        continue;
+
+      if (accepted.length > 0) {
+        setPhotos((prev) => [...prev, ...accepted]);
       }
-      if (runningBytes + file.size > MAX_TOTAL_BYTES) {
-        rejectedSize = true;
-        continue;
+
+      if (savedOriginalBytes > savedCompressedBytes) {
+        setCompressionNote(
+          `Optimized ${formatMb(savedOriginalBytes)} MB → ${formatMb(savedCompressedBytes)} MB for fast mobile upload`,
+        );
       }
-      const previewUrl = URL.createObjectURL(file);
-      previewUrlsRef.current.push(previewUrl);
-      runningBytes += file.size;
-      accepted.push({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        file,
-        previewUrl,
-        sizeBytes: file.size,
-      });
-    }
 
-    if (accepted.length > 0) {
-      setPhotos((prev) => [...prev, ...accepted]);
+      if (rejectedVideo) {
+        setMediaWarning(
+          "Videos aren't allowed — please upload JPG, PNG, or WebP photos only (max 5 MB total).",
+        );
+      } else if (rejectedSize) {
+        setMediaWarning(
+          "Maximum 5 MB total photo limit reached. Remove a photo or choose a smaller image.",
+        );
+      } else if (rejectedFormat) {
+        setMediaWarning("Only JPG, PNG, and WebP photos are supported (max 5 MB total).");
+      }
+    } finally {
+      setCompressingPhotos(false);
     }
-
-    if (rejectedVideo) {
-      setMediaWarning(
-        "Videos aren't allowed — please upload JPG, PNG, or WebP photos only (max 5 MB total).",
-      );
-    } else if (rejectedSize) {
-      setMediaWarning(
-        "Maximum 5 MB total photo limit reached. Remove a photo or choose a smaller image.",
-      );
-    } else if (rejectedFormat) {
-      setMediaWarning("Only JPG, PNG, and WebP photos are supported (max 5 MB total).");
-    }
-
-    e.target.value = "";
   };
 
   const removePhoto = (id: string) => {
@@ -216,6 +380,7 @@ export function ReportWizardClient() {
       return prev.filter((p) => p.id !== id);
     });
     setMediaWarning(null);
+    setCompressionNote(null);
   };
 
   const handleConfirm = async () => {
@@ -250,6 +415,12 @@ export function ReportWizardClient() {
       const created: LostFoundReport = json.report;
       addSubmittedReport(created);
       addImpact(25, "reporter");
+      try {
+        window.sessionStorage.removeItem(DRAFT_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      setDraftRestored(false);
       setSubmittedReport(created);
       toast.success("Rescue alert posted (+25 pts)", {
         description: "Dial DLS 16358 immediately for life-threatening injuries.",
@@ -294,6 +465,13 @@ export function ReportWizardClient() {
               >
                 <Phone className="size-4" /> Call 16358
               </a>
+              <ShareButton
+                title={`SOS ${submittedReport.type.toUpperCase()}: ${submittedReport.title}`}
+                text={`${submittedReport.area}, ${submittedReport.city} — ${submittedReport.description}. Please help or call 16358.`}
+                url="https://pawnir.com/lost-found"
+                label="Share SOS Alert"
+                className="min-h-12 px-6"
+              />
               <Link
                 href="/vets"
                 className="inline-flex min-h-12 items-center justify-center rounded-full border border-border bg-surface px-6 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
@@ -304,13 +482,7 @@ export function ReportWizardClient() {
                 type="button"
                 onClick={() => {
                   setSubmittedReport(null);
-                  setStep(0);
-                  setTitle("");
-                  setDescription("");
-                  setUserMathAnswer("");
-                  setHasPinned(false);
-                  photos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
-                  setPhotos([]);
+                  clearDraft();
                 }}
                 className="min-h-12 justify-center px-6"
               >
@@ -320,6 +492,19 @@ export function ReportWizardClient() {
           </div>
         ) : (
           <div className="space-y-6">
+            {draftRestored && (
+              <div className="animate-slide-down flex items-center justify-between gap-3 rounded-2xl border border-emerald-600/30 bg-emerald-600/10 px-4 py-2.5 text-xs font-medium text-emerald-900 dark:text-emerald-200">
+                <span>{t.reportUI.draftRestored}</span>
+                <button
+                  type="button"
+                  onClick={clearDraft}
+                  className="font-bold underline hover:opacity-80"
+                >
+                  {t.reportUI.clearDraft}
+                </button>
+              </div>
+            )}
+
             {/* Circular Icon Progress Stepper (Kuttawaala signature) */}
             <div className="relative flex items-center justify-between px-2 sm:px-4">
               <div
@@ -330,11 +515,11 @@ export function ReportWizardClient() {
                 aria-hidden="true"
                 className="absolute left-6 top-6 h-1 -translate-y-1/2 rounded-full bg-emerald-600 transition-[width] duration-500 ease-out sm:left-10 sm:top-7"
                 style={{
-                  width: `calc(${(step / (STEPS.length - 1)) * 100}% - ${(step / (STEPS.length - 1)) * 3}rem)`,
+                  width: `calc(${(step / (steps.length - 1)) * 100}% - ${(step / (steps.length - 1)) * 3}rem)`,
                 }}
               />
 
-              {STEPS.map((s, idx) => {
+              {steps.map((s, idx) => {
                 const Icon = s.icon;
                 const isActive = step >= idx;
                 const isCurrent = step === idx;
@@ -414,9 +599,9 @@ export function ReportWizardClient() {
               {step === 0 && (
                 <div key="step-0" className="animate-step-in space-y-6">
                   <div className="text-center">
-                    <h2 className="font-display text-2xl font-bold">What&apos;s the situation?</h2>
+                    <h2 className="font-display text-2xl font-bold">{t.reportUI.whatsSituation}</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      Choose the option that best describes the emergency.
+                      {t.reportUI.situationSub}
                     </p>
                   </div>
 
@@ -425,6 +610,12 @@ export function ReportWizardClient() {
                     {SITUATION_CARDS.map((item) => {
                       const Icon = item.icon;
                       const active = situation === item.value;
+                      const label =
+                        item.value === "lost"
+                          ? t.reportUI.lost
+                          : item.value === "found"
+                            ? t.reportUI.found
+                            : t.reportUI.injured;
                       return (
                         <button
                           key={item.value}
@@ -446,7 +637,7 @@ export function ReportWizardClient() {
                               active ? "text-foreground" : "text-muted-foreground"
                             }`}
                           >
-                            {item.label}
+                            {label}
                           </span>
                         </button>
                       );
@@ -456,7 +647,7 @@ export function ReportWizardClient() {
                   {/* Unified Animal Selector */}
                   <div className="space-y-2">
                     <p className="text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Which animal?
+                      {t.reportUI.whichAnimal}
                     </p>
                     <div className="grid grid-cols-3 gap-2 sm:gap-3">
                       {(["dog", "cat", "other"] as const).map((sp) => (
@@ -513,9 +704,9 @@ export function ReportWizardClient() {
               {step === 1 && (
                 <div key="step-1" className="animate-step-in space-y-5">
                   <div className="text-center">
-                    <h2 className="font-display text-2xl font-bold">Where is it?</h2>
+                    <h2 className="font-display text-2xl font-bold">{t.reportUI.whereIsIt}</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      Pin the exact location to help rescuers find it fast.
+                      {t.reportUI.whereSub}
                     </p>
                   </div>
 
@@ -561,9 +752,9 @@ export function ReportWizardClient() {
               {step === 2 && (
                 <div key="step-2" className="animate-step-in space-y-5">
                   <div className="text-center">
-                    <h2 className="font-display text-2xl font-bold">Add Details</h2>
+                    <h2 className="font-display text-2xl font-bold">{t.reportUI.addDetails}</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      A clear photo and condition note helps volunteers act faster.
+                      {t.reportUI.detailsSub}
                     </p>
                   </div>
 
@@ -602,10 +793,14 @@ export function ReportWizardClient() {
                           className="sr-only"
                         />
                         <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-emerald-600/12 text-emerald-700 transition-transform duration-200 group-hover:scale-110 sm:size-16 dark:text-emerald-400">
-                          <Camera className="size-7 sm:size-8" />
+                          {compressingPhotos ? (
+                            <Loader2 className="size-7 animate-spin sm:size-8" />
+                          ) : (
+                            <Camera className="size-7 sm:size-8" />
+                          )}
                         </div>
                         <h3 className="font-display text-base font-bold sm:text-lg">
-                          Upload Photos
+                          {compressingPhotos ? t.reportUI.optimizing : t.reportUI.uploadPhotos}
                         </h3>
                         <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
                           Tap to select from gallery{" "}
@@ -616,6 +811,15 @@ export function ReportWizardClient() {
                           Photos only (JPG, PNG, WebP) · No videos allowed · {usedMb} / 5.00 MB used
                         </p>
                       </label>
+
+                      {compressionNote && (
+                        <p
+                          role="status"
+                          className="animate-slide-down rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs font-medium text-emerald-800 dark:text-emerald-300"
+                        >
+                          {compressionNote}
+                        </p>
+                      )}
 
                       {mediaWarning && (
                         <p
@@ -659,8 +863,8 @@ export function ReportWizardClient() {
               {step === 3 && (
                 <div key="step-3" className="animate-step-in space-y-5">
                   <div className="text-center">
-                    <h2 className="font-display text-2xl font-bold">Final Step</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">How can rescuers reach you?</p>
+                    <h2 className="font-display text-2xl font-bold">{t.reportUI.finalStep}</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">{t.reportUI.finalSub}</p>
                   </div>
 
                   <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-600/25 bg-emerald-600/8 p-3.5 text-xs text-muted-foreground">
@@ -757,11 +961,11 @@ export function ReportWizardClient() {
                     onClick={() => setStep((s) => Math.max(0, s - 1))}
                     className="min-h-13 flex-1 justify-center text-sm font-bold sm:text-base"
                   >
-                    Back
+                    {t.reportUI.back}
                   </GlassButton>
                 )}
 
-                {step < STEPS.length - 1 && (
+                {step < steps.length - 1 && (
                   <GlassButton
                     type="button"
                     material="tinted"
@@ -769,7 +973,7 @@ export function ReportWizardClient() {
                     onClick={handleNextStep}
                     className="min-h-13 flex-1 justify-center bg-emerald-700 text-sm font-bold text-white shadow-lg shadow-emerald-700/20 hover:bg-emerald-800 disabled:opacity-50 sm:text-base dark:bg-emerald-600"
                   >
-                    Next Step <ChevronRight className="size-5" />
+                    {t.reportUI.nextStep} <ChevronRight className="size-5" />
                   </GlassButton>
                 )}
               </div>
@@ -783,33 +987,35 @@ export function ReportWizardClient() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-rose-600 dark:text-rose-400">
-              Live Community Feed
+              {t.reportUI.liveFeed}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
-              Animals in need right now
+              {t.reportUI.animalsInNeed}
             </h2>
           </div>
           <Link
             href="/lost-found"
             className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
           >
-            Full Lost &amp; Found board <ArrowRight className="size-4" />
+            {t.reportUI.fullBoard} <ArrowRight className="size-4" />
           </Link>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {(["all", "injured", "lost", "found"] as const).map((t) => (
+          {(["all", "injured", "lost", "found"] as const).map((filterKey) => (
             <button
-              key={t}
+              key={filterKey}
               type="button"
-              onClick={() => setFeedFilter(t)}
+              onClick={() => setFeedFilter(filterKey)}
               className={`min-h-9 rounded-full px-3.5 text-xs font-semibold capitalize transition-colors ${
-                feedFilter === t
+                feedFilter === filterKey
                   ? "bg-foreground text-background"
                   : "bg-muted text-muted-foreground hover:text-foreground"
               }`}
             >
-              {t === "all" ? `All (${localReports.length + LOST_REPORTS.length})` : t}
+              {filterKey === "all"
+                ? `All (${localReports.length + LOST_REPORTS.length})`
+                : filterKey}
             </button>
           ))}
         </div>
@@ -830,15 +1036,24 @@ export function ReportWizardClient() {
                 className="glass-tile gpu-card flex h-full min-w-0 flex-col justify-between rounded-2xl p-3 sm:rounded-3xl sm:p-5"
               >
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold capitalize ${pillClass}`}
-                    >
-                      {report.status === "reunited" ? "Reunited" : report.type}
-                    </span>
-                    <span className="text-[10px] font-medium capitalize text-muted-foreground">
-                      {report.species}
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold capitalize ${pillClass}`}
+                      >
+                        {report.status === "reunited" ? "Reunited" : report.type}
+                      </span>
+                      <span className="text-[10px] font-medium capitalize text-muted-foreground">
+                        {report.species}
+                      </span>
+                    </div>
+                    <ShareButton
+                      compact
+                      title={`${report.type.toUpperCase()}: ${report.title}`}
+                      text={`${report.area}, ${report.city} — ${report.description}`}
+                      url="https://pawnir.com/lost-found"
+                      ariaLabel={`Share alert: ${report.title}`}
+                    />
                   </div>
                   <h3 className="mt-2.5 line-clamp-2 font-display text-sm font-bold leading-snug sm:text-base">
                     {report.title}

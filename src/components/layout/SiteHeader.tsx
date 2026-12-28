@@ -12,14 +12,18 @@ import { useLanguage } from "@/contexts/LanguageContext";
 
 const emptySubscribe = () => () => {};
 
-const NAV_LINKS: Array<{ href: string; label: string; external?: boolean }> = [
-  { href: "/", label: "Home" },
-  { href: "/adopt", label: "Adopt" },
-  { href: "/vets", label: "Vets" },
-  { href: "/fosters", label: "Fosters" },
-  { href: "/report", label: "Report" },
-  { href: "/community", label: "Community" },
-  { href: "https://www.petbhai.com", label: "PetBhai", external: true },
+const NAV_KEYS: Array<{
+  href: string;
+  key: "home" | "adopt" | "vets" | "fosters" | "report" | "community" | "petbhai";
+  external?: boolean;
+}> = [
+  { href: "/", key: "home" },
+  { href: "/adopt", key: "adopt" },
+  { href: "/vets", key: "vets" },
+  { href: "/fosters", key: "fosters" },
+  { href: "/report", key: "report" },
+  { href: "/community", key: "community" },
+  { href: "https://www.petbhai.com", key: "petbhai", external: true },
 ];
 
 function getInitials(name: string): string {
@@ -95,7 +99,7 @@ export function SiteHeader() {
             aria-label="Primary navigation"
             className="hidden items-center gap-0.5 text-xs font-medium lg:flex xl:gap-1 xl:text-sm"
           >
-            {NAV_LINKS.map((item) => {
+            {NAV_KEYS.map((item) => {
               const active =
                 !item.external &&
                 (pathname === item.href ||
@@ -113,7 +117,7 @@ export function SiteHeader() {
                       : "text-muted-foreground hover:bg-muted/80 hover:text-foreground"
                   }`}
                 >
-                  {item.label}
+                  {t.header[item.key]}
                   {item.external && <ArrowUpRight className="size-3 opacity-70" />}
                 </Link>
               );
@@ -169,7 +173,7 @@ export function SiteHeader() {
             {user ? (
               <Link
                 href="/dashboard"
-                aria-label="Open your PawNir dashboard"
+                aria-label={t.header.dashboardAria}
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-emerald-600/30 bg-emerald-600/10 pl-1 pr-2.5 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-600/15 dark:text-emerald-300"
               >
                 {profile.photoURL ? (
@@ -194,7 +198,7 @@ export function SiteHeader() {
                 className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-surface/90 px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted sm:gap-1.5 sm:px-3"
               >
                 <LogIn className="size-3.5" />
-                <span>Login</span>
+                <span>{t.header.login}</span>
               </Link>
             )}
           </div>

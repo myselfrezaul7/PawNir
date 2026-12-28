@@ -5,7 +5,6 @@ import type { User } from "firebase/auth";
 import { ShieldCheck, ShieldOff } from "lucide-react";
 import { AuthStatusPanel } from "@/components/account/AuthStatusPanel";
 import {
-  GlassBadge,
   GlassButton,
   GlassTabs,
 } from "@/components/liquid-glass";
@@ -94,7 +93,9 @@ export function AdminConsoleClient() {
           <ShieldCheck className="size-4 text-emerald-600" />
           <span>Signed in as {user.email}</span>
         </div>
-        <GlassBadge>Audit logging active</GlassBadge>
+        <span className="inline-flex items-center rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+          Audit logging active
+        </span>
       </div>
 
       <div className="max-w-full overflow-x-auto pb-1">
@@ -107,7 +108,7 @@ export function AdminConsoleClient() {
       </div>
 
       {tab === "overview" && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {[
             { label: "Verified Vets", value: VETS.length },
             { label: "Adoptable Pets", value: ANIMALS.length },
@@ -118,7 +119,7 @@ export function AdminConsoleClient() {
             { label: "Volunteers Queue", value: "API" },
             { label: "Audit Events", value: auditEntries.length },
           ].map((stat) => (
-            <div key={stat.label} className="gpu-card rounded-2xl border border-border/70 bg-card/80 p-5">
+            <div key={stat.label} className="glass-tile gpu-card rounded-2xl p-4 sm:p-5">
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                 {stat.label}
               </p>
@@ -133,7 +134,7 @@ export function AdminConsoleClient() {
           {VETS.slice(0, 12).map((v) => (
             <div
               key={v.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/80 p-4 text-sm"
+              className="glass-tile flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-sm"
             >
               <div>
                 <p className="font-semibold">{v.name}</p>
@@ -158,7 +159,7 @@ export function AdminConsoleClient() {
           {ANIMALS.map((a) => (
             <div
               key={a.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/80 p-4 text-sm"
+              className="glass-tile flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-sm"
             >
               <div>
                 <p className="font-semibold">{a.name}</p>
@@ -185,7 +186,7 @@ export function AdminConsoleClient() {
           {BLOOD_DONORS.map((d) => (
             <div
               key={d.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/80 p-4 text-sm"
+              className="glass-tile flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-sm"
             >
               <div>
                 <p className="font-semibold">
@@ -195,7 +196,15 @@ export function AdminConsoleClient() {
                   {d.species} · {d.area}, {d.city} · Phone hidden
                 </p>
               </div>
-              <GlassBadge>{d.available ? "Available" : "Resting"}</GlassBadge>
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                  d.available
+                    ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+                    : "border-border bg-muted text-muted-foreground"
+                }`}
+              >
+                {d.available ? "Available" : "Resting"}
+              </span>
             </div>
           ))}
         </div>
@@ -206,7 +215,7 @@ export function AdminConsoleClient() {
           {FOSTERS.map((f) => (
             <div
               key={f.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/80 p-4 text-sm"
+              className="glass-tile flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-sm"
             >
               <div>
                 <p className="font-semibold">{f.name}</p>
@@ -214,7 +223,15 @@ export function AdminConsoleClient() {
                   {f.area}, {f.city} · {f.capacity}
                 </p>
               </div>
-              <GlassBadge>{f.verified ? "Verified" : "Pending"}</GlassBadge>
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                  f.verified
+                    ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+                    : "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                }`}
+              >
+                {f.verified ? "Verified" : "Pending"}
+              </span>
             </div>
           ))}
         </div>
@@ -225,7 +242,7 @@ export function AdminConsoleClient() {
           {LOST_REPORTS.map((r) => (
             <div
               key={r.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/80 p-4 text-sm"
+              className="glass-tile flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-sm"
             >
               <div>
                 <p className="font-semibold">{r.title}</p>
@@ -233,14 +250,16 @@ export function AdminConsoleClient() {
                   {r.type} · {r.species} · {r.area}, {r.city}
                 </p>
               </div>
-              <GlassBadge>{r.status}</GlassBadge>
+              <span className="inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-semibold capitalize text-foreground">
+                {r.status}
+              </span>
             </div>
           ))}
         </div>
       )}
 
       {tab === "audit" && (
-        <div className="gpu-card rounded-3xl border border-border/70 bg-card/80 p-6">
+        <div className="glass-tile gpu-card rounded-3xl p-6">
           {auditEntries.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               No audit events recorded in this session yet. Actions logged here also post to `/api/admin/audit`.

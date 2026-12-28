@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Hind_Siliguri, Plus_Jakarta_Sans } from "next/font/google";
+import { Geist, Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import Script from "next/script";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -21,11 +22,23 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
-const hindSiliguri = Hind_Siliguri({
-  subsets: ["bengali", "latin"],
-  weight: ["400", "500", "600", "700"],
+const hindSiliguri = localFont({
+  src: [
+    { path: "./fonts/hind-siliguri-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/hind-siliguri-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/hind-siliguri-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/hind-siliguri-700.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-hind-siliguri",
   display: "swap",
+  preload: false,
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1, U+11DF0-11DF1",
+    },
+  ],
 });
 
 export const metadata: Metadata = {

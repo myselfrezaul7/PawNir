@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import {
   CheckCircle2,
   HeartPulse,
@@ -44,10 +44,56 @@ function loadLocalDonors(): BloodDonorPublic[] {
   }
 }
 
+function subscribeToSearch(onStoreChange: () => void) {
+  window.addEventListener("popstate", onStoreChange);
+  return () => window.removeEventListener("popstate", onStoreChange);
+}
+
+function getSearchSnapshot() {
+  return window.location.search;
+}
+
+function getServerSearchSnapshot() {
+  return "";
+}
+
+function detectInitialSpecies(q: string): "dog" | "cat" {
+  const lower = q.trim().toLowerCase();
+  if (!lower) return "dog";
+  if (lower.includes("type a") || lower.includes("type b") || lower.includes("type ab") || lower === "cat") {
+    return "cat";
+  }
+  const catMatch = BLOOD_DONORS.some(
+    (d) =>
+      d.species === "cat" &&
+      `${d.petName} ${d.bloodType} ${d.area}`.toLowerCase().includes(lower),
+  );
+  const dogMatch = BLOOD_DONORS.some(
+    (d) =>
+      d.species === "dog" &&
+      `${d.petName} ${d.bloodType} ${d.area}`.toLowerCase().includes(lower),
+  );
+  return catMatch && !dogMatch ? "cat" : "dog";
+}
+
 export function DonorsClient() {
-  const [species, setSpecies] = useState<"dog" | "cat">("dog");
-  const [recipientType, setRecipientType] = useState<string>(DOG_TYPES[0]);
-  const [query, setQuery] = useState("");
+  const search = useSyncExternalStore(
+    subscribeToSearch,
+    getSearchSnapshot,
+    getServerSearchSnapshot,
+  );
+  const params = new URLSearchParams(search);
+  const initialQuery = (params.get("q") ?? "").slice(0, 100);
+  return <DonorsClientInner key={search} initialQuery={initialQuery} />;
+}
+
+function DonorsClientInner({ initialQuery }: { initialQuery: string }) {
+  const initialSpecies = detectInitialSpecies(initialQuery);
+  const [species, setSpecies] = useState<"dog" | "cat">(initialSpecies);
+  const [recipientType, setRecipientType] = useState<string>(
+    initialSpecies === "cat" ? CAT_TYPES[0] : DOG_TYPES[0],
+  );
+  const [query, setQuery] = useState(initialQuery);
   const [localDonors, setLocalDonors] = useState<BloodDonorPublic[]>(() => loadLocalDonors());
   const [selectedDonor, setSelectedDonor] = useState<BloodDonorPublic | null>(null);
   const [registerOpen, setRegisterOpen] = useState(false);
@@ -176,7 +222,7 @@ export function DonorsClient() {
   return (
     <div className="space-y-8">
       {/* Controls & Compatibility Engine */}
-      <div className="gpu-card rounded-3xl border border-border/70 bg-card/70 p-5 sm:p-6">
+      <div className="glass-tile gpu-card rounded-3xl p-5 sm:p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-3">
             <GlassTabs
@@ -225,10 +271,13 @@ export function DonorsClient() {
               <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="search"
+                inputMode="search"
+                enterKeyHint="search"
+                autoComplete="off"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Filter by area or city..."
-                className="min-h-11 w-full rounded-full border border-border bg-background/80 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                className="min-h-11 w-full rounded-full border border-border bg-background/80 pl-10 pr-4 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/40 sm:text-sm"
               />
             </label>
             <GlassButton
@@ -322,7 +371,7 @@ export function DonorsClient() {
       </div>
 
       {filteredDonors.length === 0 && (
-        <div className="rounded-3xl border border-border/70 bg-card/60 p-8 text-center text-sm text-muted-foreground">
+        <div className="glass-tile rounded-3xl p-8 text-center text-sm text-muted-foreground">
           No donors match that filter yet. Try clearing the search or registering a donor.
         </div>
       )}
