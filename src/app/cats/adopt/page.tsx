@@ -46,7 +46,7 @@ export default function CatsAdoptPage() {
         </div>
       </section>
 
-      <section className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="mt-10 grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         {cats.map((cat) => (
           <GlassCard key={cat.id} className="flex flex-col justify-between rounded-2xl border border-border/70 p-5">
             <div>

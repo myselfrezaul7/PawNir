@@ -54,7 +54,7 @@ export default function DogsReportPage() {
 
       <section className="mt-10">
         <h2 className="font-display text-2xl font-bold tracking-tight">Recent Nearby Reports</h2>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-4">
           {reports.map((r) => (
             <GlassCard key={r.id} className="rounded-2xl border border-border/70 p-5">
               <div className="flex items-center justify-between gap-2">

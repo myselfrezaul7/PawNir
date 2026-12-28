@@ -1,11 +1,17 @@
 "use client";
 
+import { useEffect, type ReactNode } from "react";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
-import type { ReactNode } from "react";
-import { LanguageProvider } from "@/contexts/LanguageContext";
+import { GlassSurfaceProvider, setGlassTempo } from "@/components/liquid-glass";
 import { GlassToaster } from "@/components/liquid-glass/glass-toast";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { LanguageProvider } from "@/contexts/LanguageContext";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    setGlassTempo("quick");
+  }, []);
+
   return (
     <NextThemesProvider
       attribute="class"
@@ -13,10 +19,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       enableSystem
       disableTransitionOnChange
     >
-      <LanguageProvider>
-        {children}
-        <GlassToaster side="bottom" align="center" />
-      </LanguageProvider>
+      <GlassSurfaceProvider surface="hybrid">
+        <LanguageProvider>
+          <AuthProvider>
+            {children}
+            <GlassToaster side="bottom" align="center" />
+          </AuthProvider>
+        </LanguageProvider>
+      </GlassSurfaceProvider>
     </NextThemesProvider>
   );
 }

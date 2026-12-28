@@ -52,7 +52,7 @@ export default function CatsPage() {
         </div>
       </section>
 
-      <section className="mt-12 grid gap-4 sm:grid-cols-3">
+      <section className="mt-12 grid grid-cols-2 gap-2.5 sm:gap-4 sm:grid-cols-3">
         <GlassCard className="rounded-2xl border border-border/70 p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Open Adoptions
@@ -87,7 +87,7 @@ export default function CatsPage() {
 
       <section className="mt-14">
         <h2 className="font-display text-2xl font-bold tracking-tight">Happy Tails (Cats)</h2>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {catStories.map((story) => (
             <GlassCard key={story.id} className="rounded-2xl border border-border/70 p-4">
               <p className="font-display text-base font-bold">{story.petName}</p>
@@ -103,7 +103,7 @@ export default function CatsPage() {
 
       <section className="mt-14" id="faq">
         <h2 className="font-display text-2xl font-bold tracking-tight">Cat Care Guides</h2>
-        <div className="mt-5 grid gap-4 sm:grid-cols-3">
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-4 sm:grid-cols-3">
           {catGuides.map((g) => (
             <Link
               key={g.slug}

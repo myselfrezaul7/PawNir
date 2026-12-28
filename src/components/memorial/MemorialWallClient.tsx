@@ -153,21 +153,23 @@ export function MemorialWallClient() {
         ))}
       </div>
 
-      {/* Tribute Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Tribute Grid — 2 columns side-by-side on mobile */}
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
         {filtered.map((t) => (
           <article
             key={t.id}
-            className="gpu-card rounded-3xl border border-border/70 bg-card/80 p-6"
+            className="glass-tile gpu-card rounded-2xl p-3.5 sm:rounded-3xl sm:p-6"
           >
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-col items-start justify-between gap-1.5 sm:flex-row">
               <div>
-                <h3 className="font-display text-lg font-bold">{t.petName}</h3>
-                <p className="text-xs text-muted-foreground">{t.years}</p>
+                <h3 className="font-display text-sm font-bold sm:text-lg">{t.petName}</h3>
+                <p className="text-[11px] text-muted-foreground sm:text-xs">{t.years}</p>
               </div>
-              <GlassBadge className="capitalize">{t.species}</GlassBadge>
+              <GlassBadge className="text-[10px] capitalize">{t.species}</GlassBadge>
             </div>
-            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">“{t.message}”</p>
+            <p className="mt-2.5 line-clamp-4 text-xs leading-relaxed text-muted-foreground sm:mt-4 sm:text-sm">
+              “{t.message}”
+            </p>
           </article>
         ))}
       </div>

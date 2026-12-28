@@ -56,26 +56,28 @@ export function ResourcesClient() {
         </div>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
         {filtered.map((res) => (
           <Link
             key={res.slug}
             href={`/resources/${res.slug}`}
-            className="gpu-card group flex flex-col justify-between rounded-3xl border border-border/70 bg-card/80 p-6"
+            className="glass-tile gpu-card group flex flex-col justify-between rounded-2xl p-3.5 sm:rounded-3xl sm:p-6"
           >
             <div>
-              <div className="flex items-center justify-between gap-2">
-                <GlassBadge>{res.category}</GlassBadge>
-                <span className="text-xs text-muted-foreground">{res.readTime}</span>
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <GlassBadge className="text-[10px]">{res.category}</GlassBadge>
+                <span className="text-[10px] text-muted-foreground sm:text-xs">{res.readTime}</span>
               </div>
-              <h2 className="mt-4 font-display text-xl font-bold tracking-tight group-hover:text-emerald-700 dark:group-hover:text-emerald-400">
+              <h2 className="mt-3 font-display text-sm font-bold leading-snug tracking-tight group-hover:text-emerald-700 sm:mt-4 sm:text-xl dark:group-hover:text-emerald-400">
                 {res.title}
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{res.summary}</p>
+              <p className="mt-1.5 line-clamp-3 text-[11px] leading-relaxed text-muted-foreground sm:mt-2 sm:text-sm">
+                {res.summary}
+              </p>
             </div>
-            <div className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
-              <BookOpen className="size-4" /> Read guide
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+            <div className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 sm:mt-5 sm:gap-1.5 sm:text-sm dark:text-emerald-400">
+              <BookOpen className="size-3.5 sm:size-4" /> Read
+              <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5 sm:size-4" />
             </div>
           </Link>
         ))}

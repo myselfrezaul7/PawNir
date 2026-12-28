@@ -28,7 +28,7 @@ export default function ContactPage() {
         </p>
       </section>
 
-      <section className="mt-10 grid gap-4 sm:grid-cols-3">
+      <section className="mt-10 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
         <GlassCard className="flex flex-col justify-between rounded-2xl border border-border/70 p-5">
           <div>
             <Phone className="size-6 text-emerald-700 dark:text-emerald-400" />

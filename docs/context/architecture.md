@@ -10,25 +10,25 @@
 ## Active & Target Route Map
 | Route | Status | Purpose |
 | :--- | :--- | :--- |
-| `/` | Live | Calm 4-band editorial home, `GlassSearch`, 4-card `.gpu-card` bento, 120Hz `BeforeAfterSlider`, 4-col footer, desktop-only `EmergencyFAB`, merge banner |
+| `/` | Live | 4-band editorial home, navigating `GlassSearch`, `GlassCounter` stats, 6-card 2-col mobile bento, 120Hz slider, Kuttawaala-style footer, Volunteer spotlight |
 | `/dogs`, `/dogs/adopt`, `/dogs/report` | Live | Dog hub (formerly Kuttawaala), free adoption, emergency SOS |
 | `/cats`, `/cats/adopt`, `/cats/report` | Live | Cat hub (formerly Catwaala), free adoption, emergency SOS |
-| `/adopt`, `/adopt/[id]`, `/adoption-form` | Live | Unified dog & cat adoption hub, `AdoptionApplyDialog`, dynamic `opengraph-image.tsx`, printable agreement |
+| `/adopt`, `/adopt/[id]`, `/adoption-form` | Live | Unified dog & cat adoption hub (2-col mobile grid, favorites), `AdoptionApplyDialog`, dynamic OG image, printable agreement |
 | `/api/adoptions`, `/api/adoptions/[id]/pdf` | Live | Zod-validated, rate-limited adoption submission + Cloudflare-safe `%PDF-1.4` agreement generator |
-| `/lost-found` | Live | Live lost/found/injured feed with area/species/type filters, sightings count, area alerts, and `Mark reunited` |
-| `/report` | Live | 4-step guided emergency wizard (`Situation → Location` w/ lazy Leaflet `LocationPicker` → `Details → Confirm` w/ `GlassSlideToConfirm`) |
-| `/vets` | Live | 145-clinic 64-district BD vet directory, division/type/24-7 filters, DLS `16358`, lazy Leaflet `VetMap`, partner `BookingDialog` |
+| `/lost-found` | Live | Live lost/found/injured feed (2-col mobile grid) synced with submitted reports, area alerts, and `Mark reunited` |
+| `/report`, `/api/reports` | Live | 4-step SOS wizard (GPS, 5 MB photo-only no-video check, `GlassSlideToConfirm`), rate-limited `POST /api/reports`, live active listing |
+| `/vets` | Live | 145-clinic 64-district BD vet directory (`.glass-tile` 2-col mobile grid + 20-per-page load more), lazy Leaflet `VetMap`, partner `BookingDialog` |
 | `/api/vets/[id]/availability` | Live | Bearer-authenticated `GET` live slot availability for the 4 bookable partner clinics (`Asia/Dhaka`, today..+60 days) |
 | `/api/bookings`, `/api/bookings/[id]` | Live | Bearer-authenticated `GET`/`POST` bookings and `PATCH` cancel; transactional `booking_slots` conflict guard |
 | `/guides`, `/guides/[slug]` | Live | Unified Care Library preserving all 6 legacy slugs |
 | `/about`, `/contact` | Live | Mission, Kuttawaala + Catwaala union, PetBhai partner, DLS `16358` |
 | `/sitemap.xml`, `/robots.txt` | Live | Dynamic App Router SEO endpoints (`src/app/sitemap.ts`, `src/app/robots.ts`) |
-| `/donors`, `/api/donors/request` | Live | Privacy-first blood donor registry (DEA 1.1 & A/B/AB), compatibility engine, consent-mediated requests (zero raw phones) |
-| `/fosters` | Live | Verified foster & shelter network with capacity, published review snippets, Google Maps links, inquiry modal |
-| `/memorial` | Live | Rainbow Bridge memorial wall, sky lantern counter, tribute modal, lazy Three.js `LanternCanvas` w/ reduced-motion fallback |
-| `/resources`, `/resources/[slug]`, `/faq`, `/quiz` | Live | Filterable Care Library (shared `guide-content.ts`), categorized `GlassAccordion` FAQ, dual-species Matchmaker Quiz |
-| `/community`, `/volunteer`, `/api/volunteers`, `/donate` | Live | Unified FB community hub, Rescue Squad signup API, transparent rescue fund pledge coordination (no fake checkout) |
-| `/dashboard`, `/profile`, `/offline` | Live | Member hub & preferences (Firebase Google Sign-In, EN/BN, district) + PWA offline emergency card (`sw.js`) |
+| `/donors`, `/api/donors/request` | Live | Privacy-first blood donor registry (DEA 1.1 & A/B/AB, 2-col mobile grid), consent-mediated requests (zero raw phones) |
+| `/fosters` | Live | **56 Google Maps shelters, foster homes & boarding across all 8 divisions**, category/division filters, lazy Leaflet `FosterMap`, favorites |
+| `/memorial` | Live | Rainbow Bridge memorial wall (2-col mobile grid), sky lantern counter, tribute modal, lazy Three.js `LanternCanvas` |
+| `/resources`, `/resources/[slug]`, `/faq`, `/quiz` | Live | Filterable Care Library (2-col mobile), categorized `GlassAccordion` FAQ, dual-species Matchmaker Quiz |
+| `/community`, `/volunteer`, `/api/volunteers`, `/donate` | Live | Unified FB community hub, Catwaala-inspired Rescue Squad volunteer page (2-col role cards), transparent pledge coordination |
+| `/login`, `/dashboard`, `/profile`, `/offline` | Live | Firebase Google Sign-In, dynamic Profile Dashboard (`GlassCounter` pts, 6 badges, favorites, reports, 5 MB avatar check) + PWA offline card |
 | `/admin`, `/api/admin/audit` | Live | Role-guarded moderation console (`robots: noindex`) + fail-closed Firebase Admin SDK audit logging |
 
 ## Legacy v1 Archive

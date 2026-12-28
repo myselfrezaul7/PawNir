@@ -12,10 +12,12 @@ import {
   HeartHandshake,
   Home as HomeIcon,
   Info,
+  LogIn,
   Mail,
   Menu,
   ShoppingBag,
   Stethoscope,
+  User,
 } from "lucide-react";
 import { GlassTabBar, type GlassTabBarItem } from "@/components/liquid-glass/glass-tab-bar";
 import {
@@ -26,6 +28,7 @@ import {
   GlassDialogFooter,
   GlassDialogTitle,
 } from "@/components/liquid-glass/glass-dialog";
+import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 type MobileNavTab = "home" | "vets" | "adopt" | "report" | "more";
@@ -38,6 +41,7 @@ export function MobileBottomNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { locale, t, toggleLocale } = useLanguage();
+  const { user, profile } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const currentTab: MobileNavTab = pathname?.startsWith("/vets")
@@ -79,10 +83,13 @@ export function MobileBottomNav() {
   };
 
   const menuLinks = [
+    user
+      ? { href: "/dashboard", label: profile.displayName || "Dashboard", icon: User, note: `${profile.points} impact pts · View profile` }
+      : { href: "/login", label: "Login with Google", icon: LogIn, note: "Sync favorites, reports & badges" },
     { href: "/adopt", label: "Adopt a Pet", icon: HeartHandshake, note: "Dogs & cats across Bangladesh" },
     { href: "/lost-found", label: "Lost & Found SOS", icon: AlertTriangle, note: "Nearby missing & found alerts" },
     { href: "/donors", label: "Blood Donors", icon: HeartHandshake, note: "Private DEA 1.1 & A/B/AB matching" },
-    { href: "/fosters", label: "Foster Network", icon: HomeIcon, note: "Verified recovery & shelter homes" },
+    { href: "/fosters", label: "Fosters & Shelters", icon: HomeIcon, note: "52+ Google Maps listings across 8 divisions" },
     { href: "/memorial", label: "Rainbow Bridge", icon: BookOpen, note: "Tributes & sky lanterns" },
     { href: "/dogs", label: "Dogs Hub", icon: Dog, note: "Rescues, Happy Tails & 17K+ group" },
     { href: "/cats", label: "Cats Hub", icon: Cat, note: "Rescues, Happy Tails & 450K+ group" },
@@ -90,10 +97,9 @@ export function MobileBottomNav() {
     { href: "/quiz", label: "Matchmaker Quiz", icon: Info, note: "Find your ideal companion" },
     { href: "/faq", label: "FAQ & Help", icon: Info, note: "Common rescue & adoption answers" },
     { href: "/community", label: "Community Hub", icon: Info, note: "Kuttawaala & Catwaala groups" },
-    { href: "/volunteer", label: "Volunteer", icon: HeartHandshake, note: "Join the Rescue Squad" },
+    { href: "/volunteer", label: "Be a Volunteer", icon: HeartHandshake, note: "Join the Rescue Squad" },
     { href: "/donate", label: "Support Funds", icon: HeartHandshake, note: "Transparent rescue pledges" },
-    { href: "/dashboard", label: "Dashboard", icon: Info, note: "Your saved PawNir activity" },
-    { href: "/profile", label: "Profile", icon: Info, note: "Language & district settings" },
+    { href: "/dashboard", label: "Dashboard", icon: User, note: "Your saved PawNir activity" },
     { href: "/about", label: "About PawNir", icon: Info, note: "Our unified mission" },
     { href: "/contact", label: "Contact", icon: Mail, note: "DLS 16358 & inquiries" },
   ];

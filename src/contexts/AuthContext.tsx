@@ -1,0 +1,327 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut as firebaseSignOut,
+  type User,
+} from "firebase/auth";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { toast } from "@/components/liquid-glass/glass-toast";
+import { type LostFoundReport } from "@/data/lost-reports";
+import { getFirebaseAuth, getFirebaseDb, isFirebaseConfigured } from "@/lib/firebase";
+
+export interface UserProfileState {
+  displayName: string;
+  email: string;
+  photoURL: string;
+  district: string;
+  phone: string;
+  bio: string;
+  points: number;
+  favorites: string[];
+  earnedBadges: string[];
+}
+
+export interface ProfilePatch {
+  displayName?: string;
+  photoURL?: string;
+  district?: string;
+  phone?: string;
+  bio?: string;
+}
+
+interface AuthContextValue {
+  user: User | null;
+  profile: UserProfileState;
+  localReports: LostFoundReport[];
+  loading: boolean;
+  isConfigured: boolean;
+  signInWithGoogle: () => Promise<void>;
+  signOut: () => Promise<void>;
+  updateProfile: (patch: ProfilePatch) => Promise<void>;
+  toggleFavorite: (id: string, label?: string) => void;
+  addImpact: (pointsDelta: number, badgeId?: string) => void;
+  addSubmittedReport: (report: LostFoundReport) => void;
+}
+
+const PROFILE_STORAGE_KEY = "pawnir_profile_state_v1";
+const REPORTS_STORAGE_KEY = "pawnir_submitted_reports_v1";
+
+const DEFAULT_PROFILE: UserProfileState = {
+  displayName: "Animal Friend",
+  email: "",
+  photoURL: "",
+  district: "Dhaka",
+  phone: "",
+  bio: "",
+  points: 10,
+  favorites: [],
+  earnedBadges: ["member"],
+};
+
+function readStoredProfile(): UserProfileState {
+  if (typeof window === "undefined") return DEFAULT_PROFILE;
+  try {
+    const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (!raw) return DEFAULT_PROFILE;
+    const parsed = JSON.parse(raw) as Partial<UserProfileState>;
+    return {
+      ...DEFAULT_PROFILE,
+      ...parsed,
+      favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
+      earnedBadges: Array.isArray(parsed.earnedBadges)
+        ? parsed.earnedBadges
+        : DEFAULT_PROFILE.earnedBadges,
+      points: typeof parsed.points === "number" && Number.isFinite(parsed.points) ? parsed.points : 10,
+    };
+  } catch {
+    return DEFAULT_PROFILE;
+  }
+}
+
+function readStoredReports(): LostFoundReport[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(REPORTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistProfile(next: UserProfileState) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors (e.g. large avatar data URLs)
+  }
+}
+
+function persistReports(next: LostFoundReport[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(REPORTS_STORAGE_KEY, JSON.stringify(next.slice(0, 30)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<UserProfileState>(() => readStoredProfile());
+  const [localReports, setLocalReports] = useState<LostFoundReport[]>(() => readStoredReports());
+  const [loading, setLoading] = useState(isFirebaseConfigured);
+
+  useEffect(() => {
+    const auth = getFirebaseAuth();
+    if (!auth) return;
+
+    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
+      setUser(nextUser);
+      if (nextUser) {
+        const db = getFirebaseDb();
+        let merged: UserProfileState = {
+          ...readStoredProfile(),
+          displayName: nextUser.displayName || readStoredProfile().displayName,
+          email: nextUser.email || "",
+          photoURL: nextUser.photoURL || readStoredProfile().photoURL,
+        };
+
+        if (db) {
+          try {
+            const snap = await getDoc(doc(db, "users", nextUser.uid));
+            if (snap.exists()) {
+              const data = snap.data() as Partial<UserProfileState>;
+              merged = {
+                ...merged,
+                ...data,
+                favorites: Array.isArray(data.favorites) ? data.favorites : merged.favorites,
+                earnedBadges: Array.isArray(data.earnedBadges)
+                  ? data.earnedBadges
+                  : merged.earnedBadges,
+                points: typeof data.points === "number" ? data.points : merged.points,
+              };
+            } else {
+              await setDoc(doc(db, "users", nextUser.uid), merged, { merge: true });
+            }
+          } catch {
+            // Keep resilient local profile if Firestore rules/network fail
+          }
+        }
+
+        setProfile(merged);
+        persistProfile(merged);
+      }
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const syncRemote = useCallback(async (uid: string, next: UserProfileState) => {
+    const db = getFirebaseDb();
+    if (!db) return;
+    try {
+      await setDoc(doc(db, "users", uid), next, { merge: true });
+    } catch {
+      // Non-fatal: local state remains updated
+    }
+  }, []);
+
+  const signInWithGoogle = useCallback(async () => {
+    const auth = getFirebaseAuth();
+    if (!auth) {
+      toast.info("Cloud sign-in pending setup", {
+        description: "Add NEXT_PUBLIC_FIREBASE_* keys in Cloudflare to enable live Google login.",
+      });
+      return;
+    }
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    try {
+      await signInWithPopup(auth, provider);
+      toast.success("Signed in with Google");
+    } catch (err: unknown) {
+      const code =
+        typeof err === "object" && err !== null && "code" in err
+          ? String((err as { code?: unknown }).code)
+          : "";
+      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+        await signInWithRedirect(auth, provider);
+        return;
+      }
+      if (code !== "auth/popup-closed-by-user") {
+        toast.error("Google sign-in could not complete. Please try again.");
+      }
+    }
+  }, []);
+
+  const signOut = useCallback(async () => {
+    const auth = getFirebaseAuth();
+    if (auth) {
+      await firebaseSignOut(auth);
+    }
+    setUser(null);
+    toast.success("Signed out");
+  }, []);
+
+  const updateProfile = useCallback(
+    async (patch: ProfilePatch) => {
+      setProfile((prev) => {
+        const next: UserProfileState = {
+          ...prev,
+          ...(patch.displayName !== undefined ? { displayName: patch.displayName.trim() || prev.displayName } : {}),
+          ...(patch.district !== undefined ? { district: patch.district.trim() || "Dhaka" } : {}),
+          ...(patch.phone !== undefined ? { phone: patch.phone.trim() } : {}),
+          ...(patch.bio !== undefined ? { bio: patch.bio.trim().slice(0, 240) } : {}),
+          ...(patch.photoURL !== undefined ? { photoURL: patch.photoURL } : {}),
+        };
+        persistProfile(next);
+        if (user) void syncRemote(user.uid, next);
+        return next;
+      });
+      toast.success("Profile saved");
+    },
+    [user, syncRemote],
+  );
+
+  const toggleFavorite = useCallback(
+    (id: string, label?: string) => {
+      setProfile((prev) => {
+        const exists = prev.favorites.includes(id);
+        const favorites = exists
+          ? prev.favorites.filter((item) => item !== id)
+          : [id, ...prev.favorites];
+        const next = { ...prev, favorites };
+        persistProfile(next);
+        if (user) void syncRemote(user.uid, next);
+        toast.success(exists ? "Removed from favorites" : `Saved ${label ?? "to favorites"}`);
+        return next;
+      });
+    },
+    [user, syncRemote],
+  );
+
+  const addImpact = useCallback(
+    (pointsDelta: number, badgeId?: string) => {
+      setProfile((prev) => {
+        const earnedBadges =
+          badgeId && !prev.earnedBadges.includes(badgeId)
+            ? [...prev.earnedBadges, badgeId]
+            : prev.earnedBadges;
+        const next: UserProfileState = {
+          ...prev,
+          points: prev.points + pointsDelta,
+          earnedBadges,
+        };
+        persistProfile(next);
+        if (user) void syncRemote(user.uid, next);
+        return next;
+      });
+    },
+    [user, syncRemote],
+  );
+
+  const addSubmittedReport = useCallback((report: LostFoundReport) => {
+    setLocalReports((prev) => {
+      const next = [report, ...prev.filter((item) => item.id !== report.id)];
+      persistReports(next);
+      return next;
+    });
+  }, []);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      profile,
+      localReports,
+      loading,
+      isConfigured: isFirebaseConfigured,
+      signInWithGoogle,
+      signOut,
+      updateProfile,
+      toggleFavorite,
+      addImpact,
+      addSubmittedReport,
+    }),
+    [
+      user,
+      profile,
+      localReports,
+      loading,
+      signInWithGoogle,
+      signOut,
+      updateProfile,
+      toggleFavorite,
+      addImpact,
+      addSubmittedReport,
+    ],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error("useAuth must be used inside AuthProvider");
+  }
+  return ctx;
+}

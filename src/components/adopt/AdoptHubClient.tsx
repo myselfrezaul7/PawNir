@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowUpRight, Cat, CheckCircle2, Dog, FileText, HeartHandshake } from "lucide-react";
+import { ArrowUpRight, Cat, CheckCircle2, Dog, FileText, Heart, HeartHandshake } from "lucide-react";
 import { GlassTabs } from "@/components/liquid-glass";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
+import { useAuth } from "@/contexts/AuthContext";
 import { ANIMALS, COMMUNITY_BRIDGES, type AnimalSpecies } from "@/data/animals";
 
 type FilterSpecies = "all" | AnimalSpecies;
 
 export function AdoptHubClient() {
+  const { profile, toggleFavorite } = useAuth();
   const [species, setSpecies] = useState<FilterSpecies>("all");
   const [vaccinatedOnly, setVaccinatedOnly] = useState(false);
 
@@ -22,10 +24,10 @@ export function AdoptHubClient() {
   }, [species, vaccinatedOnly]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       {/* Species Tabs & Quick Actions */}
-      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="max-w-full overflow-x-auto">
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="max-w-full overflow-x-auto sm:overflow-visible">
           <GlassTabs<FilterSpecies>
             aria-label="Filter adoptions by species"
             value={species}
@@ -52,104 +54,124 @@ export function AdoptHubClient() {
             Vaccinated only
           </button>
           <GlassLinkButton href="/adoption-form" className="min-h-10">
-            <FileText className="size-3.5" /> Printable Agreement
+            <FileText className="size-3.5" /> Agreement
           </GlassLinkButton>
         </div>
       </div>
 
-      {/* Listings Grid */}
+      {/* Listings Grid — 2 columns side-by-side on mobile */}
       {listings.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-surface p-10 text-center">
+        <div className="glass-tile rounded-3xl p-10 text-center">
           <HeartHandshake className="mx-auto size-8 text-muted-foreground" />
           <p className="mt-3 text-sm font-medium">No listings match your current filter.</p>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {listings.map((pet) => (
-            <Link
-              key={pet.id}
-              href={`/adopt/${pet.id}`}
-              className="gpu-card group flex h-full min-w-0 flex-col justify-between rounded-2xl border border-border/80 bg-surface p-5 hover:border-emerald-600/40 hover:shadow-md"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold capitalize">
-                    {pet.species === "dog" ? (
-                      <Dog className="size-3" />
-                    ) : (
-                      <Cat className="size-3" />
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
+          {listings.map((pet) => {
+            const isFav = profile.favorites.includes(pet.id);
+            return (
+              <article
+                key={pet.id}
+                className="glass-tile gpu-card group flex h-full min-w-0 flex-col justify-between rounded-2xl p-3 sm:rounded-3xl sm:p-5"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold capitalize">
+                      {pet.species === "dog" ? (
+                        <Dog className="size-3" />
+                      ) : (
+                        <Cat className="size-3" />
+                      )}
+                      {pet.species}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleFavorite(pet.id, pet.name)}
+                      aria-label={isFav ? `Remove ${pet.name} from favorites` : `Save ${pet.name} to favorites`}
+                      className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background/70 text-muted-foreground transition-colors hover:text-rose-500"
+                    >
+                      <Heart className={`size-3.5 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
+                    </button>
+                  </div>
+
+                  <Link href={`/adopt/${pet.id}`} className="block">
+                    <h2 className="mt-2.5 font-display text-base font-bold group-hover:text-emerald-700 sm:text-xl dark:group-hover:text-emerald-400">
+                      {pet.name}
+                    </h2>
+                    <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-muted-foreground sm:text-xs">
+                      {pet.breed} · {pet.age}
+                    </p>
+                    <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground sm:mt-2 sm:line-clamp-3 sm:text-sm">
+                      {pet.description}
+                    </p>
+                  </Link>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-[10px] text-muted-foreground sm:mt-4 sm:pt-3 sm:text-xs">
+                  <div className="flex flex-wrap gap-1.5">
+                    {pet.vaccinated && (
+                      <span className="inline-flex items-center gap-0.5">
+                        <CheckCircle2 className="size-3 text-emerald-600" /> Vax
+                      </span>
                     )}
-                    {pet.species}
-                  </span>
-                  <span className="rounded-full bg-emerald-600/12 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-emerald-700 dark:text-emerald-300">
-                    {pet.status}
-                  </span>
+                    {pet.neutered && (
+                      <span className="inline-flex items-center gap-0.5">
+                        <CheckCircle2 className="size-3 text-emerald-600" /> Fixed
+                      </span>
+                    )}
+                  </div>
+                  <Link
+                    href={`/adopt/${pet.id}`}
+                    className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                  >
+                    Apply →
+                  </Link>
                 </div>
-
-                <h2 className="mt-3 font-display text-xl font-bold group-hover:text-emerald-700 dark:group-hover:text-emerald-400">
-                  {pet.name}
-                </h2>
-                <p className="mt-1 text-xs font-medium text-muted-foreground">
-                  {pet.breed} · {pet.age} · {pet.area}
-                </p>
-                <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
-                  {pet.description}
-                </p>
-              </div>
-
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 text-xs text-muted-foreground">
-                <div className="flex flex-wrap gap-2.5">
-                  {pet.vaccinated && (
-                    <span className="inline-flex items-center gap-1">
-                      <CheckCircle2 className="size-3.5 text-emerald-600" /> Vaccinated
-                    </span>
-                  )}
-                  {pet.neutered && (
-                    <span className="inline-flex items-center gap-1">
-                      <CheckCircle2 className="size-3.5 text-emerald-600" /> Neutered
-                    </span>
-                  )}
-                </div>
-                <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                  Apply →
-                </span>
-              </div>
-            </Link>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
 
-      {/* Community Bridges */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-border/80 bg-surface p-5">
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+      {/* Community Bridges — 2 columns side-by-side on mobile */}
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+        <div className="glass-tile rounded-2xl p-4 sm:rounded-3xl sm:p-5">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-xs">
             Dog Community
           </p>
-          <h3 className="mt-1 font-display text-lg font-bold">{COMMUNITY_BRIDGES.dogs.name}</h3>
-          <p className="mt-1 text-xs text-muted-foreground">{COMMUNITY_BRIDGES.dogs.followers}</p>
+          <h3 className="mt-1 font-display text-sm font-bold sm:text-lg">
+            {COMMUNITY_BRIDGES.dogs.name}
+          </h3>
+          <p className="mt-0.5 text-[11px] text-muted-foreground sm:text-xs">
+            {COMMUNITY_BRIDGES.dogs.followers}
+          </p>
           <a
             href={COMMUNITY_BRIDGES.dogs.groupUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline sm:text-sm dark:text-emerald-400"
           >
-            Browse live dog rescues <ArrowUpRight className="size-4" />
+            Join group <ArrowUpRight className="size-3.5" />
           </a>
         </div>
 
-        <div className="rounded-2xl border border-border/80 bg-surface p-5">
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        <div className="glass-tile rounded-2xl p-4 sm:rounded-3xl sm:p-5">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-xs">
             Cat Community
           </p>
-          <h3 className="mt-1 font-display text-lg font-bold">{COMMUNITY_BRIDGES.cats.name}</h3>
-          <p className="mt-1 text-xs text-muted-foreground">{COMMUNITY_BRIDGES.cats.followers}</p>
+          <h3 className="mt-1 font-display text-sm font-bold sm:text-lg">
+            {COMMUNITY_BRIDGES.cats.name}
+          </h3>
+          <p className="mt-0.5 text-[11px] text-muted-foreground sm:text-xs">
+            {COMMUNITY_BRIDGES.cats.followers}
+          </p>
           <a
             href={COMMUNITY_BRIDGES.cats.pageUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline sm:text-sm dark:text-emerald-400"
           >
-            Browse live cat rescues <ArrowUpRight className="size-4" />
+            Join group <ArrowUpRight className="size-3.5" />
           </a>
         </div>
       </div>

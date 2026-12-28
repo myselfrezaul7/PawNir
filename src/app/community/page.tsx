@@ -60,29 +60,31 @@ export default function CommunityPage() {
         </p>
       </div>
 
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3">
         {COMMUNITIES.map((item) => (
           <a
             key={item.name}
             href={item.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="gpu-card group flex flex-col justify-between rounded-3xl border border-border/70 bg-card/80 p-6"
+            className="glass-tile gpu-card group flex flex-col justify-between rounded-2xl p-3.5 sm:rounded-3xl sm:p-6"
           >
             <div>
-              <div className="flex items-center justify-between gap-2">
-                <GlassBadge>{item.focus}</GlassBadge>
-                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              <div className="flex flex-col items-start justify-between gap-1.5 sm:flex-row sm:items-center">
+                <GlassBadge className="text-[10px]">{item.focus}</GlassBadge>
+                <span className="text-[11px] font-semibold text-emerald-700 sm:text-xs dark:text-emerald-400">
                   {item.size}
                 </span>
               </div>
-              <h2 className="mt-4 font-display text-xl font-bold tracking-tight group-hover:text-emerald-700 dark:group-hover:text-emerald-400">
+              <h2 className="mt-3 font-display text-sm font-bold leading-snug tracking-tight group-hover:text-emerald-700 sm:mt-4 sm:text-xl dark:group-hover:text-emerald-400">
                 {item.name}
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.description}</p>
+              <p className="mt-1.5 line-clamp-3 text-[11px] leading-relaxed text-muted-foreground sm:mt-2 sm:text-sm">
+                {item.description}
+              </p>
             </div>
-            <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
-              <Users className="size-4" /> Visit on Facebook <ExternalLink className="size-3.5" />
+            <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 sm:mt-6 sm:gap-1.5 sm:text-sm dark:text-emerald-400">
+              <Users className="size-3.5 sm:size-4" /> Visit <ExternalLink className="size-3" />
             </span>
           </a>
         ))}

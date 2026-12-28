@@ -256,62 +256,67 @@ export function DonorsClient() {
         </p>
       </div>
 
-      {/* Donor Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Donor Grid — 2 columns side-by-side on mobile */}
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
         {filteredDonors.map((donor) => {
           const isMatch = compatibleTypes.some(
             (t) => t.toLowerCase() === donor.bloodType.toLowerCase(),
           );
+          const shortType = donor.bloodType.replace(/\s*\(Universal\)/i, "").trim();
           return (
             <article
               key={donor.id}
-              className="gpu-card flex flex-col justify-between rounded-3xl border border-border/70 bg-card/80 p-5"
+              className="glass-tile gpu-card flex flex-col justify-between rounded-2xl p-3 sm:rounded-3xl sm:p-5"
             >
               <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h2 className="font-display text-lg font-bold tracking-tight">{donor.petName}</h2>
-                    <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground">
-                      <MapPin className="size-3.5" /> {donor.area}, {donor.city}
+                <div className="flex flex-col items-start justify-between gap-1.5 sm:flex-row">
+                  <div className="min-w-0">
+                    <h2 className="truncate font-display text-sm font-bold tracking-tight sm:text-lg">
+                      {donor.petName}
+                    </h2>
+                    <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground sm:text-xs">
+                      <MapPin className="size-3 shrink-0" />
+                      <span className="truncate">
+                        {donor.area}, {donor.city}
+                      </span>
                     </p>
                   </div>
-                  <GlassBadge dotColor="#f43f5e" className="shrink-0">
-                    {donor.bloodType}
+                  <GlassBadge
+                    dotColor="#f43f5e"
+                    className="shrink-0 whitespace-nowrap text-[10px]"
+                  >
+                    {shortType}
                   </GlassBadge>
                 </div>
 
-                <div className="mt-4 flex flex-wrap gap-2 text-xs">
+                <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] sm:mt-4 sm:gap-2 sm:text-xs">
                   {isMatch && (
-                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-700 dark:text-emerald-300">
-                      Compatible Match
+                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-700 dark:text-emerald-300">
+                      Match
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-                    <Weight className="size-3" /> {donor.weightKg} kg
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
+                    <Weight className="size-2.5" /> {donor.weightKg}kg
                   </span>
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
+                  <span className="hidden rounded-full bg-muted px-2 py-0.5 text-muted-foreground sm:inline-flex">
                     {donor.vaccinated ? "Vaccinated" : "Check status"}
-                  </span>
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-                    {donor.available ? "Available" : "Resting"}
                   </span>
                 </div>
 
-                <p className="mt-3 text-xs text-muted-foreground">
+                <p className="mt-2 line-clamp-1 text-[10px] text-muted-foreground sm:mt-3 sm:text-xs">
                   {donor.badge}
-                  {donor.lastDonationAt ? ` · Last donated ${donor.lastDonationAt.slice(0, 10)}` : ""}
                 </p>
               </div>
 
-              <div className="mt-5">
+              <div className="mt-3.5 sm:mt-5">
                 <GlassButton
                   type="button"
                   disabled={!donor.available}
-                  className="min-h-11 w-full justify-center"
+                  className="min-h-10 w-full justify-center text-[11px] sm:min-h-11 sm:text-sm"
                   onClick={() => openRequestModal(donor)}
                 >
-                  <HeartPulse className="size-4" />
-                  {donor.available ? "Request Private Match" : "Currently Resting"}
+                  <HeartPulse className="size-3.5" />
+                  {donor.available ? "Request" : "Resting"}
                 </GlassButton>
               </div>
             </article>

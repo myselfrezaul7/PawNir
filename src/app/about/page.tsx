@@ -31,7 +31,7 @@ export default function AboutPage() {
         </p>
       </section>
 
-      <section className="mt-10 grid gap-4 sm:grid-cols-3">
+      <section className="mt-10 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
         <GlassCard className="rounded-2xl border border-border/70 p-5">
           <p className="font-display text-3xl font-bold">{VET_STATS.totalClinics}</p>
           <p className="mt-1 text-xs text-muted-foreground">Unique verified vet centers</p>
