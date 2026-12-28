@@ -1,23 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
+  ArrowRight,
   ArrowUpRight,
   BookOpen,
   Cat,
   Dog,
-  Droplets,
-  Heart,
   HeartHandshake,
-  Home as HomeIcon,
   MapPin,
   ShieldCheck,
-  Sparkles,
   Stethoscope,
 } from "lucide-react";
-import { GlassBadge, GlassButton, GlassCard, GlassTabs } from "@/components/liquid-glass";
+import { GlassButton, GlassTabs } from "@/components/liquid-glass";
 import {
   GlassAccordion,
   GlassAccordionContent,
@@ -28,12 +25,9 @@ import { GlassSearch, type GlassSearchLayer } from "@/components/liquid-glass/gl
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { EmergencyFAB } from "@/components/layout/EmergencyFAB";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
-import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import { PromoPetBhai } from "@/components/home/PromoPetBhai";
-import { PulseSnapshot } from "@/components/home/PulseSnapshot";
-import { SponsorAdBanner } from "@/components/home/SponsorAdBanner";
-import { SuccessStories } from "@/components/home/SuccessStories";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { BeforeAfterSlider } from "@/components/home/BeforeAfterSlider";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { ANIMALS, COMMUNITY_BRIDGES, HAPPY_TAILS } from "@/data/animals";
 import { BLOOD_DONORS } from "@/data/donors";
@@ -42,199 +36,126 @@ import { VETS, VET_STATS } from "@/data/vets";
 
 type SpeciesFilter = "all" | "dog" | "cat";
 
-type PillarCard = {
+type BentoCard = {
   id: string;
-  title: Record<SpeciesFilter, string>;
-  subtitle: Record<SpeciesFilter, string>;
-  meta: Record<SpeciesFilter, string>;
-  badge: Record<SpeciesFilter, string>;
-  badgeTone: string;
+  href: string;
   icon: typeof Stethoscope;
+  title: Record<SpeciesFilter, string>;
+  description: Record<SpeciesFilter, string>;
+  meta: Record<SpeciesFilter, string>;
+  tone: string;
 };
 
-const PAWNIR_PILLARS: PillarCard[] = [
+const CORE_CARDS: BentoCard[] = [
   {
     id: "vets",
+    href: "/vets",
+    icon: Stethoscope,
     title: {
-      all: "64-District Vet Directory & Booking",
-      dog: "Canine Vet Care & 24/7 Emergency",
-      cat: "Feline Vet Care & 24/7 Emergency",
+      all: "Verified Vet Directory",
+      dog: "Canine Vets & 24/7 Care",
+      cat: "Feline Vets & 24/7 Care",
     },
-    subtitle: {
-      all: `${VET_STATS.totalClinics} unique verified centers merged from Kuttawaala & Catwaala with ${VET_STATS.emergencyCenters} emergency hospitals and DLS 16358.`,
-      dog: `Locate 24/7 trauma, rabies vaccination, and spay/neuter centers across ${VET_STATS.districtsCovered} districts plus ${VET_STATS.bookableClinics} bookable clinics.`,
-      cat: `Find feline-friendly clinics for Tricat vaccines, spay/neuter, and emergency care across ${VET_STATS.districtsCovered} districts of Bangladesh.`,
+    description: {
+      all: `${VET_STATS.totalClinics} verified clinics across all ${VET_STATS.districtsCovered} districts with clustered map view and DLS 16358.`,
+      dog: `Trauma, rabies shots, and spay/neuter hospitals across ${VET_STATS.districtsCovered} districts with partner booking.`,
+      cat: `Feline-friendly clinics for Tricat vaccines, surgery, and 24/7 emergencies across Bangladesh.`,
     },
     meta: {
-      all: `${VET_STATS.totalClinics} clinics · ${VET_STATS.districtsCovered} districts`,
-      dog: `${VET_STATS.emergencyCenters} emergency centers · DLS 16358`,
-      cat: `${VET_STATS.emergencyCenters} emergency centers · DLS 16358`,
+      all: `${VET_STATS.emergencyCenters} emergency hospitals`,
+      dog: `${VET_STATS.bookableClinics} bookable partners`,
+      cat: `${VET_STATS.bookableClinics} bookable partners`,
     },
-    badge: {
-      all: "Merged & Live",
-      dog: "Dog Care",
-      cat: "Cat Care",
-    },
-    badgeTone: "bg-emerald-600/15 text-emerald-700 dark:text-emerald-300",
-    icon: Stethoscope,
+    tone: "bg-emerald-600/12 text-emerald-700 dark:text-emerald-300",
   },
   {
     id: "adopt",
-    title: {
-      all: "Unified Dog & Cat Adoption Hub",
-      dog: "Adopt a Rescued Deshi Dog",
-      cat: "Adopt a Rescued Deshi Cat",
-    },
-    subtitle: {
-      all: "One hub uniting Kuttawaala (17K+ group) and Catwaala (450K+ community) with free, screened adoptions and PawNir PDF agreements.",
-      dog: `${COMMUNITY_BRIDGES.dogs.followers}. Free adoption agreements and direct rescuer contact for puppies and adult dogs.`,
-      cat: `${COMMUNITY_BRIDGES.cats.followers}. Window-netting safety checks, medical records, and direct foster contact.`,
-    },
-    meta: {
-      all: `${ANIMALS.length} seed listings · ${HAPPY_TAILS.length} Happy Tails`,
-      dog: `${HAPPY_TAILS.filter((s) => s.species === "dog").length} Dog Happy Tails`,
-      cat: `${HAPPY_TAILS.filter((s) => s.species === "cat").length} Cat Happy Tails`,
-    },
-    badge: {
-      all: "Adopt, Don't Shop",
-      dog: "17K+ FB Group",
-      cat: "450K+ Community",
-    },
-    badgeTone: "bg-amber-600/15 text-amber-800 dark:text-amber-300",
+    href: "/adopt",
     icon: HeartHandshake,
-  },
-  {
-    id: "lost-found",
     title: {
-      all: "Live Lost, Found & Injured Rescue",
-      dog: "Lost & Injured Dog SOS Alerts",
-      cat: "Lost & Injured Cat SOS Alerts",
+      all: "Free Rescue Adoption",
+      dog: "Adopt a Deshi Dog",
+      cat: "Adopt a Deshi Cat",
     },
-    subtitle: {
-      all: "4-step emergency report wizard combined with real-time nearby sightings, area alert subscriptions, and mark-as-reunited workflows.",
-      dog: "Pin approximate neighborhood location for missing or injured street dogs to notify local rescuers immediately.",
-      cat: "Rapid balcony/street missing-cat alerts with collar photos, sightings timeline, and opted-in area notifications.",
+    description: {
+      all: "Screened, zero-fee adoptions uniting our 17K+ dog and 450K+ cat communities with printable agreements.",
+      dog: `${COMMUNITY_BRIDGES.dogs.followers}. Connect directly with dog rescuers and fosters.`,
+      cat: `${COMMUNITY_BRIDGES.cats.followers}. Window-netting safety checks and direct foster contact.`,
     },
     meta: {
-      all: "Phase 4 · Real-time alerts",
-      dog: "Area-matched dog alerts",
-      cat: "Area-matched cat alerts",
+      all: `${ANIMALS.length} open rescues`,
+      dog: `${ANIMALS.filter((a) => a.species === "dog").length} dogs listed`,
+      cat: `${ANIMALS.filter((a) => a.species === "cat").length} cats listed`,
     },
-    badge: {
-      all: "SOS Ready",
-      dog: "Urgent Rescue",
-      cat: "Fast Reunite",
-    },
-    badgeTone: "bg-rose-600/15 text-rose-700 dark:text-rose-300",
+    tone: "bg-amber-600/12 text-amber-800 dark:text-amber-300",
+  },
+  {
+    id: "sos",
+    href: "/lost-found",
     icon: MapPin,
-  },
-  {
-    id: "donors",
     title: {
-      all: "Pet Blood Donor Network",
-      dog: "Canine Blood Donors (DEA 1.1)",
-      cat: "Feline Blood Donors (A / B / AB)",
+      all: "Lost & Found SOS",
+      dog: "Dog Rescue & Alerts",
+      cat: "Cat Rescue & Alerts",
     },
-    subtitle: {
-      all: "Privacy-first donor registry covering feline (A / B / AB) and canine (DEA 1.1− / +) compatibility with consent-based requests.",
-      dog: "Universal DEA 1.1− and DEA 1.1+ donor matching without ever exposing owner phone numbers publicly.",
-      cat: "Verified Type A, B, and AB feline donors ready for urgent transfusions via consent-gated requests.",
+    description: {
+      all: "Track nearby missing pets, pin locations on the map, and send urgent alerts through our 4-step report flow.",
+      dog: "Report missing or injured street dogs and coordinate rapid neighborhood sightings.",
+      cat: "Share collar photos, balcony-fall alerts, and nearby cat sightings with local rescuers.",
     },
     meta: {
-      all: `${BLOOD_DONORS.length} verified seed donors`,
-      dog: `${BLOOD_DONORS.filter((d) => d.species === "dog").length} dog donors`,
-      cat: `${BLOOD_DONORS.filter((d) => d.species === "cat").length} cat donors`,
+      all: "4-step emergency wizard",
+      dog: "Instant local alerts",
+      cat: "Instant local alerts",
     },
-    badge: {
-      all: "Consent-First",
-      dog: "DEA 1.1 Ready",
-      cat: "A / B / AB",
-    },
-    badgeTone: "bg-rose-600/15 text-rose-700 dark:text-rose-300",
-    icon: Droplets,
+    tone: "bg-rose-600/12 text-rose-700 dark:text-rose-300",
   },
   {
-    id: "fosters",
-    title: {
-      all: "Verified Foster & Shelter Network",
-      dog: "Dog Recovery & Boarding Fosters",
-      cat: "Cat Safe-Room & Kitten Fosters",
-    },
-    subtitle: {
-      all: "Discover trusted home fosters and recovery spaces with isolation capacity tags, Google Maps links, and verified reviews.",
-      dog: "Short-term recovery fosters for post-surgery dogs, puppies, and vaccination quarantines.",
-      cat: "Indoor, netted, isolation-ready foster spaces for bottle kittens and recovering street cats.",
-    },
-    meta: {
-      all: "Phase 5 · Verified reviews",
-      dog: "Map integrated",
-      cat: "Indoor-safe tagged",
-    },
-    badge: {
-      all: "Map Integrated",
-      dog: "Verified",
-      cat: "Verified",
-    },
-    badgeTone: "bg-emerald-600/15 text-emerald-700 dark:text-emerald-300",
-    icon: HomeIcon,
-  },
-  {
-    id: "knowledge",
-    title: {
-      all: "Care Library, Quiz & Memorial Wall",
-      dog: "Dog Care Guides & Rainbow Bridge",
-      cat: "Cat Care Guides & Rainbow Bridge",
-    },
-    subtitle: {
-      all: `${CARE_RESOURCES.length} unified guides, Deshi nutrition FAQs, dual-species matchmaker quiz, and the Rainbow Bridge Memorial Sanctuary.`,
-      dog: "New Dog Checklist, Desi Dog Diet Guide, Emergency Vet List, and Kuttawaala community tributes.",
-      cat: "New Kitten Checklist, Cat Nutrition & Toxicity Guide, window netting tips, and Catwaala tributes.",
-    },
-    meta: {
-      all: `${CARE_RESOURCES.length} guides · EN / বাংলা`,
-      dog: `${CARE_RESOURCES.filter((r) => r.species !== "cat").length} dog-relevant guides`,
-      cat: `${CARE_RESOURCES.filter((r) => r.species !== "dog").length} cat-relevant guides`,
-    },
-    badge: {
-      all: "Zero Loss",
-      dog: "Kuttawaala",
-      cat: "Catwaala",
-    },
-    badgeTone: "bg-stone-500/15 text-stone-700 dark:text-stone-300",
+    id: "guides",
+    href: "/guides",
     icon: BookOpen,
+    title: {
+      all: "Care Guides Library",
+      dog: "Deshi Dog Care Guides",
+      cat: "Deshi Cat Care Guides",
+    },
+    description: {
+      all: "Nutrition, vaccination checklists, toxicity safety, and first-week essentials tailored for Bangladesh.",
+      dog: "New Dog Checklist, Desi Dog Diet Guide, and 24/7 Emergency Vet List.",
+      cat: "New Kitten Checklist, Cat Nutrition & Toxicity Guide, and window netting tips.",
+    },
+    meta: {
+      all: `${CARE_RESOURCES.length} verified guides`,
+      dog: `${CARE_RESOURCES.filter((g) => g.species !== "cat").length} dog guides`,
+      cat: `${CARE_RESOURCES.filter((g) => g.species !== "dog").length} cat guides`,
+    },
+    tone: "bg-stone-500/12 text-stone-700 dark:text-stone-300",
   },
 ];
 
-const FAQ_ITEMS = [
+const HOME_FAQ = [
   {
-    value: "why-unite",
-    question: "Why are Kuttawaala and Catwaala uniting under PawNir?",
+    value: "united",
+    question: "Why did Kuttawaala and Catwaala unite under PawNir?",
     answer:
-      "Maintaining three separate platforms splits our vet directory, volunteers, and rescue alerts. Uniting everything under PawNir gives Bangladesh one faster, stronger network for dogs, cats, vets, blood donors, and foster homes—while preserving every guide, story, memorial, and Facebook community.",
+      "Combining both communities gives Bangladesh one faster, stronger network for street dogs and cats—bringing verified vets, free adoptions, rescue alerts, and care guides together without splitting volunteers.",
   },
   {
-    value: "links-preserved",
-    question: "Will old Kuttawaala and Catwaala links keep working?",
+    value: "links",
+    question: "Do old Kuttawaala and Catwaala links still work?",
     answer:
-      "Yes. During Phase 6, permanent 301 Edge redirects map every route (/find-vet, /adopt, /report, /memorial, /faq, /quiz, /donate, /volunteer, /resources/*) directly to its upgraded PawNir counterpart with zero SEO or bookmark loss.",
-  },
-  {
-    value: "liquid-glass",
-    question: "What powers the new mobile-first PawNir v2 UI?",
-    answer:
-      "PawNir v2 uses Next.js 16, React 19, Tailwind CSS v4, and Liquid Glass UI v4.0 (onemorethink.dev)—a single shared WebGL2 renderer with automatic plain-CSS fallback and a Kuttawaala-inspired floating mobile GlassTabBar.",
+      "Yes. Legacy routes redirect permanently to their new homes on pawnir.com (/dogs, /cats, /vets, and /guides) so bookmarks and search results stay intact.",
   },
   {
     value: "petbhai",
-    question: "Where do pet food, collars, and supplies live?",
+    question: "Where can I buy pet food, litter, and essentials?",
     answer:
-      "PetBhai.com remains PawNir's official e-commerce partner for nutrition, collars, litter, and care essentials delivered across Bangladesh. PawNir transparently links out to PetBhai and never claims to process retail checkout in-app.",
+      "PetBhai.com is our official external e-commerce partner for trusted nutrition and accessories delivered across Bangladesh. PawNir links transparently to PetBhai and never processes retail checkout in-app.",
   },
 ];
 
 export function FlagshipFoundation({ initialSource }: { initialSource?: string }) {
   const { t } = useLanguage();
-  const router = useRouter();
   const [species, setSpecies] = useState<SpeciesFilter>("all");
 
   useEffect(() => {
@@ -242,7 +163,7 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
     if (initialSource === "kuttawaala" || initialSource === "catwaala") {
       const label = initialSource === "kuttawaala" ? "Kuttawaala" : "Catwaala";
       toast.info(`Welcome from ${label}`, {
-        description: "All vets, rescues, memorials, and guides now live together on PawNir.",
+        description: "Everything you need for dogs and cats now lives together on PawNir.",
       });
     }
   }, [initialSource]);
@@ -253,11 +174,11 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
         value: "vets",
         label: "Vets",
         icon: <Stethoscope className="size-4" />,
-        items: VETS.map((vet) => ({
+        items: VETS.slice(0, 60).map((vet) => ({
           value: vet.id,
           label: vet.name,
           description: `${vet.district} · ${vet.usesHelpline ? "DLS 16358" : vet.phone}`,
-          keywords: [vet.district, vet.division, vet.type, vet.phone, ...vet.services],
+          keywords: [vet.district, vet.division, vet.type, ...vet.services],
         })),
       },
       {
@@ -280,17 +201,6 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
         ],
       },
       {
-        value: "stories",
-        label: "Happy Tails",
-        icon: <Heart className="size-4" />,
-        items: HAPPY_TAILS.map((story) => ({
-          value: story.id,
-          label: `${story.petName} — Happy Tail`,
-          description: `${story.adopter}${story.area ? ` · ${story.area}` : ""}`,
-          keywords: [story.species, story.adopter, story.quote],
-        })),
-      },
-      {
         value: "guides",
         label: "Guides",
         icon: <BookOpen className="size-4" />,
@@ -305,125 +215,113 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
     [],
   );
 
+  const featuredStories = useMemo(() => {
+    const pool =
+      species === "all"
+        ? HAPPY_TAILS.slice(0, 3)
+        : HAPPY_TAILS.filter((s) => s.species === species).slice(0, 3);
+    return pool;
+  }, [species]);
+
   return (
     <div className="min-h-screen overflow-x-clip bg-background text-foreground">
       <SiteHeader />
 
-      <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-7 sm:px-8 sm:pt-14 md:pb-20">
-        {/* Hero Stage — strictly zero overflow on 360px+ */}
-        <section className="grid w-full items-center gap-8 lg:grid-cols-12 lg:gap-12">
+      <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-8 sm:px-8 sm:pt-14 md:pb-20">
+        {/* Band 1: Calm Editorial Hero */}
+        <section className="reveal-up grid w-full items-center gap-8 lg:grid-cols-12 lg:gap-14">
           <div className="min-w-0 lg:col-span-7">
-            <div className="mb-4 flex flex-wrap items-center gap-2.5">
-              <GlassBadge className="bg-emerald-600/15 text-emerald-700 dark:text-emerald-300">
-                {t.hero.badge}
-              </GlassBadge>
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                <Sparkles className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                {t.hero.eyebrow}
-              </span>
-            </div>
+            <p className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-surface px-3 py-1 text-xs font-medium text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+              {VET_STATS.districtsCovered} Districts · {VET_STATS.totalClinics} Verified Vets
+            </p>
 
-            <h1 className="break-words font-display text-[2rem] font-bold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
+            <h1 className="mt-5 break-words font-display text-[2.15rem] font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-[3.5rem]">
               {t.hero.titlePrefix}{" "}
               <span className="text-emerald-700 dark:text-emerald-400">{t.hero.titleAccent}</span>
             </h1>
 
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:mt-5 sm:text-lg">
-              {t.hero.subtitle}
+            <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Verified veterinary care, free dog and cat adoption, live lost-pet alerts, and trusted
+              guides—united under one roof.
             </p>
 
-            {/* Multi-layer Liquid Glass Search wired to real Phase 1 data */}
-            <div className="mt-6 w-full max-w-xl">
+            <div className="mt-6 w-full max-w-lg">
               <GlassSearch
                 label={t.hero.searchLabel}
                 placeholder={t.hero.searchPlaceholder}
                 layers={searchLayers}
                 className="w-full"
                 onAction={(item, layer) => {
-                  if (layer.value === "vets") {
-                    router.push(`/vets?q=${encodeURIComponent(item.label)}`);
-                    return;
-                  }
-                  if (layer.value === "guides") {
-                    router.push(`/guides/${item.value}`);
-                    return;
-                  }
-                  if (layer.value === "stories") {
-                    router.push("/#stories");
-                    return;
-                  }
-                  if (layer.value === "adopt") {
-                    const animal = ANIMALS.find((a) => a.id === item.value);
-                    if (animal) {
-                      router.push(animal.species === "cat" ? "/cats/adopt" : "/dogs/adopt");
-                      return;
-                    }
-                    const donor = BLOOD_DONORS.find((d) => d.id === item.value);
-                    if (donor) {
-                      router.push(donor.species === "cat" ? "/cats" : "/dogs");
-                    }
-                  }
+                  toast.info(`${layer.label}: ${item.label}`, {
+                    description: item.description,
+                  });
                 }}
               />
-              <p className="mt-2 text-xs text-muted-foreground">{t.hero.searchHint}</p>
             </div>
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
               <GlassButton
                 material="tinted"
                 className="min-h-11 w-full justify-center bg-emerald-700 text-white hover:bg-emerald-800 sm:w-auto dark:bg-emerald-600"
                 asChild
               >
-                <a href="#pillars">
-                  {t.hero.ctaPrimary}
+                <Link href="/vets">
+                  Find a Verified Vet
                   <ArrowUpRight className="size-4" />
-                </a>
+                </Link>
               </GlassButton>
               <GlassButton asChild className="min-h-11 w-full justify-center sm:w-auto">
-                <a href="#consolidation">{t.hero.ctaSecondary}</a>
+                <Link href="/adopt">Adopt a Pet</Link>
               </GlassButton>
             </div>
           </div>
 
-          {/* Hero Artwork Card */}
           <div className="min-w-0 lg:col-span-5">
-            <div className="relative overflow-hidden rounded-[1.75rem] border border-border bg-muted p-3 shadow-sm sm:rounded-[2rem] sm:p-4">
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-surface">
+            <div className="overflow-hidden rounded-[1.75rem] border border-border/80 bg-surface p-3 shadow-sm sm:rounded-[2rem] sm:p-4">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-muted">
                 <Image
                   src="/hero-baby-stray-sleeping-vector.png"
                   alt="Rescued newborn Bangladeshi Deshi puppy and kitten sleeping safely together"
                   fill
                   priority
                   sizes="(max-width: 1024px) 100vw, 460px"
-                  className="object-contain p-3 sm:p-4"
+                  className="object-contain p-4"
                 />
               </div>
-              <GlassCard className="mt-3 flex items-center justify-between gap-3 rounded-2xl px-3.5 py-3 sm:mt-4 sm:px-4">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{t.hero.cardTitle}</p>
-                  <p className="truncate text-xs text-muted-foreground">{t.hero.cardSub}</p>
+              <div className="mt-3 grid grid-cols-3 divide-x divide-border/70 rounded-2xl bg-background px-2 py-3 text-center">
+                <div>
+                  <p className="font-display text-lg font-bold leading-none">
+                    {VET_STATS.totalClinics}
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">Verified Vets</p>
                 </div>
-                <span className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-600/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                  <ShieldCheck className="size-3.5" />
-                  {t.hero.verified}
-                </span>
-              </GlassCard>
+                <div>
+                  <p className="font-display text-lg font-bold leading-none">
+                    {VET_STATS.districtsCovered}
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">Districts</p>
+                </div>
+                <div>
+                  <p className="font-display text-lg font-bold leading-none text-emerald-700 dark:text-emerald-400">
+                    16358
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">DLS Helpline</p>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Live Firestore pulse snapshot with verified seed fallback */}
-        <PulseSnapshot />
-
-        {/* Species Tabs & Core Pillars — dynamically updates on tab switch */}
-        <section id="pillars" className="mt-14 sm:mt-20">
+        {/* Band 2: Focused 4-Card Bento + Species Filter */}
+        <section id="platform" className="cv-auto mt-16 sm:mt-24">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="min-w-0">
+            <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                {t.pillars.eyebrow}
+                One Unified Network
               </p>
               <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight sm:text-3xl">
-                {t.pillars.title}
+                Everything your pet needs
               </h2>
             </div>
 
@@ -441,119 +339,120 @@ export function FlagshipFoundation({ initialSource }: { initialSource?: string }
             </div>
           </div>
 
-          <div className="mt-6 grid w-full gap-4 sm:mt-8 sm:grid-cols-2 lg:grid-cols-3">
-            {PAWNIR_PILLARS.map((pillar) => {
-              const Icon = pillar.icon;
+          <div className="mt-6 grid gap-4 sm:mt-8 sm:grid-cols-2">
+            {CORE_CARDS.map((card) => {
+              const Icon = card.icon;
               return (
-                <GlassCard
-                  key={pillar.id}
-                  className="flex h-full min-w-0 flex-col justify-between rounded-2xl border border-border/70 p-4 sm:p-5"
+                <Link
+                  key={card.id}
+                  href={card.href}
+                  className="gpu-card group flex min-w-0 flex-col justify-between rounded-2xl border border-border/80 bg-surface p-5 hover:border-emerald-600/40 hover:shadow-md sm:p-6"
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+                    <div className="flex items-center justify-between gap-3">
+                      <span
+                        className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl ${card.tone}`}
+                      >
                         <Icon className="size-5" />
                       </span>
-                      <span
-                        className={`truncate rounded-full px-2.5 py-1 text-[11px] font-semibold ${pillar.badgeTone}`}
-                      >
-                        {pillar.badge[species]}
-                      </span>
+                      <ArrowUpRight className="size-4 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />
                     </div>
-                    <h3 className="mt-4 font-display text-lg font-semibold leading-snug">
-                      {pillar.title[species]}
+                    <h3 className="mt-4 font-display text-lg font-bold tracking-tight sm:text-xl">
+                      {card.title[species]}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                      {pillar.subtitle[species]}
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                      {card.description[species]}
                     </p>
                   </div>
-                  <p className="mt-4 border-t border-border/60 pt-3 text-xs font-medium text-muted-foreground">
-                    {pillar.meta[species]}
+                  <p className="mt-4 border-t border-border/60 pt-3 text-xs font-semibold text-foreground/80">
+                    {card.meta[species]}
                   </p>
-                </GlassCard>
+                </Link>
               );
             })}
           </div>
         </section>
 
-        {/* Unified Dog + Cat Happy Tails & interactive Before/After comparison */}
-        <SuccessStories />
+        {/* Band 3: 120Hz Transformations & Curated Happy Tails */}
+        <section id="stories" className="cv-auto mt-16 sm:mt-24">
+          <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                Real Transformations
+              </p>
+              <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+                From rescue day to forever home
+              </h2>
+            </div>
+            <Link
+              href="/adopt"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+            >
+              Browse adoptions <ArrowRight className="size-4" />
+            </Link>
+          </div>
 
-        {/* Transparently labeled open sponsor slot */}
-        <div className="mt-10 sm:mt-14">
-          <SponsorAdBanner placement="home" />
-        </div>
-
-        {/* Consolidation Status & PetBhai Partner */}
-        <section id="roadmap" className="mt-14 grid w-full gap-5 sm:mt-20 lg:grid-cols-12">
-          <div className="min-w-0 rounded-3xl border border-border bg-surface p-5 sm:p-8 lg:col-span-8">
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              Build Roadmap (PLAN.md)
-            </p>
-            <h2 className="mt-1.5 font-display text-xl font-bold tracking-tight sm:text-2xl">
-              Phased migration from three repos to one flagship
-            </h2>
-            <div className="mt-5 grid gap-3 sm:mt-6 sm:grid-cols-2">
-              {[
-                ["Phase 0", "Foundation & Agent OS", "Done", true],
-                ["Phase 1", "145 Vets, Data, i18n & Rules", "Done", true],
-                ["Phase 2", "Hero, Stories & Mobile Nav", "Done", true],
-                ["Phase 3", "Vet Map & Slot Booking", "Next", false],
-                ["Phase 4", "Adopt Hub & Lost/Found SOS", "Queued", false],
-                ["Phase 5–6", "Donors, Admin & 301 Sunset", "Queued", false],
-              ].map(([phase, label, status, done]) => (
-                <div
-                  key={phase as string}
-                  className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-border/70 bg-background px-4 py-3"
+          <div className="mt-6 grid items-start gap-6 sm:mt-8 lg:grid-cols-12">
+            <div className="lg:col-span-6">
+              <BeforeAfterSlider caption="Drag to compare rescue day with life in a loving home." />
+            </div>
+            <div className="grid gap-3 lg:col-span-6">
+              {featuredStories.map((story) => (
+                <article
+                  key={story.id}
+                  className="gpu-card rounded-2xl border border-border/80 bg-surface p-4 sm:p-5"
                 >
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {phase}
-                    </p>
-                    <p className="truncate text-sm font-medium">{label}</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display text-base font-bold">{story.petName}</h3>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/12 px-2 py-0.5 text-[11px] font-semibold capitalize text-emerald-700 dark:text-emerald-300">
+                      <ShieldCheck className="size-3" /> {story.species}
+                    </span>
                   </div>
-                  <span
-                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                      done
-                        ? "bg-emerald-600/15 text-emerald-700 dark:text-emerald-300"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {status}
-                  </span>
-                </div>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                    “{story.quote}”
+                  </p>
+                  <p className="mt-2 text-xs font-semibold text-foreground/80">— {story.adopter}</p>
+                </article>
               ))}
             </div>
           </div>
-
-          <PromoPetBhai className="lg:col-span-4" />
         </section>
 
-        {/* Consolidation FAQ */}
-        <section id="consolidation" className="mt-14 sm:mt-20">
-          <div className="mb-5 sm:mb-6">
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              {t.faq.eyebrow}
-            </p>
-            <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight sm:text-3xl">
-              {t.faq.title}
-            </h2>
+        {/* Band 4: Clean Ecosystem Partner + Tight FAQ */}
+        <section className="cv-auto mt-16 space-y-10 sm:mt-24">
+          <div className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-border/80 bg-surface p-6 sm:flex-row sm:items-center sm:p-8">
+            <div className="max-w-xl">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                Official Store Partner
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">PetBhai.com</h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Trusted food, litter, collars, and essentials delivered across Bangladesh. External
+                partner link—zero in-app retail clutter.
+              </p>
+            </div>
+            <GlassButton asChild className="min-h-11 shrink-0">
+              <a href="https://www.petbhai.com" target="_blank" rel="noopener noreferrer">
+                Visit PetBhai Store <ArrowUpRight className="size-4" />
+              </a>
+            </GlassButton>
           </div>
 
-          <GlassAccordion variant="tiles" defaultValue={["why-unite"]}>
-            {FAQ_ITEMS.map((item) => (
-              <GlassAccordionItem key={item.value} value={item.value}>
-                <GlassAccordionTrigger>{item.question}</GlassAccordionTrigger>
-                <GlassAccordionContent>{item.answer}</GlassAccordionContent>
-              </GlassAccordionItem>
-            ))}
-          </GlassAccordion>
+          <div>
+            <h2 className="mb-4 font-display text-2xl font-bold tracking-tight">Quick Answers</h2>
+            <GlassAccordion variant="tiles" defaultValue={["united"]}>
+              {HOME_FAQ.map((item) => (
+                <GlassAccordionItem key={item.value} value={item.value}>
+                  <GlassAccordionTrigger>{item.question}</GlassAccordionTrigger>
+                  <GlassAccordionContent>{item.answer}</GlassAccordionContent>
+                </GlassAccordionItem>
+              ))}
+            </GlassAccordion>
+          </div>
         </section>
       </main>
 
       <SiteFooter />
-
-      {/* Kuttawaala-style floating bottom glass navbar on mobile */}
       <MobileBottomNav />
       <EmergencyFAB />
     </div>

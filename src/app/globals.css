@@ -29,6 +29,8 @@
   --primary: #111110;
   --primary-foreground: #faf9f6;
   --ring: #059669;
+  --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dark {
@@ -53,6 +55,7 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 :focus-visible {
@@ -64,9 +67,56 @@ body {
   display: none;
 }
 
+/* 120Hz / Variable Refresh Rate (ProMotion / VRR) compositor-only utilities */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
+.gpu-card {
+  contain: layout style;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 220ms var(--ease-fluid),
+    border-color 180ms ease,
+    box-shadow 220ms var(--ease-fluid);
+}
+
+@media (hover: hover) {
+  .gpu-card:hover {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+.gpu-card:active {
+  transform: scale3d(0.988, 0.988, 1);
+}
+
+@keyframes pawnir-reveal-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-up {
+    animation: pawnir-reveal-up 480ms var(--ease-fluid) both;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .gpu-card,
+  .gpu-card:hover,
+  .gpu-card:active {
+    transform: none !important;
   }
   *,
   *::before,

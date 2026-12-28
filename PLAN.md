@@ -37,6 +37,8 @@ Single source of truth for building **PawNir** (`pawnir.com`) into Bangladesh's 
 - [x] **`P2-03`**: Port and unify `SuccessStories` + interactive `BeforeAfterSlider` combining Kuttawaala (Mimi/Billu/Motu/Lalu/Tomi/Sheru/Chintu/Shonai) and Catwaala (Rani/Babu/Mochi/Simba/Mishti) happy tails.
 - [x] **`P2-04`**: Port `SponsorAdBanner` & `EmergencyFAB` (quick call `16358` / jump to `/report`).
 
+- [x] **`P2-05`**: **Editorial Luxury Homepage, 4-Column Footer & 120Hz/VRR Upgrade**: Purged all public `"Phase X"` / `"Build Roadmap"` / `"v2.0"` labels, compacted `/` into 4 airy bands (`Hero → 4-Card Bento → 120Hz Slider & 3 Happy Tails → Partner & FAQ`), upgraded `SiteFooter` to a 4-column architectural footer, moved `EmergencyFAB` to desktop-only, added `.cv-auto` + `.gpu-card` + `--ease-fluid` (`globals.css`), and upgraded `BeforeAfterSlider` to RAF-throttled CSS-variable drag with zero React re-renders.
+
 ---
 
 ## Phase 3 — Unified 64-District Vet Directory & Booking (`/vets`)
@@ -49,10 +51,10 @@ Single source of truth for building **PawNir** (`pawnir.com`) into Bangladesh's 
 
 ## Phase 4 — Unified Adoption Hub & Live Lost/Found Rescue (`/adopt`, `/lost-found`, `/report`)
 
-- [ ] **`P4-01`**: Build `/adopt` & `/adopt/[id]` with species tabs (`All | Dogs | Cats`), dynamic Open Graph card (`opengraph-image.tsx`), printable agreement (`/adoption-form`), and Kuttawaala (`17K+`) / Catwaala (`450K+`) Facebook community bridges.
-- [ ] **`P4-02`**: Port PawNir's branded Adoption Application PDF endpoint (`/api/adoptions/[id]/pdf`) and responsible-adoption submission flow.
-- [ ] **`P4-03`**: Build `/lost-found` live feed with area/species filtering, sightings timeline, area alert subscriptions, and owner `Mark as Reunited` control.
-- [ ] **`P4-04`**: Build `/report` 4-step guided emergency wizard (`Situation → Location → Details → Contact`) with Leaflet `LocationPicker`, photo upload to Firebase Storage, and signature `sweepPage` success transition.
+- [x] **`P4-01`**: Build `/adopt` (`AdoptHubClient.tsx`), `/adopt/[id]` (detail page + `AdoptionApplyDialog` + dynamic `opengraph-image.tsx`), printable agreement (`/adoption-form`), and Kuttawaala (`17K+`) / Catwaala (`450K+`) Facebook community bridges.
+- [x] **`P4-02`**: Ship Zod-validated `POST /api/adoptions` (rate-limited) and Cloudflare-safe self-contained `%PDF-1.4` generator (`GET /api/adoptions/[id]/pdf`).
+- [x] **`P4-03`**: Build `/lost-found` (`LostFoundClient.tsx`) live feed with area/species/type filters, sightings count, area alert subscription dialog, and `Mark reunited` action.
+- [x] **`P4-04`**: Upgrade `/report` (`ReportWizardClient.tsx`) to the full 4-step guided emergency wizard (`Situation → Location` with lazy Leaflet `LocationPicker` → `Details → Confirm` with `GlassSlideToConfirm`).
 
 ---
 

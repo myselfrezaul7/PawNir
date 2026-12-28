@@ -70,21 +70,22 @@ export function MobileBottomNav() {
       return;
     }
     if (next === "adopt") {
-      router.push(pathname?.startsWith("/cats") ? "/cats/adopt" : "/dogs/adopt");
+      router.push("/adopt");
       return;
     }
     if (next === "report") {
-      router.push(pathname?.startsWith("/cats") ? "/cats/report" : "/dogs/report");
+      router.push("/report");
     }
   };
 
   const menuLinks = [
+    { href: "/adopt", label: "Adopt a Pet", icon: HeartHandshake, note: "Dogs & cats across Bangladesh" },
+    { href: "/lost-found", label: "Lost & Found SOS", icon: AlertTriangle, note: "Nearby missing & found alerts" },
     { href: "/dogs", label: "Dogs Hub", icon: Dog, note: "Rescues, Happy Tails & 17K+ group" },
     { href: "/cats", label: "Cats Hub", icon: Cat, note: "Rescues, Happy Tails & 450K+ group" },
-    { href: "/dogs/adopt", label: "Adopt a Dog", icon: HeartHandshake, note: "Deshi dogs & puppies" },
-    { href: "/cats/adopt", label: "Adopt a Cat", icon: HeartHandshake, note: "Deshi cats & kittens" },
+    { href: "/adoption-form", label: "Adoption Agreement", icon: BookOpen, note: "Printable free form" },
     { href: "/guides", label: t.nav.guides, icon: BookOpen, note: "6 dog & cat care guides" },
-    { href: "/about", label: "About PawNir", icon: Info, note: "Kuttawaala + Catwaala union" },
+    { href: "/about", label: "About PawNir", icon: Info, note: "Our unified mission" },
     { href: "/contact", label: "Contact & Volunteer", icon: Mail, note: "DLS 16358 & community" },
   ];
 

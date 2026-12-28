@@ -13,12 +13,12 @@ import { useLanguage } from "@/contexts/LanguageContext";
 const emptySubscribe = () => () => {};
 
 const NAV_LINKS = [
+  { href: "/vets", label: "Vets" },
+  { href: "/adopt", label: "Adopt" },
+  { href: "/lost-found", label: "Lost & Found" },
   { href: "/dogs", label: "Dogs" },
   { href: "/cats", label: "Cats" },
-  { href: "/vets", label: "Vets" },
   { href: "/guides", label: "Guides" },
-  { href: "/about", label: "About" },
-  { href: "/contact", label: "Contact" },
 ];
 
 export function SiteHeader() {

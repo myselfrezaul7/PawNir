@@ -27,7 +27,7 @@ export const en = {
     shop: "PetBhai Shop",
   },
   hero: {
-    badge: "v2.0",
+    badge: "Live",
     eyebrow: "64 Districts · 145 Verified Vets",
     titlePrefix: "One home for every paw in",
     titleAccent: "Bangladesh.",

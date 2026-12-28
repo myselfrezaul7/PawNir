@@ -29,7 +29,7 @@ export const bn: TranslationDict = {
     shop: "PetBhai শপ",
   },
   hero: {
-    badge: "v2.0",
+    badge: "লাইভ",
     eyebrow: "৬৪ জেলা · ১৪৫ যাচাইকৃত ভেট",
     titlePrefix: "বাংলাদেশের প্রতিটি প্রাণীর জন্য",
     titleAccent: "একটি নিরাপদ ঠিকানা।",
