@@ -1,5 +1,28 @@
 rules_version = '2';
 
+// Assumed Data Model (PawNir v2 — pawnir-99):
+// - users/{userId}: { name?, displayName?, email? (verified immutable), photoURL? (https<=2048 or jpeg/png/webp data URL<=65KB), area?, district?, phone? (<=25), bio? (<=500), favorites? (list<=100), earnedBadges? (server-managed list<=20), points? (server-managed int 0..100000), role ('member'|'admin', immutable by owner), createdAt (timestamp immutable), updatedAt (timestamp) }
+// - admin_notes/{noteId}: admin-only internal operator annotations (never merged into public/user docs)
+// - vets/{vetId}, animals/{animalId}, fosters/{fosterId}, site_config/{docId}: public read directory (no secrets in site_config); admin-only writes
+// - foster_reviews/{reviewId}: public read when published == true; admin-only writes
+// - bookings/{bookingId}: server-authoritative writes via Admin SDK (/api/bookings); owner or admin read only
+// - booking_slots/{slotId}: server-only slot locks; denied to all clients
+// - adoptions/{adoptionId}: applicant or admin read; signed-in create starts 'submitted'; admin update/delete
+// - reports/{reportId}: public read (strictly non-PII allowlist); signed-in create starts 'open'; owner/admin update/delete (owners cannot reopen admin-closed reports)
+// - alert_subscriptions/{subId}: owner or admin read/delete; owner create/update
+// - blood_donors/{donorId}: public read (strictly non-PII allowlist, zero phone/email/address); medical edits by owner drop verified to false
+// - donor_requests/{requestId}: requester, donor owner, or admin read; verifies parent donor exists, ownerId, species, and availability; status aligned with admin API
+// - memorials/{memorialId}: public read when approved == true (or owner/admin); signed-in create starts approved == false; admin update/delete
+// - volunteers/{volunteerId}: owner or admin read; signed-in create starts 'pending'; admin update/delete
+// - donations/{donationId}: owner or admin read; signed-in create starts 'pending' with int amountBdt; admin update/delete
+// - notifications/{notificationId}: recipient or admin read; recipient marks unread->read once; admin create/delete
+// - admin_audit_logs/{logId}: immutable; admin read/create (actorEmail verified to match token email); update/delete denied forever
+//
+// Access Matrix:
+// - Single bootstrapped admin in client rules: myselfrezaul@gmail.com (email_verified == true).
+//   Additional coordinators are verified server-side via Admin SDK / ADMIN_EMAILS / custom claims.
+// - Default deny on all unmatched paths.
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -12,15 +35,21 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isSignedIn() && (
-        request.auth.token.get('admin', false) == true ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'member') == 'admin')
-      );
+      return isSignedIn()
+        && request.auth.token.email == 'myselfrezaul@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
 
     function isValidString(val, minLen, maxLen) {
       return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidDocId(val) {
+      return val is string && val.matches('^[A-Za-z0-9_-]{2,120}$');
     }
 
     function isOptionalString(data, key, maxLen) {
@@ -29,87 +58,131 @@ service cloud.firestore {
 
     function isOptionalHttpsUrl(data, key, maxLen) {
       return !(key in data) || (
-        data[key] is string &&
-        data[key].size() <= maxLen &&
-        data[key].matches('^https://.+')
+        data[key] is string
+        && data[key].size() <= maxLen
+        && data[key].matches('^https://.+')
       );
     }
 
-    // Users — owner can manage profile fields only; role, email, and createdAt are immutable
+    function isOptionalAvatarUrl(data, key) {
+      return !(key in data)
+        || (data[key] is string && data[key].size() == 0)
+        || (data[key] is string && data[key].size() <= 2048 && data[key].matches('^https://.+'))
+        || (data[key] is string && data[key].size() <= 65536 && data[key].matches('^data:image/(jpeg|png|webp);base64,.+'));
+    }
+
+    function isValidBloodType(val) {
+      return val in [
+        'DEA 1.1-', 'DEA 1.1+', 'DEA 1.1 Negative', 'DEA 1.1 Positive',
+        'Type A', 'Type B', 'Type AB', 'A', 'B', 'AB', 'Unknown'
+      ];
+    }
+
+    function isValidUserFields(data) {
+      return data.role in ['member', 'admin']
+        && isOptionalString(data, 'name', 100)
+        && isOptionalString(data, 'displayName', 100)
+        && isOptionalString(data, 'email', 254)
+        && isOptionalAvatarUrl(data, 'photoURL')
+        && isOptionalString(data, 'area', 120)
+        && isOptionalString(data, 'district', 120)
+        && isOptionalString(data, 'phone', 25)
+        && isOptionalString(data, 'bio', 500)
+        && (!('favorites' in data) || (data.favorites is list && data.favorites.size() <= 100))
+        && (!('earnedBadges' in data) || (data.earnedBadges is list && data.earnedBadges.size() <= 20))
+        && (!('points' in data) || (data.points is int && data.points >= 0 && data.points <= 100000))
+        && data.updatedAt == request.time;
+    }
+
+    // Admin-only internal notes (never stored on public/user documents)
+    match /admin_notes/{noteId} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.keys().size() <= 10;
+    }
+
+    // Users — owner manages own profile fields; role, email, createdAt, points & earnedBadges are immutable by owner
     match /users/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
       allow create: if isOwner(userId)
-        && request.resource.data.keys().hasOnly(['name', 'email', 'area', 'bio', 'createdAt', 'updatedAt', 'role'])
+        && request.resource.data.keys().hasOnly([
+          'name', 'displayName', 'email', 'photoURL',
+          'area', 'district', 'phone', 'bio',
+          'favorites', 'earnedBadges', 'points',
+          'role', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll(['role', 'createdAt', 'updatedAt'])
+        && isValidUserFields(request.resource.data)
         && request.resource.data.role == 'member'
-        && isValidString(request.resource.data.name, 1, 100)
         && (!('email' in request.resource.data) || (
-          request.auth.token.get('email_verified', false) == true &&
-          request.resource.data.email == request.auth.token.email
+          request.auth.token.email_verified == true
+          && request.resource.data.email == request.auth.token.email
         ))
-        && isOptionalString(request.resource.data, 'area', 120)
-        && isOptionalString(request.resource.data, 'bio', 500)
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
+        && (!('points' in request.resource.data) || request.resource.data.points == 0)
+        && (!('earnedBadges' in request.resource.data) || request.resource.data.earnedBadges == ['member'])
+        && request.resource.data.createdAt == request.time;
       allow update: if isAdmin() || (
         isOwner(userId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'area', 'bio', 'updatedAt'])
-        && isValidString(request.resource.data.name, 1, 100)
-        && isOptionalString(request.resource.data, 'area', 120)
-        && isOptionalString(request.resource.data, 'bio', 500)
-        && request.resource.data.updatedAt == request.time
+        && areImmutableFieldsUnchanged(['role', 'email', 'createdAt', 'points', 'earnedBadges'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'displayName', 'photoURL', 'area', 'district', 'phone', 'bio', 'favorites', 'updatedAt'
+        ])
+        && isValidUserFields(request.resource.data)
       );
       allow delete: if isOwner(userId) || isAdmin();
     }
 
-    // Public verified directory collections (admin-managed writes)
+    // Public verified directory collections (admin-managed writes; never store secrets in site_config)
     match /vets/{vetId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.keys().size() <= 40;
     }
 
     match /animals/{animalId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.keys().size() <= 40;
     }
 
     match /fosters/{fosterId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.keys().size() <= 40;
     }
 
     match /site_config/{docId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.keys().size() <= 30;
     }
 
-    // Foster reviews — public read of published reviews; admin-only writes after completed request
+    // Foster reviews — public read of published reviews; admin-only writes
     match /foster_reviews/{reviewId} {
-      allow read: if resource.data.get('published', false) == true || isAdmin();
-      allow create, update, delete: if isAdmin();
+      allow get, list: if resource.data.get('published', false) == true || isAdmin();
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.keys().size() <= 20;
     }
 
-    // Bookings — server-authoritative writes via /api/bookings (Admin SDK); owners and
-    // admins may read; all client create/update/delete are denied so slot conflicts are
-    // validated transactionally on the server.
+    // Bookings — server-authoritative writes via Admin SDK (/api/bookings)
     match /bookings/{bookingId} {
-      allow read: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid);
       allow create, update, delete: if false;
     }
 
-    // Server-only slot locks written transactionally by the Admin SDK from /api/bookings.
-    // Clients must never read or mutate these documents.
+    // Server-only slot locks
     match /booking_slots/{slotId} {
       allow read, write: if false;
     }
 
     // Adoption applications — applicant or admin only
     match /adoptions/{adoptionId} {
-      allow read: if isAdmin() || (isSignedIn() && resource.data.get('applicantUid', '') == request.auth.uid);
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.applicantUid == request.auth.uid);
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(['applicantUid', 'animalId', 'applicantName', 'area', 'hasNettedWindows', 'hasPriorPets', 'notes', 'status', 'createdAt'])
         && request.resource.data.applicantUid == request.auth.uid
         && request.resource.data.status == 'submitted'
-        && isValidString(request.resource.data.animalId, 2, 120)
+        && isValidDocId(request.resource.data.animalId)
         && exists(/databases/$(database)/documents/animals/$(request.resource.data.animalId))
         && isValidString(request.resource.data.applicantName, 2, 100)
         && isValidString(request.resource.data.area, 2, 120)
@@ -138,7 +211,9 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow update: if isAdmin() || (
         isSignedIn()
-        && resource.data.get('ownerId', '') == request.auth.uid
+        && resource.data.ownerId == request.auth.uid
+        && resource.data.status != 'closed'
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['type', 'species', 'title', 'description', 'area', 'city', 'photoUrl', 'status', 'updatedAt'])
         && request.resource.data.type in ['lost', 'found', 'injured']
         && request.resource.data.species in ['dog', 'cat', 'other']
@@ -150,12 +225,12 @@ service cloud.firestore {
         && isOptionalHttpsUrl(request.resource.data, 'photoUrl', 500)
         && request.resource.data.updatedAt == request.time
       );
-      allow delete: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid);
     }
 
-    // Nearby alert subscriptions — owner only with strict schema
+    // Nearby alert subscriptions — owner only
     match /alert_subscriptions/{subId} {
-      allow read, delete: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow get, list, delete: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid);
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(['ownerId', 'areaKey', 'area', 'city', 'species', 'enabled', 'createdAt', 'updatedAt'])
         && request.resource.data.ownerId == request.auth.uid
@@ -167,14 +242,15 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       allow update: if isSignedIn()
-        && resource.data.get('ownerId', '') == request.auth.uid
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'areaKey', 'area', 'city', 'createdAt'])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['species', 'enabled', 'updatedAt'])
         && request.resource.data.species in ['all', 'dog', 'cat']
         && request.resource.data.enabled is bool
         && request.resource.data.updatedAt == request.time;
     }
 
-    // Blood donor PUBLIC cards — strict non-PII allowlist (no phone/email/address allowed)
+    // Blood donor PUBLIC cards — strict non-PII allowlist; changing medical fields drops verified to false
     match /blood_donors/{donorId} {
       allow read: if true;
       allow create: if isSignedIn()
@@ -183,7 +259,7 @@ service cloud.firestore {
         && request.resource.data.verified == false
         && request.resource.data.species in ['dog', 'cat']
         && isValidString(request.resource.data.petName, 1, 60)
-        && isValidString(request.resource.data.bloodType, 2, 40)
+        && isValidBloodType(request.resource.data.bloodType)
         && request.resource.data.weightKg is number
         && request.resource.data.weightKg > 0
         && request.resource.data.weightKg <= 120
@@ -195,40 +271,52 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow update: if isAdmin() || (
         isSignedIn()
-        && resource.data.get('ownerId', '') == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['petName', 'bloodType', 'weightKg', 'vaccinated', 'area', 'city', 'available', 'updatedAt'])
-        && isValidString(request.resource.data.petName, 1, 60)
-        && isValidString(request.resource.data.bloodType, 2, 40)
-        && request.resource.data.weightKg is number
-        && request.resource.data.weightKg > 0
-        && request.resource.data.weightKg <= 120
-        && request.resource.data.vaccinated is bool
-        && request.resource.data.available is bool
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'species', 'createdAt'])
         && isValidString(request.resource.data.area, 2, 100)
         && isValidString(request.resource.data.city, 2, 60)
+        && request.resource.data.available is bool
         && request.resource.data.updatedAt == request.time
+        && (
+          (
+            areImmutableFieldsUnchanged(['verified'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['available', 'area', 'city', 'updatedAt'])
+          )
+          || (
+            request.resource.data.verified == false
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['petName', 'bloodType', 'weightKg', 'vaccinated', 'area', 'city', 'available', 'verified', 'updatedAt'])
+            && isValidString(request.resource.data.petName, 1, 60)
+            && isValidBloodType(request.resource.data.bloodType)
+            && request.resource.data.weightKg is number
+            && request.resource.data.weightKg > 0
+            && request.resource.data.weightKg <= 120
+            && request.resource.data.vaccinated is bool
+          )
+        )
       );
-      allow delete: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid);
     }
 
-    // Blood donor connection requests — verifies parent donor ownership & prevents self-accept spoofing
+    // Blood donor connection requests — verifies parent donor ownership, species, and availability
     match /donor_requests/{requestId} {
-      allow read: if isAdmin() || (
+      allow get, list: if isAdmin() || (
         isSignedIn() && (
-          resource.data.get('requesterUid', '') == request.auth.uid ||
-          resource.data.get('donorOwnerUid', '') == request.auth.uid
+          resource.data.requesterUid == request.auth.uid
+          || resource.data.donorOwnerUid == request.auth.uid
         )
       );
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(['requesterUid', 'donorOwnerUid', 'donorId', 'species', 'neededBloodType', 'clinicArea', 'urgency', 'message', 'status', 'createdAt', 'updatedAt'])
         && request.resource.data.requesterUid == request.auth.uid
         && request.resource.data.status == 'pending'
-        && isValidString(request.resource.data.donorId, 2, 120)
+        && isValidDocId(request.resource.data.donorId)
         && exists(/databases/$(database)/documents/blood_donors/$(request.resource.data.donorId))
         && request.resource.data.donorOwnerUid == get(/databases/$(database)/documents/blood_donors/$(request.resource.data.donorId)).data.get('ownerId', '')
+        && request.resource.data.species == get(/databases/$(database)/documents/blood_donors/$(request.resource.data.donorId)).data.get('species', '')
+        && get(/databases/$(database)/documents/blood_donors/$(request.resource.data.donorId)).data.get('available', false) == true
         && request.resource.data.requesterUid != request.resource.data.donorOwnerUid
         && request.resource.data.species in ['dog', 'cat']
-        && isValidString(request.resource.data.neededBloodType, 2, 40)
+        && isValidBloodType(request.resource.data.neededBloodType)
         && isValidString(request.resource.data.clinicArea, 2, 120)
         && request.resource.data.urgency in ['routine', 'urgent', 'critical']
         && isValidString(request.resource.data.message, 10, 500)
@@ -236,12 +324,13 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow update: if isAdmin() || (
         isSignedIn()
-        && resource.data.get('status', '') == 'pending'
+        && resource.data.status in ['pending', 'relayed']
+        && areImmutableFieldsUnchanged(['requesterUid', 'donorOwnerUid', 'donorId', 'species', 'neededBloodType', 'clinicArea', 'urgency', 'message', 'createdAt'])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
         && request.resource.data.updatedAt == request.time
         && (
-          (resource.data.get('donorOwnerUid', '') == request.auth.uid && request.resource.data.status in ['accepted', 'declined']) ||
-          (resource.data.get('requesterUid', '') == request.auth.uid && request.resource.data.status == 'cancelled')
+          (resource.data.donorOwnerUid == request.auth.uid && request.resource.data.status in ['accepted', 'declined'])
+          || (resource.data.requesterUid == request.auth.uid && request.resource.data.status == 'cancelled')
         )
       );
       allow delete: if isAdmin();
@@ -249,9 +338,12 @@ service cloud.firestore {
 
     // Memorial wall — public read of approved tributes; signed-in create starts pending
     match /memorials/{memorialId} {
-      allow read: if resource.data.get('approved', false) == true
+      allow get: if resource.data.get('approved', false) == true
         || isAdmin()
         || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow list: if resource.data.get('approved', false) == true
+        || isAdmin()
+        || (isSignedIn() && resource.data.ownerId == request.auth.uid);
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(['ownerId', 'petName', 'species', 'years', 'message', 'approved', 'createdAt'])
         && request.resource.data.ownerId == request.auth.uid
@@ -266,7 +358,7 @@ service cloud.firestore {
 
     // Volunteer applications — owner or admin read, strict create allowlist
     match /volunteers/{volunteerId} {
-      allow read: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid);
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(['ownerId', 'name', 'area', 'role', 'message', 'status', 'createdAt'])
         && request.resource.data.ownerId == request.auth.uid
@@ -279,14 +371,14 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // Donations — positive numeric bounds and strict allowlist
+    // Donations — positive integer bounds and strict allowlist
     match /donations/{donationId} {
-      allow read: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid);
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(['ownerId', 'fund', 'amountBdt', 'status', 'note', 'createdAt'])
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.fund in ['dogs', 'cats', 'general', 'vaccine', 'spay']
-        && request.resource.data.amountBdt is number
+        && request.resource.data.amountBdt is int
         && request.resource.data.amountBdt >= 10
         && request.resource.data.amountBdt <= 500000
         && request.resource.data.status == 'pending'
@@ -295,12 +387,14 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // Notifications — recipient can read and mark read only; created by admin/server
+    // Notifications — recipient marks unread -> read once
     match /notifications/{notificationId} {
-      allow read: if isAdmin() || (isSignedIn() && resource.data.get('recipientUid', '') == request.auth.uid);
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.recipientUid == request.auth.uid);
       allow create, delete: if isAdmin();
       allow update: if isSignedIn()
-        && resource.data.get('recipientUid', '') == request.auth.uid
+        && resource.data.recipientUid == request.auth.uid
+        && resource.data.get('read', false) == false
+        && areImmutableFieldsUnchanged(['recipientUid', 'title', 'body', 'href', 'createdAt'])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
         && request.resource.data.read == true
         && request.resource.data.readAt == request.time;
@@ -308,10 +402,11 @@ service cloud.firestore {
 
     // Immutable admin audit logs
     match /admin_audit_logs/{logId} {
-      allow read: if isAdmin();
+      allow get, list: if isAdmin();
       allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['actorUid', 'action', 'targetCollection', 'targetId', 'summary', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'targetCollection', 'targetId', 'summary', 'createdAt'])
         && request.resource.data.actorUid == request.auth.uid
+        && (!('actorEmail' in request.resource.data) || request.resource.data.actorEmail == request.auth.token.email)
         && isValidString(request.resource.data.action, 2, 64)
         && isValidString(request.resource.data.targetCollection, 2, 64)
         && isValidString(request.resource.data.targetId, 1, 128)

@@ -75,14 +75,35 @@ export function DonateClient() {
   const [pledgeRef, setPledgeRef] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
     if (!donorName.trim() || !email.includes("@") || amount < 100) {
       setFormError("Please enter your name, a valid email, and an amount of at least 100 BDT.");
       return;
     }
-    const ref = `PLG-${Date.now().toString(36).toUpperCase()}`;
+
+    let ref = `PLG-${Date.now().toString(36).toUpperCase()}`;
+    try {
+      const res = await fetch("/api/donations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fund,
+          amountBdt: amount,
+          donorName: donorName.trim(),
+          email: email.trim(),
+          note: note.trim() || undefined,
+        }),
+      });
+      if (res.ok) {
+        const json = (await res.json().catch(() => ({}))) as { referenceId?: string };
+        if (json.referenceId) ref = json.referenceId;
+      }
+    } catch {
+      // Offline / transient network error — keep local pledge record
+    }
+
     try {
       const existing = JSON.parse(window.localStorage.getItem(PLEDGE_KEY) || "[]");
       const next = [

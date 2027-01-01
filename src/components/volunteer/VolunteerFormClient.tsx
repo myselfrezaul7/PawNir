@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { CheckCircle2, Heart, Mail, MessageSquare, Phone, User } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { CheckCircle2, Heart, Mail, MapPin, MessageSquare, Phone, User } from "lucide-react";
 import { GlassButton } from "@/components/liquid-glass";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -21,20 +21,44 @@ const WHY_VOLUNTEER = [
   "Unlimited wagging tails, purrs, and headbutts (guaranteed).",
 ];
 
+const LOCAL_VOLUNTEERS_KEY = "pawnir_local_volunteers_v1";
+
+function persistLocalVolunteer(entry: {
+  referenceId: string;
+  name: string;
+  area: string;
+  role: string;
+  createdAt: string;
+}) {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(LOCAL_VOLUNTEERS_KEY) || "[]");
+    const list = Array.isArray(raw) ? raw : [];
+    window.localStorage.setItem(LOCAL_VOLUNTEERS_KEY, JSON.stringify([entry, ...list].slice(0, 20)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export function VolunteerFormClient() {
-  const { profile, addImpact } = useAuth();
+  const { user, profile, addImpact } = useAuth();
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const stackCardRef = useRef<HTMLElement | null>(null);
+  const formCardRef = useRef<HTMLDivElement | null>(null);
+
   const [name, setName] = useState(
     profile.displayName !== "Animal Friend" ? profile.displayName : "",
   );
   const [email, setEmail] = useState(profile.email || "");
   const [phone, setPhone] = useState(profile.phone || "");
+  const [area, setArea] = useState(profile.district || "Dhaka");
   const [role, setRole] = useState<string>("general");
   const [message, setMessage] = useState("");
   const [refId, setRefId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // Subtle reveal observer
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -52,10 +76,60 @@ export function VolunteerFormClient() {
           }
         });
       },
-      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
+      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" },
     );
     items.forEach((item) => observer.observe(item));
     return () => observer.disconnect();
+  }, [refId]);
+
+  // Exact Kuttawaala sticky card-stack overlap progress on mobile/tablet (< 1024px)
+  // Writes CSS custom property --stack-p directly via RAF (zero React re-renders, 120Hz native).
+  useEffect(() => {
+    if (refId) return;
+    const card1 = stackCardRef.current;
+    const card2 = formCardRef.current;
+    if (!card1 || !card2) return;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) {
+      card1.style.setProperty("--stack-p", "0");
+      return;
+    }
+
+    let rafId = 0;
+
+    const updateStackProgress = () => {
+      rafId = 0;
+      if (window.innerWidth >= 1024) {
+        card1.style.setProperty("--stack-p", "0");
+        return;
+      }
+      const rect1 = card1.getBoundingClientRect();
+      const rect2 = card2.getBoundingClientRect();
+      const height1 = Math.max(rect1.height, 1);
+      // How much of Card 1 has been overlapped by Card 2 sliding up over it
+      const overlap = Math.max(0, Math.min(height1, rect1.bottom - rect2.top));
+      const progress = overlap / height1;
+      card1.style.setProperty("--stack-p", progress.toFixed(3));
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateStackProgress);
+      }
+    };
+
+    updateStackProgress();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [refId]);
 
   const fireConfetti = () => {
@@ -101,13 +175,25 @@ export function VolunteerFormClient() {
 
     setSubmitting(true);
     try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (user) {
+        try {
+          const token = await user.getIdToken();
+          headers.Authorization = `Bearer ${token}`;
+        } catch {
+          // Proceed anonymously if token refresh fails
+        }
+      }
+
+      const cleanArea = area.trim() || "Dhaka";
       const res = await fetch("/api/volunteers", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim(),
           phone: phone.trim(),
+          area: cleanArea,
           role,
           message: message.trim() || undefined,
         }),
@@ -120,8 +206,16 @@ export function VolunteerFormClient() {
         setFormError(json.error || "Could not submit your application.");
         return;
       }
+      const referenceId = json.referenceId || `VOL-${Date.now().toString(36).toUpperCase()}`;
+      persistLocalVolunteer({
+        referenceId,
+        name: name.trim(),
+        area: cleanArea,
+        role,
+        createdAt: new Date().toISOString(),
+      });
       addImpact(20, "volunteer");
-      setRefId(json.referenceId || "VOL-OK");
+      setRefId(referenceId);
       fireConfetti();
     } catch {
       setFormError("Network error while submitting. Please try again.");
@@ -158,10 +252,15 @@ export function VolunteerFormClient() {
           </GlassButton>
         </div>
       ) : (
-        /* Kuttawaala-inspired 2-column Info + Form split */
-        <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
-          {/* Left: Why Volunteer? */}
-          <aside className="scroll-reveal glass-tile rounded-3xl p-6 shadow-xl shadow-amber-500/5 sm:p-8 lg:sticky lg:top-24 lg:col-span-5">
+        /* Exact Kuttawaala 2-card sticky peel-over stack: unprefixed sticky top-20 z-0 on Card 1,
+           elevated z-10 opaque frosted Card 2 slides up over it and peels cleanly down on scroll-up */
+        <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
+          {/* Card 1: Why Volunteer? (sticky on mobile, tablet & desktop) */}
+          <aside
+            ref={stackCardRef}
+            style={{ "--stack-p": "0" } as CSSProperties}
+            className="sticky top-20 z-0 origin-top rounded-3xl border border-border/70 bg-surface/90 p-6 shadow-xl shadow-amber-500/5 backdrop-blur-xl will-change-transform max-lg:[opacity:calc(1-var(--stack-p,0)*0.22)] max-lg:[transform:scale(calc(1-var(--stack-p,0)*0.03))] sm:top-24 sm:rounded-[2.5rem] sm:p-8 lg:col-span-5"
+          >
             <h2 className="flex items-center gap-3 font-display text-2xl font-bold tracking-tight">
               <span className="inline-flex size-10 items-center justify-center rounded-xl bg-rose-500/15 text-rose-500">
                 <Heart className="size-5 fill-current" />
@@ -187,8 +286,11 @@ export function VolunteerFormClient() {
             </blockquote>
           </aside>
 
-          {/* Right: Application Form */}
-          <div className="scroll-reveal glass-tile rounded-3xl p-6 shadow-2xl shadow-amber-500/10 [transition-delay:90ms] sm:p-8 lg:col-span-7">
+          {/* Card 2: Application Form (glides smoothly up over Card 1 on scroll-down, peels down on scroll-up) */}
+          <div
+            ref={formCardRef}
+            className="relative z-10 rounded-3xl border border-border/80 bg-background/95 p-6 shadow-2xl shadow-amber-500/10 backdrop-blur-xl sm:rounded-[2.5rem] sm:p-8 lg:col-span-7 dark:bg-zinc-900/95"
+          >
             <form onSubmit={handleSubmit} className="space-y-4">
               {formError && (
                 <p
@@ -199,21 +301,39 @@ export function VolunteerFormClient() {
                 </p>
               )}
 
-              <label className="block space-y-1.5 text-sm">
-                <span className="font-semibold">Full Name</span>
-                <div className="relative">
-                  <User className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <input
-                    required
-                    autoComplete="name"
-                    enterKeyHint="next"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Enter your full name"
-                    className="min-h-12 w-full rounded-2xl border border-border bg-background/80 pl-10 pr-4 text-base outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20 sm:text-sm"
-                  />
-                </div>
-              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block space-y-1.5 text-sm">
+                  <span className="font-semibold">Full Name</span>
+                  <div className="relative">
+                    <User className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                      required
+                      autoComplete="name"
+                      enterKeyHint="next"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Enter your full name"
+                      className="min-h-12 w-full rounded-2xl border border-border bg-background/80 pl-10 pr-4 text-base outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20 sm:text-sm"
+                    />
+                  </div>
+                </label>
+
+                <label className="block space-y-1.5 text-sm">
+                  <span className="font-semibold">District / Area</span>
+                  <div className="relative">
+                    <MapPin className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                      required
+                      autoComplete="address-level2"
+                      enterKeyHint="next"
+                      value={area}
+                      onChange={(e) => setArea(e.target.value)}
+                      placeholder="e.g. Dhanmondi, Dhaka"
+                      className="min-h-12 w-full rounded-2xl border border-border bg-background/80 pl-10 pr-4 text-base outline-none transition-[border-color,box-shadow] duration-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/20 sm:text-sm"
+                    />
+                  </div>
+                </label>
+              </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block space-y-1.5 text-sm">

@@ -1,6 +1,6 @@
 import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
-import { getFirestore, type Firestore } from "firebase-admin/firestore";
+import { getFirestore, initializeFirestore, type Firestore } from "firebase-admin/firestore";
 
 /**
  * Server-only Firebase Admin SDK helper for route handlers (`/api/*`).
@@ -24,6 +24,8 @@ export interface FirebaseAdminServices {
 export interface VerifiedFirebaseUser {
   uid: string;
   email?: string;
+  emailVerified?: boolean;
+  adminClaim?: boolean;
 }
 
 export type VerifyFirebaseIdTokenResult =
@@ -76,9 +78,16 @@ function getOrCreateAdminApp(credentials: FirebaseAdminCredentials): App {
 
 async function initializeServices(credentials: FirebaseAdminCredentials): Promise<FirebaseAdminServices> {
   const app = getOrCreateAdminApp(credentials);
+  let db: Firestore;
+  try {
+    // Use HTTPS REST transport so Admin Firestore works reliably on Cloudflare Workers (workerd).
+    db = initializeFirestore(app, { preferRest: true });
+  } catch {
+    db = getFirestore(app);
+  }
   return {
     auth: getAuth(app),
-    db: getFirestore(app),
+    db,
   };
 }
 
@@ -156,7 +165,17 @@ export async function verifyFirebaseIdToken(request: Request): Promise<VerifyFir
       typeof decoded.email === "string" && decoded.email.trim().length > 0
         ? decoded.email.trim()
         : undefined;
-    return { ok: true, user: email ? { uid, email } : { uid } };
+    const emailVerified = decoded.email_verified === true;
+    const adminClaim = decoded.admin === true;
+    return {
+      ok: true,
+      user: {
+        uid,
+        ...(email ? { email } : {}),
+        emailVerified,
+        adminClaim,
+      },
+    };
   } catch (error) {
     const code = readErrorCode(error);
     if (code === "auth/internal-error" || code === "app/invalid-credential" || code === "app/network-error") {

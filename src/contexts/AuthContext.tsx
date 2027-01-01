@@ -34,12 +34,22 @@ export interface ProfilePatch {
   bio?: string;
 }
 
+interface AdminMePayload {
+  authenticated?: boolean;
+  isAdmin?: boolean;
+  firebaseAdminReady?: boolean;
+}
+
 interface AuthContextValue {
   user: User | null;
   profile: UserProfileState;
   localReports: LostFoundReport[];
   loading: boolean;
   isConfigured: boolean;
+  isAdmin: boolean;
+  adminChecked: boolean;
+  firebaseAdminReady: boolean;
+  refreshAdminStatus: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, password: string, rememberMe: boolean) => Promise<void>;
   signUpWithEmail: (name: string, email: string, password: string) => Promise<void>;
@@ -49,10 +59,16 @@ interface AuthContextValue {
   toggleFavorite: (id: string, label?: string) => void;
   addImpact: (pointsDelta: number, badgeId?: string) => void;
   addSubmittedReport: (report: LostFoundReport) => void;
+  updateLocalReportStatus: (id: string, status: "open" | "reunited") => void;
+  resetLocalData: () => void;
 }
 
 const PROFILE_STORAGE_KEY = "pawnir_profile_state_v1";
 const REPORTS_STORAGE_KEY = "pawnir_submitted_reports_v1";
+const LOCAL_VOLUNTEERS_KEY = "pawnir_local_volunteers_v1";
+const LOCAL_PLEDGES_KEY = "pawnir_local_pledges_v1";
+const LOCAL_DONORS_KEY = "pawnir_local_donors_v1";
+const LOCAL_TRIBUTES_KEY = "pawnir_memorial_tributes_v1";
 
 const DEFAULT_PROFILE: UserProfileState = {
   displayName: "Animal Friend",
@@ -116,6 +132,18 @@ function persistReports(next: LostFoundReport[]) {
   }
 }
 
+function clampUserPoints(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(100000, Math.round(n)));
+}
+
+function sanitizePhotoUrlForCloud(url: string): string {
+  if (!url) return "";
+  if (url.startsWith("https://") && url.length <= 2048) return url;
+  if (/^data:image\/(jpeg|png|webp);base64,/.test(url) && url.length <= 65536) return url;
+  return "";
+}
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -123,9 +151,60 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfileState>(() => readStoredProfile());
   const [localReports, setLocalReports] = useState<LostFoundReport[]>(() => readStoredReports());
   const [loading, setLoading] = useState(isFirebaseConfigured);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminChecked, setAdminChecked] = useState(false);
+  const [firebaseAdminReady, setFirebaseAdminReady] = useState(true);
+
+  const checkAdminForUser = useCallback(async (nextUser: User | null) => {
+    if (!nextUser) {
+      setIsAdmin(false);
+      setAdminChecked(true);
+      return;
+    }
+    try {
+      const token = await nextUser.getIdToken();
+      const res = await fetch("/api/admin/me", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        setIsAdmin(false);
+        setAdminChecked(true);
+        return;
+      }
+      const data = (await res.json()) as AdminMePayload;
+      setIsAdmin(data.isAdmin === true);
+      if (typeof data.firebaseAdminReady === "boolean") {
+        setFirebaseAdminReady(data.firebaseAdminReady);
+      }
+    } catch {
+      setIsAdmin(false);
+    } finally {
+      setAdminChecked(true);
+    }
+  }, []);
+
+  const refreshAdminStatus = useCallback(async () => {
+    await checkAdminForUser(user);
+  }, [checkAdminForUser, user]);
 
   useEffect(() => {
-    if (!isFirebaseConfigured) return;
+    if (!isFirebaseConfigured) {
+      void fetch("/api/admin/me", { cache: "no-store" })
+        .then((r) => (r.ok ? (r.json() as Promise<AdminMePayload>) : null))
+        .then((d) => {
+          if (d && typeof d.firebaseAdminReady === "boolean") {
+            setFirebaseAdminReady(d.firebaseAdminReady);
+          }
+          setAdminChecked(true);
+        })
+        .catch(() => {
+          setFirebaseAdminReady(false);
+          setAdminChecked(true);
+        });
+      return;
+    }
 
     let cancelled = false;
     let unsubscribe: (() => void) | undefined;
@@ -138,7 +217,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ]);
         const auth = getFirebaseAuth();
         if (!auth) {
-          if (!cancelled) setLoading(false);
+          if (!cancelled) {
+            setLoading(false);
+            setAdminChecked(true);
+          }
           return;
         }
 
@@ -158,21 +240,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
               if (db) {
                 try {
-                  const { doc, getDoc, setDoc } = await import("firebase/firestore");
-                  const snap = await getDoc(doc(db, "users", nextUser.uid));
+                  const { doc, getDoc, serverTimestamp, setDoc } = await import("firebase/firestore");
+                  const ref = doc(db, "users", nextUser.uid);
+                  const snap = await getDoc(ref);
                   if (snap.exists()) {
-                    const data = snap.data() as Partial<UserProfileState>;
+                    const data = snap.data() as Partial<UserProfileState> & {
+                      name?: string;
+                      area?: string;
+                    };
                     merged = {
                       ...merged,
-                      ...data,
+                      displayName: data.displayName || data.name || merged.displayName,
+                      district: data.district || data.area || merged.district,
+                      phone: typeof data.phone === "string" ? data.phone : merged.phone,
+                      bio: typeof data.bio === "string" ? data.bio : merged.bio,
+                      photoURL: typeof data.photoURL === "string" ? data.photoURL : merged.photoURL,
                       favorites: Array.isArray(data.favorites) ? data.favorites : merged.favorites,
                       earnedBadges: Array.isArray(data.earnedBadges)
                         ? data.earnedBadges
                         : merged.earnedBadges,
-                      points: typeof data.points === "number" ? data.points : merged.points,
+                      points:
+                        typeof data.points === "number" && Number.isFinite(data.points)
+                          ? data.points
+                          : merged.points,
                     };
                   } else {
-                    await setDoc(doc(db, "users", nextUser.uid), merged, { merge: true });
+                    const safeEmail = nextUser.emailVerified && nextUser.email ? nextUser.email : undefined;
+                    await setDoc(ref, {
+                      name: merged.displayName.slice(0, 100),
+                      displayName: merged.displayName.slice(0, 100),
+                      ...(safeEmail ? { email: safeEmail } : {}),
+                      photoURL: sanitizePhotoUrlForCloud(merged.photoURL),
+                      area: merged.district.slice(0, 120),
+                      district: merged.district.slice(0, 120),
+                      phone: merged.phone.slice(0, 25),
+                      bio: merged.bio.slice(0, 500),
+                      favorites: merged.favorites.slice(0, 100),
+                      earnedBadges: ["member"],
+                      points: 0,
+                      role: "member",
+                      createdAt: serverTimestamp(),
+                      updatedAt: serverTimestamp(),
+                    });
                   }
                 } catch {
                   // Keep resilient local profile if Firestore rules/network fail
@@ -182,13 +291,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               if (!cancelled) {
                 setProfile(merged);
                 persistProfile(merged);
+                await checkAdminForUser(nextUser);
               }
+            } else if (!cancelled) {
+              setIsAdmin(false);
+              setAdminChecked(true);
             }
             if (!cancelled) setLoading(false);
           })();
         });
       } catch {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setAdminChecked(true);
+        }
       }
     })();
 
@@ -196,18 +312,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       unsubscribe?.();
     };
-  }, []);
+  }, [checkAdminForUser]);
 
   const syncRemote = useCallback(async (uid: string, next: UserProfileState) => {
     if (!isFirebaseConfigured) return;
     try {
-      const [{ getFirebaseDb }, { doc, setDoc }] = await Promise.all([
+      const [{ getFirebaseDb }, { doc, serverTimestamp, updateDoc }] = await Promise.all([
         import("@/lib/firebase"),
         import("firebase/firestore"),
       ]);
       const db = getFirebaseDb();
       if (!db) return;
-      await setDoc(doc(db, "users", uid), next, { merge: true });
+      // Never write immutable fields (`role`, `email`, `createdAt`, `points`, `earnedBadges`) on owner update.
+      await updateDoc(doc(db, "users", uid), {
+        name: next.displayName.slice(0, 100),
+        displayName: next.displayName.slice(0, 100),
+        photoURL: sanitizePhotoUrlForCloud(next.photoURL),
+        area: next.district.slice(0, 120),
+        district: next.district.slice(0, 120),
+        phone: next.phone.slice(0, 25),
+        bio: next.bio.slice(0, 500),
+        favorites: next.favorites.slice(0, 100),
+        updatedAt: serverTimestamp(),
+      });
     } catch {
       // Non-fatal: local state remains updated
     }
@@ -362,6 +489,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     setUser(null);
+    setIsAdmin(false);
     toast.success("Signed out");
   }, []);
 
@@ -411,7 +539,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             : prev.earnedBadges;
         const next: UserProfileState = {
           ...prev,
-          points: prev.points + pointsDelta,
+          points: clampUserPoints(prev.points + pointsDelta),
           earnedBadges,
         };
         persistProfile(next);
@@ -430,6 +558,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const updateLocalReportStatus = useCallback((id: string, status: "open" | "reunited") => {
+    setLocalReports((prev) => {
+      const next = prev.map((item) => (item.id === id ? { ...item, status } : item));
+      persistReports(next);
+      return next;
+    });
+    toast.success(status === "reunited" ? "Marked as reunited!" : "Reopened rescue alert");
+  }, []);
+
+  const resetLocalData = useCallback(() => {
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.removeItem(PROFILE_STORAGE_KEY);
+        window.localStorage.removeItem(REPORTS_STORAGE_KEY);
+        window.localStorage.removeItem(LOCAL_VOLUNTEERS_KEY);
+        window.localStorage.removeItem(LOCAL_PLEDGES_KEY);
+        window.localStorage.removeItem(LOCAL_DONORS_KEY);
+        window.localStorage.removeItem(LOCAL_TRIBUTES_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    setProfile(DEFAULT_PROFILE);
+    setLocalReports([]);
+    toast.success("Local browser cache cleared");
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -437,6 +592,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localReports,
       loading,
       isConfigured: isFirebaseConfigured,
+      isAdmin,
+      adminChecked,
+      firebaseAdminReady,
+      refreshAdminStatus,
       signInWithGoogle,
       signInWithEmail,
       signUpWithEmail,
@@ -446,12 +605,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toggleFavorite,
       addImpact,
       addSubmittedReport,
+      updateLocalReportStatus,
+      resetLocalData,
     }),
     [
       user,
       profile,
       localReports,
       loading,
+      isAdmin,
+      adminChecked,
+      firebaseAdminReady,
+      refreshAdminStatus,
       signInWithGoogle,
       signInWithEmail,
       signUpWithEmail,
@@ -461,6 +626,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toggleFavorite,
       addImpact,
       addSubmittedReport,
+      updateLocalReportStatus,
+      resetLocalData,
     ],
   );
 

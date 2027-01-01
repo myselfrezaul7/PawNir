@@ -1,7 +1,11 @@
+import { FieldValue } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 import { saveAdoptionApplication } from "@/lib/adoption-pdf";
+import { getFirebaseAdmin, verifyFirebaseIdToken } from "@/lib/firebase-admin";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { adoptionApplicationSchema, sanitizeInput } from "@/lib/validation";
+
+export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "local";
@@ -43,10 +47,41 @@ export async function POST(req: Request) {
 
   saveAdoptionApplication(record);
 
+  let applicantUid: string | null = null;
+  if (req.headers.get("authorization")) {
+    const authRes = await verifyFirebaseIdToken(req);
+    if (authRes.ok) applicantUid = authRes.user.uid;
+  }
+
+  let persisted = false;
+  const admin = await getFirebaseAdmin();
+  if (admin) {
+    try {
+      await admin.db.collection("adoptions").doc(id).set({
+        id,
+        applicantUid,
+        animalId: record.animalId,
+        applicantName: record.applicantName,
+        phone: record.phone,
+        area: record.area,
+        hasPriorPets: record.hasPriorPets,
+        hasNettedWindows: typeof record.hasNettedWindows === "boolean" ? record.hasNettedWindows : null,
+        notes: record.notes ?? "",
+        status: "submitted",
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      persisted = true;
+    } catch {
+      // Keep PDF generation working cleanly even when Firestore isn't configured yet
+    }
+  }
+
   return NextResponse.json(
     {
       id: record.id,
       status: "submitted",
+      persisted,
       pdfUrl: `/api/adoptions/${record.id}/pdf`,
     },
     { status: 201 },

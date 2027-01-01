@@ -82,6 +82,7 @@ export const volunteerSchema = z.object({
   name: z.string().min(2).max(100),
   email: z.string().email().max(150),
   phone: z.string().min(6).max(25),
+  area: z.string().trim().min(2).max(100).optional(),
   role: z.enum(["general", "rescue", "foster", "transport", "media", "events"]),
   message: z.string().max(600).optional(),
 });
@@ -126,4 +127,35 @@ export const adminActionSchema = z.object({
   targetCollection: z.string().trim().min(2).max(64),
   targetId: z.string().trim().min(1).max(128),
   summary: z.string().trim().min(3).max(400),
+});
+
+export const adminRecordUpdateSchema = z.object({
+  collection: z.enum([
+    "volunteers",
+    "reports",
+    "bookings",
+    "adoptions",
+    "donor_requests",
+    "donations",
+    "memorials",
+    "users",
+  ]),
+  id: z.string().trim().min(1).max(128),
+  status: z.string().trim().min(2).max(32).optional(),
+  approved: z.boolean().optional(),
+  role: z.enum(["admin", "member"]).optional(),
+  note: z.string().trim().max(300).optional(),
+});
+
+export const adminRecordDeleteSchema = z.object({
+  collection: z.enum([
+    "volunteers",
+    "reports",
+    "adoptions",
+    "donor_requests",
+    "donations",
+    "memorials",
+  ]),
+  id: z.string().trim().min(1).max(128),
+  reason: z.string().trim().max(240).optional(),
 });

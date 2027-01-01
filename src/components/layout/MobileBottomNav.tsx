@@ -17,6 +17,7 @@ import {
   Home as HomeIcon,
   Info,
   Menu,
+  ShieldCheck,
   ShoppingBag,
   Stethoscope,
   User,
@@ -59,7 +60,7 @@ export function MobileBottomNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { locale, t, toggleLocale } = useLanguage();
-  const { user, profile } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const currentTab: MobileNavTab =
@@ -256,6 +257,27 @@ export function MobileBottomNav() {
               </span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
             </Link>
+
+            {isAdmin && (
+              <Link
+                href="/admin"
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-11 items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 transition-colors hover:bg-amber-500/15"
+              >
+                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-zinc-950">
+                  <ShieldCheck className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-bold text-foreground">
+                    Admin Console
+                  </span>
+                  <span className="block truncate text-[11px] text-muted-foreground">
+                    Queues, moderation &amp; CSV exports
+                  </span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+              </Link>
+            )}
 
             {/* Collapsible category groups */}
             {menuSections.map((section) => (
