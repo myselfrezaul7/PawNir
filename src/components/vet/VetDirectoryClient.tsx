@@ -551,7 +551,8 @@ function VetDirectoryClientInner({
                         rel="noopener noreferrer"
                         className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border border-border bg-background/85 px-1.5 text-[11px] font-semibold transition-colors hover:bg-muted sm:min-h-11 sm:px-2 sm:text-xs"
                       >
-                        <span className="truncate">{t.vetsUI.directions}</span>
+                        <span className="sm:hidden">{t.vetsDirectory.mapView}</span>
+                        <span className="hidden truncate sm:inline">{t.vetsUI.directions}</span>
                         <ExternalLink className="size-3 shrink-0" />
                       </a>
                     </div>

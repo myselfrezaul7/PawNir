@@ -533,7 +533,9 @@ function FostersClientInner({ initialQuery }: { initialQuery: string }) {
                               rel="noopener noreferrer"
                               className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border border-border bg-background/85 px-2 text-[11px] font-semibold text-foreground transition-colors hover:bg-muted sm:min-h-11 sm:text-xs"
                             >
-                              {t.fostersUI.directions} <ExternalLink className="size-3" />
+                              <span className="sm:hidden">{t.vetsDirectory.mapView}</span>
+                              <span className="hidden truncate sm:inline">{t.fostersUI.directions}</span>
+                              <ExternalLink className="size-3 shrink-0" />
                             </a>
                           </div>
                         </>
@@ -559,7 +561,8 @@ function FostersClientInner({ initialQuery }: { initialQuery: string }) {
                               className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border border-emerald-600/30 bg-emerald-600/10 px-1.5 text-[11px] font-semibold text-emerald-800 transition-colors hover:bg-emerald-600/20 sm:min-h-11 sm:px-2 sm:text-xs dark:text-emerald-300"
                             >
                               <MapPin className="size-3 shrink-0" />
-                              <span className="truncate">{t.fostersUI.pinMap}</span>
+                              <span className="sm:hidden">Pin</span>
+                              <span className="hidden truncate sm:inline">{t.fostersUI.pinMap}</span>
                             </button>
                             <a
                               href={foster.googleMapsUrl}
@@ -567,7 +570,8 @@ function FostersClientInner({ initialQuery }: { initialQuery: string }) {
                               rel="noopener noreferrer"
                               className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl bg-emerald-700 px-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-800 sm:min-h-11 sm:px-2 sm:text-xs dark:bg-emerald-600"
                             >
-                              <span className="truncate">{t.fostersUI.directions}</span>
+                              <span className="sm:hidden">{t.vetsDirectory.mapView}</span>
+                              <span className="hidden truncate sm:inline">{t.fostersUI.directions}</span>
                               <ExternalLink className="size-3 shrink-0" />
                             </a>
                           </div>

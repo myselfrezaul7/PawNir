@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Cat, CheckCircle2, Dog, FileText, MapPin } from "lucide-react";
+import { ArrowLeft, Bird, Cat, CheckCircle2, Dog, FileText, MapPin, Rabbit } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
 import { AdoptionApplyDialog } from "@/components/adopt/AdoptionApplyDialog";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
@@ -61,7 +61,15 @@ export default async function AdoptDetailPage({
       <article className="mt-6 max-w-3xl rounded-3xl border border-border/80 bg-surface p-6 sm:p-8">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-xs font-semibold capitalize">
-            {pet.species === "dog" ? <Dog className="size-3.5" /> : <Cat className="size-3.5" />}
+            {pet.species === "dog" ? (
+              <Dog className="size-3.5" />
+            ) : pet.species === "cat" ? (
+              <Cat className="size-3.5" />
+            ) : pet.species === "rabbit" ? (
+              <Rabbit className="size-3.5" />
+            ) : (
+              <Bird className="size-3.5" />
+            )}
             {pet.species}
           </span>
           <span className="rounded-full bg-emerald-600/12 px-3 py-1 text-xs font-semibold capitalize text-emerald-700 dark:text-emerald-300">

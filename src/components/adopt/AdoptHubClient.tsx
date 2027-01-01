@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   ArrowUpRight,
+  Bird,
   Cat,
   CheckCircle2,
   Clock,
@@ -12,13 +13,14 @@ import {
   Heart,
   HeartHandshake,
   MessageCircle,
+  Rabbit,
 } from "lucide-react";
 import { GlassTabs } from "@/components/liquid-glass";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { useAuth } from "@/contexts/AuthContext";
-import { ANIMALS, COMMUNITY_BRIDGES, type AnimalSpecies } from "@/data/animals";
+import { ANIMALS, COMMUNITY_BRIDGES } from "@/data/animals";
 
-type FilterSpecies = "all" | AnimalSpecies;
+type FilterSpecies = "all" | "dog" | "cat";
 
 const ADOPT_PILLARS = [
   {
@@ -134,8 +136,12 @@ export function AdoptHubClient() {
                     <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold capitalize">
                       {pet.species === "dog" ? (
                         <Dog className="size-3" />
-                      ) : (
+                      ) : pet.species === "cat" ? (
                         <Cat className="size-3" />
+                      ) : pet.species === "rabbit" ? (
+                        <Rabbit className="size-3" />
+                      ) : (
+                        <Bird className="size-3" />
                       )}
                       {pet.species}
                     </span>

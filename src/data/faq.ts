@@ -60,13 +60,18 @@ export const FAQ_SECTIONS: FaqSection[] = [
     items: [
       {
         id: "ku-1",
-        q: "What happened to Kuttawaala and Catwaala?",
-        a: "Both platforms have united under PawNir (pawnir.com) so rescues, 64-district vets, care guides, adoptions, and blood donors live in one fast mobile-first home. Both Facebook communities remain active.",
+        q: "Why did Kuttawaala and Catwaala unite under PawNir?",
+        a: "Combining both communities gives Bangladesh one faster, stronger network for street dogs and cats — bringing verified vets, shelters, free adoptions, rescue alerts, and care guides together on pawnir.com without splitting volunteers. Both Facebook communities remain active.",
       },
       {
         id: "ku-2",
         q: "Does PawNir sell pet food or medicine directly?",
-        a: "No. PetBhai.com is our external e-commerce partner for food and supplies — PawNir itself is strictly an animal safety, veterinary care, rescue, and community network.",
+        a: "No. PetBhai.com is our official external e-commerce partner for trusted pet food, litter, and essentials delivered across Bangladesh. PawNir links transparently to PetBhai.com and never processes retail checkout in-app.",
+      },
+      {
+        id: "ku-3",
+        q: "Do old Kuttawaala and Catwaala links still work?",
+        a: "Yes. Legacy routes redirect permanently (HTTP 301) to their new homes on pawnir.com (/dogs, /cats, /vets, and /guides) so bookmarks and search results stay intact.",
       },
     ],
   },

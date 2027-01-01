@@ -16,7 +16,7 @@ import { toast } from "@/components/liquid-glass/glass-toast";
 interface AdoptionApplyDialogProps {
   animalId: string;
   animalName: string;
-  species: "dog" | "cat";
+  species: "dog" | "cat" | "rabbit" | "bird";
 }
 
 export function AdoptionApplyDialog({ animalId, animalName, species }: AdoptionApplyDialogProps) {

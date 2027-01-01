@@ -1,7 +1,7 @@
 import adoptionListings from "../../data/adoption_listings.json";
 import type { LegacySource } from "./vets";
 
-export type AnimalSpecies = "dog" | "cat";
+export type AnimalSpecies = "dog" | "cat" | "rabbit" | "bird";
 export type AdoptionStatus = "open" | "adopted" | "fostered";
 
 export interface AnimalProfile {
@@ -24,7 +24,7 @@ export interface AnimalProfile {
 export interface HappyTailStory {
   id: string;
   petName: string;
-  species: AnimalSpecies;
+  species: "dog" | "cat";
   adopter: string;
   quote: string;
   area?: string;
@@ -32,10 +32,15 @@ export interface HappyTailStory {
   legacySource: LegacySource;
 }
 
+function parseSpecies(raw: string): AnimalSpecies {
+  if (raw === "cat" || raw === "rabbit" || raw === "bird") return raw;
+  return "dog";
+}
+
 const seedFromPawNir: AnimalProfile[] = adoptionListings.map((item) => ({
   id: item.id,
   name: item.name,
-  species: item.species === "cat" ? "cat" : "dog",
+  species: parseSpecies(item.species),
   breed: item.breed,
   age: item.age,
   gender: item.gender === "Male" || item.gender === "Female" ? item.gender : "Unknown",

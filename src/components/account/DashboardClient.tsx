@@ -290,7 +290,7 @@ export function DashboardClient() {
       </div>
 
       {/* Dynamic GlassTabs */}
-      <div className="max-w-full overflow-x-auto pb-0.5 sm:overflow-visible">
+      <div className="scrollbar-none max-w-full overflow-x-auto pb-0.5 sm:overflow-visible">
         <GlassTabs<DashboardTab>
           aria-label="Dashboard sections"
           value={tab}

@@ -6,42 +6,29 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
+  Bird,
   BookOpen,
   Cat,
   CheckCircle2,
   Dog,
   Droplets,
-  ExternalLink,
   Heart,
   HeartHandshake,
   Home as HomeIcon,
   MapPin,
-  Quote,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-  ShoppingBag,
-  Sparkles,
-  Star,
+  Phone,
+  Rabbit,
   Stethoscope,
-  Users,
 } from "lucide-react";
 import { GlassButton, GlassTabs } from "@/components/liquid-glass";
-import {
-  GlassAccordion,
-  GlassAccordionContent,
-  GlassAccordionItem,
-  GlassAccordionTrigger,
-} from "@/components/liquid-glass/glass-accordion";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { EmergencyFAB } from "@/components/layout/EmergencyFAB";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import { BeforeAfterSlider } from "@/components/home/BeforeAfterSlider";
 import { InstantSearch } from "@/components/home/InstantSearch";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { ANIMALS, COMMUNITY_BRIDGES, HAPPY_TAILS } from "@/data/animals";
+import { ANIMALS, HAPPY_TAILS, type AnimalSpecies } from "@/data/animals";
 import { BLOOD_DONORS } from "@/data/donors";
 import { FOSTER_STATS } from "@/data/fosters";
 import { CARE_RESOURCES } from "@/data/resources";
@@ -49,168 +36,15 @@ import { VET_STATS } from "@/data/vets";
 
 type SpeciesFilter = "all" | "dog" | "cat";
 
-type BentoCard = {
-  id: string;
-  href: string;
-  icon: typeof Stethoscope;
-  title: Record<SpeciesFilter, string>;
-  description: Record<SpeciesFilter, string>;
-  meta: Record<SpeciesFilter, string>;
-  tone: string;
-};
-
-const CORE_CARDS: BentoCard[] = [
-  {
-    id: "vets",
-    href: "/vets",
-    icon: Stethoscope,
-    title: {
-      all: "Verified Vets",
-      dog: "Canine Vets",
-      cat: "Feline Vets",
-    },
-    description: {
-      all: `${VET_STATS.totalClinics} clinics across ${VET_STATS.districtsCovered} districts with map & DLS 16358.`,
-      dog: `Trauma, rabies & spay/neuter hospitals across Bangladesh.`,
-      cat: `Feline-friendly clinics for Tricat vaccines & 24/7 emergencies.`,
-    },
-    meta: {
-      all: `${VET_STATS.emergencyCenters} emergency 24/7`,
-      dog: `${VET_STATS.bookableClinics} bookable partners`,
-      cat: `${VET_STATS.bookableClinics} bookable partners`,
-    },
-    tone: "bg-emerald-600/12 text-emerald-700 dark:text-emerald-300",
-  },
-  {
-    id: "adopt",
-    href: "/adopt",
-    icon: HeartHandshake,
-    title: {
-      all: "Free Adoption",
-      dog: "Adopt a Dog",
-      cat: "Adopt a Cat",
-    },
-    description: {
-      all: "Zero-fee screened rescues uniting 17K+ dog & 450K+ cat groups.",
-      dog: `${COMMUNITY_BRIDGES.dogs.followers}. Direct rescuer contact.`,
-      cat: `${COMMUNITY_BRIDGES.cats.followers}. Window-netting checks.`,
-    },
-    meta: {
-      all: `${ANIMALS.length} open rescues`,
-      dog: `${ANIMALS.filter((a) => a.species === "dog").length} dogs listed`,
-      cat: `${ANIMALS.filter((a) => a.species === "cat").length} cats listed`,
-    },
-    tone: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
-  },
-  {
-    id: "fosters",
-    href: "/fosters",
-    icon: HomeIcon,
-    title: {
-      all: "Fosters & Shelters",
-      dog: "Dog Shelters",
-      cat: "Cat Fosters",
-    },
-    description: {
-      all: `${FOSTER_STATS.total} Google Maps shelters & boarding homes in ${FOSTER_STATS.divisionsCovered} divisions.`,
-      dog: "Rescue shelters & temporary boarding across Bangladesh.",
-      cat: "Cage-free home fosters, cat hostels & recovery rooms.",
-    },
-    meta: {
-      all: `${FOSTER_STATS.sheltersCount} rescue shelters`,
-      dog: "Map & directions",
-      cat: "Map & directions",
-    },
-    tone: "bg-sky-600/12 text-sky-700 dark:text-sky-300",
-  },
-  {
-    id: "sos",
-    href: "/report",
-    icon: MapPin,
-    title: {
-      all: "Report SOS",
-      dog: "Dog SOS Alert",
-      cat: "Cat SOS Alert",
-    },
-    description: {
-      all: "4-step emergency report with map pin & 5 MB photo upload.",
-      dog: "Alert local rescuers about injured or missing street dogs.",
-      cat: "Report balcony falls, lost cats, or urgent street rescues.",
-    },
-    meta: {
-      all: "Live community feed",
-      dog: "Instant local alert",
-      cat: "Instant local alert",
-    },
-    tone: "bg-rose-600/12 text-rose-700 dark:text-rose-300",
-  },
-  {
-    id: "donors",
-    href: "/donors",
-    icon: Droplets,
-    title: {
-      all: "Blood Donors",
-      dog: "DEA 1.1 Donors",
-      cat: "A / B / AB Donors",
-    },
-    description: {
-      all: "Privacy-first blood compatibility matching with zero raw phones.",
-      dog: "Find DEA 1.1- universal & DEA 1.1+ compatible canine donors.",
-      cat: "Feline Type A, B & AB donor matching across Bangladesh.",
-    },
-    meta: {
-      all: `${BLOOD_DONORS.length} donor pets`,
-      dog: "Consent-mediated",
-      cat: "Consent-mediated",
-    },
-    tone: "bg-rose-500/12 text-rose-700 dark:text-rose-300",
-  },
-  {
-    id: "resources",
-    href: "/resources",
-    icon: BookOpen,
-    title: {
-      all: "Care Library",
-      dog: "Dog Care Guides",
-      cat: "Cat Care Guides",
-    },
-    description: {
-      all: "Checklists, safe diets, toxicity guides & emergency directories.",
-      dog: "New Dog Checklist & Deshi Dog Diet Guide for Bangladesh.",
-      cat: "New Kitten Checklist & Cat Nutrition / Toxicity Guide.",
-    },
-    meta: {
-      all: `${CARE_RESOURCES.length} verified guides`,
-      dog: "Free to read",
-      cat: "Free to read",
-    },
-    tone: "bg-stone-500/12 text-stone-700 dark:text-stone-300",
-  },
-];
-
-const HOME_FAQ = [
-  {
-    value: "united",
-    question: "Why did Kuttawaala and Catwaala unite under PawNir?",
-    answer:
-      "Combining both communities gives Bangladesh one faster, stronger network for street dogs and cats—bringing verified vets, shelters, free adoptions, rescue alerts, and care guides together without splitting volunteers.",
-  },
-  {
-    value: "links",
-    question: "Do old Kuttawaala and Catwaala links still work?",
-    answer:
-      "Yes. Legacy routes redirect permanently to their new homes on pawnir.com (/dogs, /cats, /vets, and /guides) so bookmarks and search results stay intact.",
-  },
-  {
-    value: "petbhai",
-    question: "Where can I buy pet food, litter, and essentials?",
-    answer:
-      "PetBhai.com is our official external e-commerce partner for trusted nutrition and accessories delivered across Bangladesh. PawNir links transparently to PetBhai and never processes retail checkout in-app.",
-  },
-];
+function SpeciesIcon({ species, className }: { species: AnimalSpecies; className?: string }) {
+  if (species === "dog") return <Dog className={className} />;
+  if (species === "cat") return <Cat className={className} />;
+  if (species === "rabbit") return <Rabbit className={className} />;
+  return <Bird className={className} />;
+}
 
 export function FlagshipFoundation() {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [species, setSpecies] = useState<SpeciesFilter>("all");
 
   useEffect(() => {
@@ -223,6 +57,89 @@ export function FlagshipFoundation() {
     }
   }, []);
 
+  const bentoCards = useMemo(() => {
+    const b = t.homePage.bento;
+    const isBn = locale === "bn";
+    const dogCount = ANIMALS.filter((a) => a.species === "dog").length;
+    const catCount = ANIMALS.filter((a) => a.species === "cat").length;
+    const formatCount = (n: number, suffix: string) =>
+      isBn ? `${n}${suffix}` : `${n} ${suffix}`;
+
+    return [
+      {
+        id: "vets",
+        href: "/vets",
+        icon: Stethoscope,
+        title: b.vetsTitle[species],
+        description: b.vetsDesc[species],
+        meta:
+          species === "all"
+            ? formatCount(VET_STATS.emergencyCenters, b.vetsMeta.all)
+            : formatCount(VET_STATS.bookableClinics, b.vetsMeta[species]),
+        tone: "bg-emerald-600/10 text-emerald-700 dark:bg-emerald-400/12 dark:text-emerald-300",
+      },
+      {
+        id: "adopt",
+        href: "/adopt",
+        icon: HeartHandshake,
+        title: b.adoptTitle[species],
+        description: b.adoptDesc[species],
+        meta:
+          species === "all"
+            ? formatCount(ANIMALS.length, b.adoptMeta.all)
+            : species === "dog"
+              ? formatCount(dogCount, b.adoptMeta.dog)
+              : formatCount(catCount, b.adoptMeta.cat),
+        tone: "bg-foreground/6 text-foreground/85",
+      },
+      {
+        id: "fosters",
+        href: "/fosters",
+        icon: HomeIcon,
+        title: b.fostersTitle[species],
+        description: b.fostersDesc[species],
+        meta:
+          species === "all"
+            ? formatCount(FOSTER_STATS.sheltersCount, b.fostersMeta.all)
+            : b.fostersMeta[species],
+        tone: "bg-foreground/6 text-foreground/85",
+      },
+      {
+        id: "sos",
+        href: "/report",
+        icon: MapPin,
+        title: b.sosTitle[species],
+        description: b.sosDesc[species],
+        meta: b.sosMeta[species],
+        tone: "bg-rose-600/10 text-rose-700 dark:bg-rose-400/12 dark:text-rose-300",
+      },
+      {
+        id: "donors",
+        href: "/donors",
+        icon: Droplets,
+        title: b.donorsTitle[species],
+        description: b.donorsDesc[species],
+        meta:
+          species === "all"
+            ? formatCount(BLOOD_DONORS.length, b.donorsMeta.all)
+            : b.donorsMeta[species],
+        tone: "bg-foreground/6 text-foreground/85",
+      },
+      {
+        id: "resources",
+        href: "/resources",
+        icon: BookOpen,
+        title: b.resourcesTitle[species],
+        description: b.resourcesDesc[species],
+        meta:
+          species === "all"
+            ? formatCount(CARE_RESOURCES.length, b.resourcesMeta.all)
+            : b.resourcesMeta[species],
+        tone: "bg-foreground/6 text-foreground/85",
+      },
+    ];
+  }, [locale, species, t.homePage.bento]);
+
   const featuredRescues = useMemo(() => {
     const pool = species === "all" ? ANIMALS : ANIMALS.filter((a) => a.species === species);
     return pool.slice(0, 4);
@@ -230,125 +147,158 @@ export function FlagshipFoundation() {
 
   const featuredStories = useMemo(() => {
     const pool =
-      species === "all"
-        ? HAPPY_TAILS.slice(0, 4)
-        : HAPPY_TAILS.filter((s) => s.species === species).slice(0, 4);
-    return pool;
+      species === "all" ? HAPPY_TAILS : HAPPY_TAILS.filter((s) => s.species === species);
+    return pool.slice(0, 3);
   }, [species]);
 
   return (
     <div className="min-h-dvh overflow-x-clip bg-background text-foreground">
       <SiteHeader />
 
-      <main className="mx-auto w-full max-w-6xl px-3.5 pb-28 pt-5 sm:px-8 sm:pt-10 md:pb-20">
-        {/* Band 1: Kuttawaala Split Hero + Liquid Glass */}
-        <section className="reveal-up grid w-full items-center gap-8 lg:grid-cols-12 lg:gap-12">
-          <div className="min-w-0 text-center lg:col-span-7 lg:text-left">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-[11px] font-semibold text-amber-900 sm:text-xs dark:text-amber-300">
-              <span className="size-2 rounded-full bg-amber-500 animate-pulse" />
-              {t.homePage.badge}
-            </div>
-
-            <h1 className="mt-4 break-words font-display text-[2.15rem] font-bold leading-[1.07] tracking-tight sm:mt-5 sm:text-5xl lg:text-[3.55rem]">
-              {t.homePage.heroTitle}{" "}
-              <span className="bg-gradient-to-r from-emerald-600 to-amber-500 bg-clip-text text-transparent">
-                {t.homePage.heroAccent}
-              </span>
-            </h1>
-
-            <p className="mx-auto mt-3.5 max-w-lg text-[13px] leading-relaxed text-muted-foreground sm:mt-4 sm:text-base lg:mx-0">
-              {t.homePage.heroSub}
+      <main className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-8 sm:pt-10 md:pb-20">
+        {/* Band 1: Subtle Editorial Monochrome Photo Hero + Live Search + Hairline Proof Strip */}
+        <section className="reveal-up pt-2 sm:pt-0">
+          {/* Mobile Full-Bleed Atmospheric Monochrome Header Photo */}
+          <div className="relative -mx-4 mb-5 aspect-[16/10] overflow-hidden bg-muted lg:hidden">
+            <Image
+              src="/hero-pawnir-editorial.webp"
+              alt="A cat and dog resting calmly together by a sunlit window"
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover object-center grayscale contrast-[1.03] brightness-[1.02] dark:brightness-[0.8] dark:contrast-[1.08]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent"
+            />
+            <p className="absolute bottom-3 left-4 text-[10px] font-medium uppercase tracking-[0.18em] text-foreground/75">
+              {t.homePage.photoCaption}
             </p>
-
-            <div className="mx-auto mt-5 w-full max-w-lg sm:mt-6 lg:mx-0">
-              <InstantSearch
-                label={t.hero.searchLabel}
-                placeholder={t.search.placeholder}
-                className="w-full"
-              />
-            </div>
-
-            {/* Kuttawaala Circular-Icon Pill CTAs */}
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:mt-6 sm:gap-3 lg:justify-start">
-              <Link
-                href="/adopt"
-                className="group inline-flex min-h-12 items-center gap-2.5 rounded-full bg-emerald-700 pl-3 pr-3 text-sm font-bold text-white shadow-lg shadow-emerald-700/20 transition-[transform,background-color] duration-200 hover:bg-emerald-800 active:scale-[0.98] dark:bg-emerald-600"
-              >
-                <span className="flex size-7 items-center justify-center rounded-full bg-white/20">
-                  <Heart className="size-3.5 fill-current" />
-                </span>
-                <span>{t.homePage.adoptBtn}</span>
-                <span className="flex size-7 items-center justify-center rounded-full bg-black/15 transition-transform duration-200 group-hover:translate-x-0.5">
-                  <ArrowRight className="size-3.5" />
-                </span>
-              </Link>
-
-              <GlassButton asChild className="min-h-12 px-5">
-                <Link href="/vets">
-                  <Stethoscope className="size-4 text-emerald-600 dark:text-emerald-400" />
-                  {t.homePage.findVetBtn}
-                </Link>
-              </GlassButton>
-
-              <Link
-                href="/report"
-                className="hidden min-h-12 items-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/10 px-4 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-500/15 sm:inline-flex dark:text-rose-300"
-              >
-                <MapPin className="size-4" />
-                {t.homePage.reportSosBtn}
-              </Link>
-            </div>
           </div>
 
-          {/* Kuttawaala aspect-[4/5] Showcase Frame + Floating Status Badge */}
-          <div className="relative mx-auto w-full max-w-[360px] min-w-0 sm:max-w-[400px] lg:col-span-5 lg:max-w-none">
-            <div className="glass-tile relative aspect-[4/4.2] w-full overflow-hidden rounded-[2rem] bg-muted/60 p-3 sm:aspect-[4/4.4]">
-              <div className="relative size-full overflow-hidden rounded-[1.5rem] bg-gradient-to-b from-amber-50/70 via-background to-emerald-50/60 dark:from-zinc-900 dark:via-zinc-900 dark:to-emerald-950/30">
-                <Image
-                  src="/hero-baby-stray-sleeping-vector.webp"
-                  alt="Rescued newborn Bangladeshi Deshi puppy and kitten sleeping safely together"
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 92vw, 440px"
-                  className="object-contain p-4 transition-transform duration-500 ease-out hover:scale-[1.02]"
+          <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+            {/* Editorial Copy + InstantSearch + Focused CTAs */}
+            <div className="min-w-0 lg:col-span-7">
+              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground sm:text-xs">
+                {t.homePage.editorialEyebrow}
+              </p>
+
+              <h1 className="mt-3 break-words font-display text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-foreground sm:mt-4 sm:text-5xl lg:text-[3.45rem]">
+                {t.homePage.editorialHeroTitle}
+              </h1>
+
+              <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-muted-foreground sm:mt-4 sm:text-base">
+                {t.homePage.editorialHeroSub}
+              </p>
+
+              <div className="mt-5 w-full max-w-lg sm:mt-6">
+                <InstantSearch
+                  label={t.hero.searchLabel}
+                  placeholder={t.search.placeholder}
+                  className="w-full"
                 />
               </div>
-            </div>
 
-            {/* Floating Live Counter Badge (positioned outside overflow-hidden so it never clips) */}
-            <div className="glass-tile absolute -bottom-4 inset-x-3 z-20 rounded-2xl px-3 py-2.5 shadow-lg sm:inset-x-5 sm:px-4 sm:py-3">
-              <div className="grid grid-cols-3 divide-x divide-border/70 text-center">
-                <div>
-                  <p className="font-display text-base font-bold leading-none tabular-nums sm:text-lg">
-                    {VET_STATS.totalClinics}
-                  </p>
-                  <p className="mt-1 text-[10px] font-medium text-muted-foreground">{t.homePage.statVets}</p>
-                </div>
-                <div>
-                  <p className="font-display text-base font-bold leading-none tabular-nums sm:text-lg">
-                    {FOSTER_STATS.total}
-                  </p>
-                  <p className="mt-1 text-[10px] font-medium text-muted-foreground">{t.homePage.statShelters}</p>
-                </div>
-                <div>
-                  <p className="font-display text-base font-bold leading-none tabular-nums text-emerald-700 sm:text-lg dark:text-emerald-400">
-                    {VET_STATS.districtsCovered}
-                  </p>
-                  <p className="mt-1 text-[10px] font-medium text-muted-foreground">{t.homePage.statDistricts}</p>
-                </div>
+              <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-6">
+                <Link
+                  href="/adopt"
+                  className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-foreground px-6 text-sm font-semibold text-background transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-[0.98]"
+                >
+                  <Heart className="size-4" />
+                  <span>{t.homePage.adoptBtn}</span>
+                  <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </Link>
+
+                <GlassButton asChild className="min-h-12 px-5">
+                  <Link href="/vets">
+                    <Stethoscope className="size-4 text-emerald-700 dark:text-emerald-400" />
+                    {t.homePage.findVetBtn}
+                  </Link>
+                </GlassButton>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground sm:text-sm">
+                <span>{t.homePage.emergencyInlineLabel}</span>
+                <Link
+                  href="/report"
+                  className="inline-flex min-h-9 items-center gap-1 font-medium text-rose-700 underline-offset-4 hover:underline dark:text-rose-400"
+                >
+                  {t.homePage.reportNow}
+                  <ArrowRight className="size-3.5" />
+                </Link>
+                <span aria-hidden="true" className="text-border">
+                  ·
+                </span>
+                <a
+                  href="tel:16358"
+                  className="inline-flex min-h-9 items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline"
+                >
+                  <Phone className="size-3.5 text-emerald-700 dark:text-emerald-400" />
+                  {t.homePage.callDlsInline}
+                </a>
               </div>
             </div>
+
+            {/* Desktop Subtle Framed Monochrome Film Photograph */}
+            <figure className="relative hidden lg:col-span-5 lg:block">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-muted ring-1 ring-border/70">
+                <Image
+                  src="/hero-pawnir-editorial.webp"
+                  alt="A cat and dog resting calmly together by a sunlit window"
+                  fill
+                  priority
+                  sizes="460px"
+                  className="object-cover object-center grayscale contrast-[1.03] brightness-[1.02] transition-transform duration-700 ease-out hover:scale-[1.02] dark:brightness-[0.8] dark:contrast-[1.08]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/28 via-transparent to-transparent"
+                />
+                <figcaption className="absolute bottom-3.5 left-4 text-[11px] font-medium uppercase tracking-[0.16em] text-white/90">
+                  {t.homePage.photoCaption}
+                </figcaption>
+              </div>
+            </figure>
           </div>
+
+          {/* Single Calm Hairline Proof Strip */}
+          <dl className="mt-9 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border/70 py-5 sm:mt-12 sm:grid-cols-4 sm:gap-y-0">
+            <div>
+              <dd className="font-display text-2xl font-bold tabular-nums tracking-tight sm:text-[1.75rem]">
+                {VET_STATS.totalClinics}
+              </dd>
+              <dt className="mt-0.5 text-xs text-muted-foreground">{t.homePage.statVets}</dt>
+            </div>
+            <div>
+              <dd className="font-display text-2xl font-bold tabular-nums tracking-tight sm:text-[1.75rem]">
+                {FOSTER_STATS.total}
+              </dd>
+              <dt className="mt-0.5 text-xs text-muted-foreground">{t.homePage.statShelters}</dt>
+            </div>
+            <div>
+              <dd className="font-display text-2xl font-bold tabular-nums tracking-tight sm:text-[1.75rem]">
+                {VET_STATS.districtsCovered}
+              </dd>
+              <dt className="mt-0.5 text-xs text-muted-foreground">{t.homePage.statDistricts}</dt>
+            </div>
+            <div>
+              <dd className="font-display text-2xl font-bold tabular-nums tracking-tight sm:text-[1.75rem]">
+                547K+
+              </dd>
+              <dt className="mt-0.5 text-xs text-muted-foreground">{t.homePage.statCommunity}</dt>
+            </div>
+          </dl>
         </section>
 
-        {/* Band 2: 6-Card Unified Platform Bento — 2 Side-by-Side on Mobile */}
-        <section id="platform" className="cv-auto mt-12 sm:mt-20">
-          <div className="flex flex-col items-start justify-between gap-3.5 sm:flex-row sm:items-end">
+        {/* Band 2: Unified Platform Bento — 2-col Mobile / 3-col Desktop, 100% EN/BN */}
+        <section id="platform" className="cv-auto mt-14 sm:mt-20">
+          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground sm:text-xs">
                 {t.homePage.networkEyebrow}
               </p>
-              <h2 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+              <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight sm:text-3xl">
                 {t.homePage.networkTitle}
               </h2>
             </div>
@@ -367,14 +317,14 @@ export function FlagshipFoundation() {
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:gap-4 lg:grid-cols-3">
-            {CORE_CARDS.map((card, idx) => {
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4 lg:grid-cols-3">
+            {bentoCards.map((card) => {
               const Icon = card.icon;
               return (
                 <Link
                   key={card.id}
                   href={card.href}
-                  className={`glass-tile gpu-card reveal-up stagger-${idx + 1} group flex min-w-0 flex-col justify-between rounded-2xl p-3.5 sm:rounded-3xl sm:p-5`}
+                  className="gpu-card group flex min-w-0 flex-col justify-between rounded-2xl border border-border/75 bg-surface/85 p-4 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-foreground/25 sm:rounded-3xl sm:p-5"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -385,15 +335,15 @@ export function FlagshipFoundation() {
                       </span>
                       <ArrowUpRight className="size-4 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />
                     </div>
-                    <h3 className="mt-3 font-display text-sm font-bold leading-snug tracking-tight sm:mt-4 sm:text-lg">
-                      {card.title[species]}
+                    <h3 className="mt-3.5 font-display text-sm font-bold leading-snug tracking-tight sm:mt-4 sm:text-lg">
+                      {card.title}
                     </h3>
-                    <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground sm:mt-1.5 sm:line-clamp-3 sm:text-sm">
-                      {card.description[species]}
+                    <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground sm:mt-1.5 sm:text-sm">
+                      {card.description}
                     </p>
                   </div>
-                  <p className="mt-3 border-t border-border/60 pt-2.5 text-[10px] font-semibold text-foreground/80 sm:mt-4 sm:pt-3 sm:text-xs">
-                    {card.meta[species]}
+                  <p className="mt-3.5 border-t border-border/60 pt-2.5 text-[10px] font-medium text-foreground/75 sm:mt-4 sm:pt-3 sm:text-xs">
+                    {card.meta}
                   </p>
                 </Link>
               );
@@ -401,397 +351,149 @@ export function FlagshipFoundation() {
           </div>
         </section>
 
-        {/* Band 3: Featured Rescues & Kuttawaala Rehoming Pathways */}
-        <section className="cv-auto mt-12 sm:mt-20">
-          <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
-            <div>
-              <p className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                {t.homePage.featuredEyebrow}
-              </p>
-              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight sm:text-4xl">
-                {t.homePage.featuredTitle}{" "}
-                <span className="bg-gradient-to-r from-emerald-600 to-amber-500 bg-clip-text text-transparent">
-                  {t.homePage.featuredAccent}
-                </span>
-              </h2>
-            </div>
-            <Link
-              href="/adopt"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-            >
-              {t.homePage.adoptionHub} <ArrowRight className="size-4" />
-            </Link>
-          </div>
-
-          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:gap-4 lg:grid-cols-4">
-            {featuredRescues.map((pet) => (
+        {/* Band 3: Adoptable Rescues, Quiet Happy Tails & Subtle Partner Strip */}
+        <section className="cv-auto mt-14 space-y-12 sm:mt-20 sm:space-y-14">
+          {/* Featured Rescues */}
+          <div>
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground sm:text-xs">
+                  {t.homePage.featuredEyebrow}
+                </p>
+                <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+                  {t.homePage.featuredTitle} {t.homePage.featuredAccent}
+                </h2>
+              </div>
               <Link
-                key={pet.id}
-                href={`/adopt/${pet.id}`}
-                className="glass-tile gpu-card group flex min-w-0 flex-col justify-between rounded-2xl p-3.5 sm:rounded-3xl sm:p-5"
+                href="/adopt"
+                className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline"
               >
-                <div>
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold capitalize">
-                      {pet.species === "dog" ? (
-                        <Dog className="size-3" />
-                      ) : (
-                        <Cat className="size-3" />
-                      )}
-                      {pet.species}
-                    </span>
-                    <span className="truncate text-[10px] font-medium text-muted-foreground">
-                      {pet.area}
-                    </span>
-                  </div>
-                  <h3 className="mt-2.5 font-display text-base font-bold group-hover:text-emerald-700 sm:text-lg dark:group-hover:text-emerald-400">
-                    {pet.name}
-                  </h3>
-                  <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-muted-foreground">
-                    {pet.breed} · {pet.age}
-                  </p>
-                </div>
-                <div className="mt-3 flex items-center gap-2 border-t border-border/60 pt-2.5 text-[10px] text-muted-foreground">
-                  {pet.vaccinated && (
-                    <span className="inline-flex items-center gap-0.5">
-                      <CheckCircle2 className="size-3 text-emerald-600" /> Vax
-                    </span>
-                  )}
-                  <span className="ml-auto font-semibold text-emerald-700 dark:text-emerald-400">
-                    {t.homePage.viewArrow}
-                  </span>
-                </div>
+                {t.homePage.adoptionHub} <ArrowRight className="size-4" />
               </Link>
-            ))}
-          </div>
-
-          {/* Kuttawaala Dual-Pathway Card */}
-          <div className="glass-tile mt-8 rounded-3xl p-5 sm:p-8 md:p-10">
-            <div className="mx-auto mb-6 max-w-2xl text-center sm:mb-8">
-              <h3 className="font-display text-xl font-bold tracking-tight sm:text-3xl">
-                {t.homePage.dualTitle}
-              </h3>
-              <p className="mt-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                {t.homePage.dualSub}
-              </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-5">
-              <div className="flex flex-col justify-between rounded-2xl border border-border/80 bg-background/80 p-3.5 sm:p-6">
-                <div className="space-y-2.5">
-                  <div className="flex size-10 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 sm:size-12 dark:text-emerald-400">
-                    <Search className="size-5 sm:size-6" />
-                  </div>
-                  <h4 className="font-display text-sm font-bold sm:text-xl">
-                    {t.homePage.lookingAdoptTitle}
-                  </h4>
-                  <p className="text-[11px] leading-relaxed text-muted-foreground sm:text-sm">
-                    {t.homePage.lookingAdoptDesc}
-                  </p>
-                </div>
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-7 sm:gap-4 lg:grid-cols-4">
+              {featuredRescues.map((pet) => (
                 <Link
-                  href="/adopt"
-                  className="mt-4 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 sm:min-h-11 sm:text-sm dark:bg-emerald-600"
+                  key={pet.id}
+                  href={`/adopt/${pet.id}`}
+                  className="gpu-card group flex min-w-0 flex-col justify-between rounded-2xl border border-border/75 bg-surface/85 p-3.5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-foreground/25 sm:rounded-3xl sm:p-5"
                 >
-                  {t.homePage.browseRescues} <ArrowRight className="size-3.5" />
-                </Link>
-              </div>
-
-              <div className="flex flex-col justify-between rounded-2xl border border-border/80 bg-background/80 p-3.5 sm:p-6">
-                <div className="space-y-2.5">
-                  <div className="flex size-10 items-center justify-center rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-700 sm:size-12 dark:text-amber-400">
-                    <HeartHandshake className="size-5 sm:size-6" />
-                  </div>
-                  <h4 className="font-display text-sm font-bold sm:text-xl">
-                    {t.homePage.rehomeTitle}
-                  </h4>
-                  <p className="text-[11px] leading-relaxed text-muted-foreground sm:text-sm">
-                    {t.homePage.rehomeDesc}
-                  </p>
-                </div>
-                <Link
-                  href="/community"
-                  className="mt-4 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-surface px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted sm:min-h-11 sm:text-sm"
-                >
-                  {t.homePage.postGroups} <ExternalLink className="size-3.5" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Band 4: Kuttawaala PromoPetBhai Dark-Purple Card */}
-        <section className="cv-auto mt-12 sm:mt-20">
-          <div className="relative overflow-hidden rounded-3xl border border-purple-500/25 bg-gradient-to-br from-zinc-900 via-zinc-900 to-purple-950/90 p-5 text-center text-white shadow-lg sm:p-10 md:p-12">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-purple-500/20 blur-3xl"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-24 -left-24 size-72 rounded-full bg-fuchsia-500/15 blur-3xl"
-            />
-
-            <div className="relative z-10 mx-auto flex max-w-2xl flex-col items-center space-y-4">
-              <span className="inline-flex items-center gap-2 rounded-full border border-purple-400/25 bg-purple-500/15 px-3.5 py-1 text-xs font-semibold text-purple-200">
-                <Sparkles className="size-3.5" />
-                {t.homePage.partnerBadge}
-              </span>
-              <h2 className="font-display text-2xl font-bold tracking-tight sm:text-4xl">
-                <span className="bg-gradient-to-r from-purple-300 via-fuchsia-300 to-pink-300 bg-clip-text text-transparent">
-                  PetBhai.com
-                </span>
-              </h2>
-              <p className="max-w-xl text-[13px] leading-relaxed text-zinc-300 sm:text-base">
-                {t.homePage.partnerDesc}
-              </p>
-              <a
-                href="https://www.petbhai.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group inline-flex min-h-12 items-center gap-2.5 rounded-full bg-gradient-to-b from-purple-500 to-purple-600 px-6 text-sm font-semibold text-white shadow-[0_6px_18px_-4px_rgba(147,51,234,0.45),inset_0_1px_0_rgba(255,255,255,0.25)] transition-[transform,background-color] duration-150 hover:from-purple-400 hover:to-purple-600 active:scale-[0.98]"
-              >
-                <ShoppingBag className="size-4" />
-                <span>{t.homePage.explorePetbhai}</span>
-                <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </a>
-            </div>
-          </div>
-        </section>
-
-        {/* Band 5: Happy Tails (Kuttawaala Quote Header + 2-col Mobile Cards) */}
-        <section id="stories" className="cv-auto mt-12 sm:mt-20">
-          <div className="mb-8 text-center sm:mb-10">
-            <div className="mx-auto mb-3 inline-flex rounded-2xl border border-amber-500/25 bg-amber-500/10 p-2.5 text-amber-600 dark:text-amber-400">
-              <Quote className="size-5 sm:size-6" />
-            </div>
-            <h2 className="font-display text-2xl font-bold tracking-tight sm:text-4xl">
-              {t.homePage.happyTailsTitle}
-            </h2>
-            <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">
-              {t.homePage.happyTailsSub}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
-            {featuredStories.map((story) => (
-              <article
-                key={story.id}
-                className="glass-tile gpu-card flex flex-col justify-between rounded-2xl p-3.5 sm:rounded-3xl sm:p-5"
-              >
-                <div>
-                  <div className="mb-2 flex items-center justify-between gap-1">
-                    <div className="flex items-center gap-0.5">
-                      {[0, 1, 2, 3, 4].map((i) => (
-                        <Star
-                          key={i}
-                          className="size-3 fill-amber-400 text-amber-400"
-                          aria-hidden="true"
-                        />
-                      ))}
+                  <div>
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium capitalize text-foreground/85">
+                        <SpeciesIcon species={pet.species} className="size-3" />
+                        {pet.species}
+                      </span>
+                      <span className="truncate text-[10px] text-muted-foreground">{pet.area}</span>
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-600/12 px-1.5 py-0.5 text-[10px] font-semibold capitalize text-emerald-700 dark:text-emerald-300">
-                      <ShieldCheck className="size-2.5" /> {story.species}
+                    <h3 className="mt-3 font-display text-base font-bold group-hover:underline sm:text-lg">
+                      {pet.name}
+                    </h3>
+                    <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground sm:text-xs">
+                      {pet.breed} · {pet.age}
+                    </p>
+                  </div>
+                  <div className="mt-3 flex items-center gap-2 border-t border-border/60 pt-2.5 text-[10px] text-muted-foreground sm:text-xs">
+                    {pet.vaccinated && (
+                      <span className="inline-flex items-center gap-1">
+                        <CheckCircle2 className="size-3 text-emerald-700 dark:text-emerald-400" />
+                        Vax
+                      </span>
+                    )}
+                    <span className="ml-auto font-medium text-foreground">
+                      {t.homePage.viewArrow}
                     </span>
                   </div>
-                  <p className="line-clamp-4 text-[11px] italic leading-relaxed text-muted-foreground sm:text-sm">
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Quiet Editorial Happy Tails Strip */}
+          <div id="stories">
+            <div className="mb-5 flex flex-col gap-1 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
+              <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+                {t.homePage.happyTailsTitle}
+              </h2>
+              <p className="text-xs text-muted-foreground sm:text-sm">
+                {t.homePage.happyTailsSub}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-8">
+              {featuredStories.map((story) => (
+                <blockquote
+                  key={story.id}
+                  className="flex flex-col justify-between border-t border-border/70 pt-4"
+                >
+                  <p className="text-sm leading-relaxed text-foreground/85">
                     &ldquo;{story.quote}&rdquo;
                   </p>
-                </div>
-                <div className="mt-3 border-t border-border/60 pt-2.5">
-                  <p className="truncate text-xs font-bold text-foreground">{story.adopter}</p>
-                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <footer className="mt-3 text-xs text-muted-foreground">
+                    <span className="font-semibold text-foreground">{story.adopter}</span> ·{" "}
                     {t.stories.adopterPrefix} {story.petName}
-                  </p>
-                </div>
-              </article>
-            ))}
+                  </footer>
+                </blockquote>
+              ))}
+            </div>
+          </div>
+
+          {/* Slim Editorial External Partner Bar (PetBhai.com) */}
+          <div className="flex flex-col gap-4 rounded-2xl border border-border/80 bg-surface/75 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+            <div className="min-w-0">
+              <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground sm:text-xs">
+                {t.homePage.partnerBadge}
+              </p>
+              <p className="mt-1 text-sm text-foreground/85">
+                <strong className="font-display font-bold text-foreground">PetBhai.com</strong> —{" "}
+                {t.homePage.partnerDesc}
+              </p>
+            </div>
+            <a
+              href="https://www.petbhai.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-background px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              <span>{t.homePage.explorePetbhai}</span>
+              <ArrowUpRight className="size-4" />
+            </a>
           </div>
         </section>
 
-        {/* Band 6: Kuttawaala Incredible Transformations */}
-        <section className="cv-auto mt-12 sm:mt-20">
-          <div className="mb-8 text-center sm:mb-10">
-            <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-              <Sparkles className="size-3.5" />
-              {t.homePage.miraclesBadge}
-            </div>
-            <h2 className="font-display text-2xl font-bold tracking-tight sm:text-4xl">
-              {t.homePage.transformTitle}{" "}
-              <span className="bg-gradient-to-r from-amber-500 to-emerald-600 bg-clip-text text-transparent">
-                {t.homePage.transformAccent}
-              </span>
-            </h2>
-            <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">
-              {t.homePage.transformSub}
-            </p>
-          </div>
-
-          <div className="mx-auto grid max-w-5xl items-center gap-6 md:grid-cols-2 md:gap-10">
-            <div className="order-2 space-y-5 md:order-1">
-              <div className="space-y-3">
-                <div className="flex items-center gap-3.5">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400">
-                    <ShieldAlert className="size-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-display text-base font-bold sm:text-lg">
-                      {t.homePage.theRescue}
-                    </h3>
-                    <p className="text-xs text-muted-foreground sm:text-sm">
-                      {t.homePage.theRescueDesc}
-                    </p>
-                  </div>
-                </div>
-                <div className="ml-5 h-8 w-px bg-border" aria-hidden="true" />
-                <div className="flex items-center gap-3.5">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
-                    <HomeIcon className="size-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-display text-base font-bold sm:text-lg">
-                      {t.homePage.theRecovery}
-                    </h3>
-                    <p className="text-xs text-muted-foreground sm:text-sm">
-                      {t.homePage.theRecoveryDesc}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="glass-tile rounded-2xl p-5">
-                <p className="text-xs italic leading-relaxed text-muted-foreground sm:text-sm">
-                  &ldquo;We found Shonai weak and shivering near our street. With guidance from the
-                  Kuttawaala community and a local vet, she recovered completely. She&apos;s now the
-                  heart of our home!&rdquo;
-                </p>
-                <p className="mt-2.5 text-xs font-semibold text-foreground">
-                  — Rupa, Adopter (রুপা)
-                </p>
-              </div>
-            </div>
-
-            <div className="order-1 md:order-2">
-              <BeforeAfterSlider caption={t.stories.sliderHint} />
-            </div>
-          </div>
-        </section>
-
-        {/* Band 7: Kuttawaala Our Mission & Impact (2-col Mobile / 4-col Desktop) */}
-        <section className="cv-auto mt-12 text-center sm:mt-20">
+        {/* Band 4: Single Calm Closing Invitation */}
+        <section className="cv-auto mt-14 border-t border-border/70 pt-10 text-center sm:mt-20 sm:pt-14">
           <div className="mx-auto max-w-2xl">
-            <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
-              <Sparkles className="size-3.5" />
-              {t.homePage.missionBadge}
-            </div>
             <h2 className="font-display text-2xl font-bold tracking-tight sm:text-4xl">
-              {t.homePage.missionTitle}
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
-              {t.homePage.missionSub}
-            </p>
-          </div>
-
-          <div className="mt-7 grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
-            {[
-              {
-                icon: Users,
-                count: "547K+",
-                label: t.homePage.statReach,
-                tone: "border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400",
-              },
-              {
-                icon: Stethoscope,
-                count: `${VET_STATS.totalClinics}`,
-                label: t.homePage.statVets64,
-                tone: "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-              },
-              {
-                icon: HomeIcon,
-                count: `${FOSTER_STATS.total}`,
-                label: t.homePage.statSheltersFosters,
-                tone: "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400",
-              },
-              {
-                icon: Heart,
-                count: "100%",
-                label: t.homePage.statFree,
-                tone: "border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400",
-              },
-            ].map((stat) => {
-              const Icon = stat.icon;
-              return (
-                <div
-                  key={stat.label}
-                  className="glass-tile gpu-card rounded-2xl p-4 sm:rounded-3xl sm:p-6"
-                >
-                  <div
-                    className={`mx-auto mb-3 flex size-11 items-center justify-center rounded-2xl border ${stat.tone}`}
-                  >
-                    <Icon className="size-5" />
-                  </div>
-                  <p className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-                    {stat.count}
-                  </p>
-                  <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs">
-                    {stat.label}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Band 8: Kuttawaala Ready to Make a Difference CTA + Quick Answers FAQ */}
-        <section className="cv-auto mt-12 space-y-8 sm:mt-20 sm:space-y-10">
-          <div className="glass-tile mx-auto max-w-4xl rounded-3xl p-5 text-center sm:p-12 md:p-14">
-            <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-              <span className="relative flex size-2">
-                <span className="absolute inline-flex size-full animate-pulse rounded-full bg-emerald-500 opacity-60" />
-                <span className="relative inline-flex size-2 rounded-full bg-emerald-600" />
-              </span>
-              {t.homePage.readyBadge}
-            </div>
-
-            <h2 className="mt-5 font-display text-2xl font-bold tracking-tight sm:text-4xl md:text-5xl">
               {t.homePage.readyTitle}
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+            <p className="mx-auto mt-2.5 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
               {t.homePage.readySub}
             </p>
 
-            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link
-                href="/adopt"
-                className="group inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full bg-emerald-700 px-6 text-sm font-bold text-white shadow-lg shadow-emerald-700/20 transition-colors hover:bg-emerald-800 sm:w-auto dark:bg-emerald-600"
-              >
-                <Heart className="size-4 fill-current" />
-                <span>{t.homePage.adoptBtn}</span>
-                <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </Link>
+            <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
                 href="/volunteer"
-                className="group inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full border border-border bg-background/85 px-6 text-sm font-bold text-foreground transition-colors hover:bg-muted sm:w-auto"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-6 text-sm font-semibold text-background transition-opacity hover:opacity-90 sm:w-auto"
               >
-                <HeartHandshake className="size-4 text-amber-600 dark:text-amber-400" />
+                <HeartHandshake className="size-4" />
                 <span>{t.homePage.becomeVolunteer}</span>
-                <ArrowUpRight className="size-4 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />
+              </Link>
+              <Link
+                href="/donate"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-border bg-surface px-6 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:w-auto"
+              >
+                <Heart className="size-4" />
+                <span>{t.footerUI.supportPaws}</span>
+              </Link>
+              <Link
+                href="/faq"
+                className="inline-flex min-h-11 items-center gap-1 px-3 text-sm font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+              >
+                {t.homePage.viewAllStories} <ArrowRight className="size-4" />
               </Link>
             </div>
-          </div>
-
-          <div>
-            <h2 className="mb-4 font-display text-2xl font-bold tracking-tight">
-              {t.homePage.quickAnswers}
-            </h2>
-            <GlassAccordion variant="tiles" defaultValue={["united"]}>
-              {HOME_FAQ.map((item) => (
-                <GlassAccordionItem key={item.value} value={item.value}>
-                  <GlassAccordionTrigger>{item.question}</GlassAccordionTrigger>
-                  <GlassAccordionContent>{item.answer}</GlassAccordionContent>
-                </GlassAccordionItem>
-              ))}
-            </GlassAccordion>
           </div>
         </section>
       </main>
