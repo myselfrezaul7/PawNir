@@ -401,7 +401,7 @@ function FostersClientInner({ initialQuery }: { initialQuery: string }) {
                 return (
                   <article
                     key={foster.id}
-                    className="glass-tile gpu-card cv-auto flex h-full min-w-0 flex-col justify-between rounded-2xl p-3 sm:rounded-3xl sm:p-5"
+                    className="glass-tile gpu-card cv-auto flex h-full min-w-0 flex-col justify-between rounded-[24px] p-3 sm:rounded-[28px] sm:p-5"
                   >
                     <div className="min-w-0">
                       {/* Top Metadata Row */}

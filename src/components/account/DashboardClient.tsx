@@ -28,7 +28,7 @@ import {
   Trash2,
   Zap,
 } from "lucide-react";
-import { GlassButton, GlassTabs } from "@/components/liquid-glass";
+import { GlassButton, GlassCard, GlassTabs } from "@/components/liquid-glass";
 import {
   GlassDialog,
   GlassDialogContent,
@@ -492,7 +492,7 @@ export function DashboardClient() {
                 </span>
               )}
               <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-xs font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
-                Edit
+                {t.dashboardUI.editPhoto}
               </span>
             </button>
 
@@ -522,7 +522,7 @@ export function DashboardClient() {
 
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                 <GlassButton type="button" onClick={openEdit} className="min-h-10 px-4 text-xs sm:text-sm">
-                  <Edit3 className="size-3.5" /> Edit Profile
+                  <Edit3 className="size-3.5" /> {t.dashboardUI.editProfile}
                 </GlassButton>
                 {user ? (
                   <GlassButton
@@ -530,7 +530,7 @@ export function DashboardClient() {
                     onClick={() => void signOut()}
                     className="min-h-10 px-4 text-xs sm:text-sm"
                   >
-                    <LogOut className="size-3.5" /> Sign Out
+                    <LogOut className="size-3.5" /> {t.dashboardUI.signOut}
                   </GlassButton>
                 ) : (
                   <GlassButton
@@ -539,49 +539,59 @@ export function DashboardClient() {
                     onClick={() => void signInWithGoogle()}
                     className="min-h-10 bg-foreground px-4 text-xs text-background hover:opacity-90 sm:text-sm"
                   >
-                    <LogIn className="size-3.5" /> Login with Google
+                    <LogIn className="size-3.5" /> {t.dashboardUI.loginWithGoogle}
                   </GlassButton>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Rescue Rank Progress Ring */}
-          <div className="flex items-center justify-center gap-3.5 rounded-2xl border border-border/70 bg-background/60 px-4 py-3 sm:shrink-0">
-            <svg viewBox="0 0 60 60" className="size-14 shrink-0 -rotate-90" aria-hidden="true">
-              <circle
-                cx="30"
-                cy="30"
-                r="24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="5"
-                className="text-border"
-              />
-              <circle
-                cx="30"
-                cy="30"
-                r="24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="5"
-                strokeLinecap="round"
-                strokeDasharray={ringCircumference}
-                strokeDashoffset={ringOffset}
-                className="text-emerald-600 transition-[stroke-dashoffset] duration-700 dark:text-emerald-400"
-              />
-            </svg>
-            <div className="min-w-0 text-left">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                Rescue Rank
-              </p>
-              <p className="font-display text-base font-bold leading-snug text-foreground">
-                {rank.name}
-              </p>
-              <p className="text-xs tabular-nums text-muted-foreground">
-                {rank.remaining > 0 ? `${rank.remaining} pts to next tier` : "Top rank reached"}
-              </p>
-            </div>
+          {/* Rescue Rank Progress Ring — focal WebGL2 GlassCard over subtle ambient glow */}
+          <div className="relative sm:shrink-0">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-2 rounded-[30px] bg-gradient-to-br from-emerald-500/20 via-transparent to-amber-500/20 blur-xl dark:from-emerald-400/25 dark:to-amber-400/20"
+            />
+            <GlassCard
+              surface="hybrid"
+              tintAmount="default"
+              className="relative flex items-center justify-center gap-3.5 rounded-[24px] px-4 py-3.5 sm:shrink-0"
+            >
+              <svg viewBox="0 0 60 60" className="size-14 shrink-0 -rotate-90" aria-hidden="true">
+                <circle
+                  cx="30"
+                  cy="30"
+                  r="24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="5"
+                  className="text-border"
+                />
+                <circle
+                  cx="30"
+                  cy="30"
+                  r="24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringOffset}
+                  className="text-emerald-600 transition-[stroke-dashoffset] duration-700 dark:text-emerald-400"
+                />
+              </svg>
+              <div className="min-w-0 text-left">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                  {t.dashboardUI.rescueRank}
+                </p>
+                <p className="font-display text-base font-bold leading-snug text-foreground">
+                  {rank.name}
+                </p>
+                <p className="text-xs tabular-nums text-muted-foreground">
+                  {rank.remaining > 0 ? `${rank.remaining} pts to next tier` : "Top rank reached"}
+                </p>
+              </div>
+            </GlassCard>
           </div>
         </div>
       </section>

@@ -23,6 +23,7 @@ import {
   Stethoscope,
   X,
 } from "lucide-react";
+import { openGlobalSearch } from "@/components/shared/GlobalSearchModal";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { SearchCategory, SearchEntry } from "@/lib/search-index";
 
@@ -337,20 +338,18 @@ export function InstantSearch({
       className={`relative w-full ${className}`}
     >
       <div
-        className={`relative flex min-h-14 items-center gap-2 rounded-2xl border bg-surface/95 px-3 shadow-lg shadow-black/5 transition-[border-color,box-shadow] duration-200 sm:rounded-full ${
-          open
-            ? "border-emerald-600/50 ring-4 ring-emerald-600/10"
-            : "border-border/90"
+        className={`glass-tile relative flex min-h-12 items-center gap-2 rounded-full px-3.5 transition-[border-color,box-shadow] duration-200 focus-within:border-emerald-600/45 focus-within:ring-4 focus-within:ring-emerald-600/10 ${
+          open ? "border-emerald-600/45 ring-4 ring-emerald-600/10" : ""
         }`}
       >
         {loadingIndex ? (
           <Loader2
-            className="size-5 shrink-0 animate-spin text-emerald-700 dark:text-emerald-400"
+            className="size-4.5 shrink-0 animate-spin text-emerald-700 dark:text-emerald-400"
             aria-hidden="true"
           />
         ) : (
           <Search
-            className="size-5 shrink-0 text-emerald-700 dark:text-emerald-400"
+            className="size-4.5 shrink-0 text-emerald-700 dark:text-emerald-400"
             aria-hidden="true"
           />
         )}
@@ -386,7 +385,7 @@ export function InstantSearch({
           }}
           onKeyDown={handleKeyDown}
           placeholder={effectivePlaceholder}
-          className="min-h-14 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+          className="min-h-12 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 placeholder:text-muted-foreground sm:text-sm [&::-webkit-search-cancel-button]:hidden"
         />
         {hasQuery && (
           <button
@@ -397,21 +396,29 @@ export function InstantSearch({
               setActiveIndex(0);
               inputRef.current?.focus();
             }}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className="size-4" />
           </button>
         )}
         <button
+          type="button"
+          onClick={openGlobalSearch}
+          aria-label="Open command search"
+          className="hidden shrink-0 items-center rounded-md border border-border/80 bg-muted/70 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:inline-flex"
+        >
+          {t.dashboardUI.searchShortcut}
+        </button>
+        <button
           type="submit"
-          className="hidden min-h-10 shrink-0 items-center justify-center rounded-full bg-foreground px-4 text-xs font-semibold text-background transition-[transform,background-color] duration-150 hover:opacity-90 active:scale-95 sm:inline-flex"
+          className="hidden min-h-9 shrink-0 items-center justify-center rounded-full bg-foreground px-4 text-xs font-semibold text-background transition-[transform,background-color] duration-150 hover:opacity-90 active:scale-95 sm:inline-flex"
         >
           {t.search.button}
         </button>
       </div>
 
       {showPanel && (
-        <div className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 rounded-2xl border border-border/90 bg-surface p-2 shadow-2xl shadow-black/15">
+        <div className="glass-tile absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 rounded-[24px] p-2">
           <div
             role="group"
             aria-label="Filter search by category"

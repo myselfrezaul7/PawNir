@@ -20,7 +20,13 @@ import {
   Rabbit,
   Stethoscope,
 } from "lucide-react";
-import { GlassButton, GlassTabs } from "@/components/liquid-glass";
+import { GlassButton, GlassCard, GlassTabs } from "@/components/liquid-glass";
+import {
+  GlassCarousel,
+  GlassCarouselControls,
+  GlassCarouselItem,
+  GlassCarouselSlides,
+} from "@/components/liquid-glass/glass-carousel";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { EmergencyFAB } from "@/components/layout/EmergencyFAB";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
@@ -146,9 +152,7 @@ export function FlagshipFoundation() {
   }, [species]);
 
   const featuredStories = useMemo(() => {
-    const pool =
-      species === "all" ? HAPPY_TAILS : HAPPY_TAILS.filter((s) => s.species === species);
-    return pool.slice(0, 3);
+    return species === "all" ? HAPPY_TAILS : HAPPY_TAILS.filter((s) => s.species === species);
   }, [species]);
 
   return (
@@ -172,9 +176,13 @@ export function FlagshipFoundation() {
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent"
             />
-            <p className="absolute bottom-3 left-4 text-[10px] font-medium uppercase tracking-[0.18em] text-foreground/75">
+            <GlassCard
+              surface="hybrid"
+              tintAmount="default"
+              className="absolute bottom-3 left-4 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em]"
+            >
               {t.homePage.photoCaption}
-            </p>
+            </GlassCard>
           </div>
 
           <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
@@ -255,8 +263,14 @@ export function FlagshipFoundation() {
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/28 via-transparent to-transparent"
                 />
-                <figcaption className="absolute bottom-3.5 left-4 text-[11px] font-medium uppercase tracking-[0.16em] text-white/90">
-                  {t.homePage.photoCaption}
+                <figcaption className="absolute bottom-3.5 left-4">
+                  <GlassCard
+                    surface="hybrid"
+                    tintAmount="default"
+                    className="rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em]"
+                  >
+                    {t.homePage.photoCaption}
+                  </GlassCard>
                 </figcaption>
               </div>
             </figure>
@@ -324,7 +338,7 @@ export function FlagshipFoundation() {
                 <Link
                   key={card.id}
                   href={card.href}
-                  className="gpu-card group flex min-w-0 flex-col justify-between rounded-2xl border border-border/75 bg-surface/85 p-4 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-foreground/25 sm:rounded-3xl sm:p-5"
+                  className="glass-tile gpu-card group flex min-w-0 flex-col justify-between rounded-[24px] p-4 sm:rounded-[28px] sm:p-5"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -351,7 +365,7 @@ export function FlagshipFoundation() {
           </div>
         </section>
 
-        {/* Band 3: Adoptable Rescues, Quiet Happy Tails & Subtle Partner Strip */}
+        {/* Band 3: Adoptable Rescues, Verbatim GlassCarousel Happy Tails & Subtle Partner Strip */}
         <section className="cv-auto mt-14 space-y-12 sm:mt-20 sm:space-y-14">
           {/* Featured Rescues */}
           <div>
@@ -377,7 +391,7 @@ export function FlagshipFoundation() {
                 <Link
                   key={pet.id}
                   href={`/adopt/${pet.id}`}
-                  className="gpu-card group flex min-w-0 flex-col justify-between rounded-2xl border border-border/75 bg-surface/85 p-3.5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-foreground/25 sm:rounded-3xl sm:p-5"
+                  className="glass-tile gpu-card group flex min-w-0 flex-col justify-between rounded-[24px] p-3.5 sm:rounded-[28px] sm:p-5"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-1.5">
@@ -410,8 +424,8 @@ export function FlagshipFoundation() {
             </div>
           </div>
 
-          {/* Quiet Editorial Happy Tails Strip */}
-          <div id="stories">
+          {/* Swipeable Happy Tails powered verbatim by Liquid Glass v4.0.7 GlassCarousel */}
+          <div id="stories" className="overflow-x-clip">
             <div className="mb-5 flex flex-col gap-1 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
               <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
                 {t.homePage.happyTailsTitle}
@@ -421,26 +435,46 @@ export function FlagshipFoundation() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-8">
-              {featuredStories.map((story) => (
-                <blockquote
-                  key={story.id}
-                  className="flex flex-col justify-between border-t border-border/70 pt-4"
-                >
-                  <p className="text-sm leading-relaxed text-foreground/85">
-                    &ldquo;{story.quote}&rdquo;
-                  </p>
-                  <footer className="mt-3 text-xs text-muted-foreground">
-                    <span className="font-semibold text-foreground">{story.adopter}</span> ·{" "}
-                    {t.stories.adopterPrefix} {story.petName}
-                  </footer>
-                </blockquote>
-              ))}
-            </div>
+            <GlassCarousel
+              key={species}
+              aria-label={t.homePage.happyTailsTitle}
+              slideSize="min(84cqw, 348px)"
+              loop
+            >
+              <GlassCarouselSlides className="py-1" contentClassName="gap-4">
+                {featuredStories.map((story) => (
+                  <GlassCarouselItem key={story.id}>
+                    <blockquote className="glass-tile flex h-full min-h-[208px] flex-col justify-between rounded-[24px] p-5 sm:rounded-[28px] sm:p-6">
+                      <div>
+                        <div className="mb-3 flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-semibold capitalize text-foreground/85">
+                            <SpeciesIcon species={story.species} className="size-3" />
+                            {story.species}
+                          </span>
+                          {story.area && (
+                            <span className="truncate text-[10px] text-muted-foreground">
+                              {story.area}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm leading-relaxed text-foreground/90">
+                          &ldquo;{story.quote}&rdquo;
+                        </p>
+                      </div>
+                      <footer className="mt-4 border-t border-border/60 pt-3 text-xs text-muted-foreground">
+                        <span className="font-semibold text-foreground">{story.adopter}</span> ·{" "}
+                        {t.stories.adopterPrefix} {story.petName}
+                      </footer>
+                    </blockquote>
+                  </GlassCarouselItem>
+                ))}
+              </GlassCarouselSlides>
+              <GlassCarouselControls className="mt-4" />
+            </GlassCarousel>
           </div>
 
           {/* Slim Editorial External Partner Bar (PetBhai.com) */}
-          <div className="flex flex-col gap-4 rounded-2xl border border-border/80 bg-surface/75 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+          <div className="glass-tile flex flex-col gap-4 rounded-[24px] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:rounded-[28px] sm:px-6 sm:py-5">
             <div className="min-w-0">
               <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground sm:text-xs">
                 {t.homePage.partnerBadge}

@@ -5,8 +5,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowUpRight, LogIn, Moon, Phone, Sun } from "lucide-react";
+import { ArrowUpRight, LogIn, Moon, Phone, Search, Sun } from "lucide-react";
+import {
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+} from "@/components/liquid-glass";
 import { toast } from "@/components/liquid-glass/glass-toast";
+import { openGlobalSearch } from "@/components/shared/GlobalSearchModal";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -72,13 +78,13 @@ export function SiteHeader() {
   return (
     <div className="pointer-events-none sticky top-0 z-40 px-2.5 pt-2.5 sm:px-6 sm:pt-3 print:hidden">
       <header
-        className={`pointer-events-auto mx-auto w-full max-w-6xl rounded-full border border-border/80 bg-background/85 shadow-[0_6px_24px_rgba(0,0,0,0.06)] backdrop-blur-xl transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] dark:shadow-[0_6px_24px_rgba(0,0,0,0.35)] ${
+        className={`pointer-events-auto mx-auto w-full max-w-6xl rounded-full border border-black/[0.08] bg-white/82 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_28px_rgba(0,0,0,0.06)] backdrop-blur-xl backdrop-saturate-150 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] dark:border-white/[0.12] dark:bg-[#242428]/78 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_10px_30px_rgba(0,0,0,0.45)] ${
           navVisible
             ? "translate-y-0 opacity-100"
             : "pointer-events-none -translate-y-[130%] opacity-0"
         }`}
       >
-        <div className="flex w-full items-center justify-between gap-1.5 px-2.5 py-2 sm:gap-4 sm:px-5 sm:py-2.5">
+        <div className="flex w-full items-center justify-between gap-2 px-2.5 py-2 sm:gap-4 sm:px-4 sm:py-2">
           <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5">
             <div className="relative size-9 shrink-0 overflow-hidden rounded-xl bg-[#09090b] shadow-xs ring-1 ring-border sm:size-10">
               <Image
@@ -90,7 +96,7 @@ export function SiteHeader() {
                 priority
               />
             </div>
-            <p className="truncate font-display text-sm font-bold leading-none tracking-tight sm:text-base">
+            <p className="hidden truncate font-display text-sm font-bold leading-none tracking-tight min-[380px]:block sm:text-base">
               {t.brand.name}
             </p>
           </Link>
@@ -124,51 +130,57 @@ export function SiteHeader() {
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <div
-              role="group"
-              aria-label="Language, theme and helpline"
-              className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border/80 bg-surface/90 p-1 text-foreground shadow-xs"
+          <div className="flex shrink-0 items-center gap-2">
+            <GlassButtonGroup
+              size="md"
+              tempo="quick"
+              surface="hybrid"
+              aria-label="Search, language, theme and helpline"
+              className="shrink-0"
             >
-              <button
-                type="button"
+              <GlassButtonGroupItem
+                aria-label={t.hero.searchLabel}
+                onClick={openGlobalSearch}
+                reveal={t.search.button}
+                className="min-w-9 px-2.5 focus-visible:outline-none"
+              >
+                <Search className="size-4" />
+              </GlassButtonGroupItem>
+              <GlassButtonGroupSeparator />
+              <GlassButtonGroupItem
                 aria-label="Toggle language between English and Bengali"
                 onClick={toggleLocale}
-                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full px-2 text-xs font-semibold transition-colors hover:bg-muted active:scale-95 sm:px-2.5"
+                className="min-w-9 px-2 text-xs font-semibold focus-visible:outline-none"
               >
                 {locale === "en" ? "BN" : "EN"}
-              </button>
-              <button
-                type="button"
+              </GlassButtonGroupItem>
+              <GlassButtonGroupItem
                 aria-label="Toggle color theme"
                 onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full transition-colors hover:bg-muted active:scale-95"
+                className="min-w-9 px-2 focus-visible:outline-none"
               >
                 {mounted && resolvedTheme === "dark" ? (
                   <Sun className="size-4" />
                 ) : (
                   <Moon className="size-4" />
                 )}
-              </button>
-              <span className="hidden sm:inline-flex">
-                <button
-                  type="button"
-                  aria-label="Copy DLS national veterinary helpline 16358"
-                  onClick={() => {
-                    if (typeof navigator !== "undefined" && navigator.clipboard) {
-                      void navigator.clipboard.writeText("16358");
-                    }
-                    toast.success(t.brand.helplineCopied, {
-                      description: t.brand.helplineDesc,
-                    });
-                  }}
-                  className="inline-flex min-h-9 min-w-9 items-center justify-center gap-1 rounded-full px-2 text-xs font-semibold transition-colors hover:bg-muted active:scale-95 sm:px-2.5"
-                >
-                  <Phone className="size-4" />
-                  <span className="hidden xl:inline">16358</span>
-                </button>
-              </span>
-            </div>
+              </GlassButtonGroupItem>
+              <GlassButtonGroupItem
+                aria-label="Copy DLS national veterinary helpline 16358"
+                onClick={() => {
+                  if (typeof navigator !== "undefined" && navigator.clipboard) {
+                    void navigator.clipboard.writeText("16358");
+                  }
+                  toast.success(t.brand.helplineCopied, {
+                    description: t.brand.helplineDesc,
+                  });
+                }}
+                reveal="16358"
+                className="hidden min-w-9 px-2 focus-visible:outline-none sm:inline-flex"
+              >
+                <Phone className="size-4" />
+              </GlassButtonGroupItem>
+            </GlassButtonGroup>
 
             {user ? (
               <Link

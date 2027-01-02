@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useTheme } from "next-themes";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import {
   Building2,
@@ -24,6 +25,7 @@ import {
   X,
 } from "lucide-react";
 import { GlassButton, GlassTabs } from "@/components/liquid-glass";
+import { Switch } from "@/components/liquid-glass/controls/Switch";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { ShareButton } from "@/components/shared/ShareButton";
 import { useAuth } from "@/contexts/AuthContext";
@@ -127,6 +129,8 @@ export function VetDirectoryClient() {
   );
 }
 
+const emptySubscribe = () => () => {};
+
 function VetDirectoryClientInner({
   initialQuery,
   initialEmergency,
@@ -136,6 +140,8 @@ function VetDirectoryClientInner({
 }) {
   const { t } = useLanguage();
   const { profile, toggleFavorite } = useAuth();
+  const { resolvedTheme } = useTheme();
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [query, setQuery] = useState(initialQuery);
   const [division, setDivision] = useState<DivFilter>("All");
   const [clinicType, setClinicType] = useState<TypeFilter>("All");
@@ -348,28 +354,27 @@ function VetDirectoryClientInner({
             <option value="NGO">{t.vetsUI.typeNgo}</option>
           </select>
 
-          <button
-            type="button"
-            aria-pressed={emergencyOnly}
-            onClick={() => {
-              setEmergencyOnly((v) => !v);
-              setVisibleCount(PAGE_SIZE);
-            }}
-            className={`min-h-10 rounded-xl border px-3.5 text-xs font-semibold transition-colors ${
-              emergencyOnly
-                ? "border-rose-600 bg-rose-600 text-white"
-                : "border-border bg-background/80 text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {t.vetsUI.emergencyOnly}
-          </button>
+          <div className="inline-flex min-h-10 items-center rounded-full border border-border/80 bg-surface/85 px-3">
+            <Switch
+              size="sm"
+              color="#e11d48"
+              theme={mounted && resolvedTheme === "dark" ? "dark" : "light"}
+              checked={emergencyOnly}
+              onChange={(checked) => {
+                setEmergencyOnly(checked);
+                setVisibleCount(PAGE_SIZE);
+              }}
+              label={t.vetsUI.emergencyOnly}
+              labelSide="right"
+            />
+          </div>
 
           <button
             type="button"
             aria-pressed={Boolean(userCoords)}
             disabled={locating}
             onClick={() => void toggleNearMe()}
-            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
               userCoords
                 ? "border-emerald-600 bg-emerald-700 text-white dark:bg-emerald-600"
                 : "border-border bg-background/80 text-foreground hover:bg-muted"
@@ -409,7 +414,7 @@ function VetDirectoryClientInner({
 
       {/* Results: ultra-fast CSS .glass-tile 2-col mobile grid with Kuttawaala VetCard styling */}
       {filtered.length === 0 ? (
-        <div className="glass-tile rounded-3xl p-8 text-center">
+        <div className="glass-tile rounded-[28px] p-8 text-center">
           <Stethoscope className="mx-auto size-8 text-muted-foreground" />
           <p className="mt-3 text-sm font-medium">{t.vetsUI.noMatch}</p>
           <button
@@ -433,7 +438,7 @@ function VetDirectoryClientInner({
               return (
                 <article
                   key={vet.id}
-                  className="glass-tile gpu-card cv-auto flex h-full min-w-0 flex-col justify-between rounded-2xl p-3 sm:rounded-3xl sm:p-5"
+                  className="glass-tile gpu-card cv-auto flex h-full min-w-0 flex-col justify-between rounded-[24px] p-3 sm:rounded-[28px] sm:p-5"
                 >
                   <div className="min-w-0">
                     {/* Top Metadata Row + Heart Favorite */}

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useTheme } from "next-themes";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import {
   ArrowUpRight,
   Bird,
@@ -16,9 +17,13 @@ import {
   Rabbit,
 } from "lucide-react";
 import { GlassTabs } from "@/components/liquid-glass";
+import { Switch } from "@/components/liquid-glass/controls/Switch";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { ANIMALS, COMMUNITY_BRIDGES } from "@/data/animals";
+
+const emptySubscribe = () => () => {};
 
 type FilterSpecies = "all" | "dog" | "cat";
 
@@ -45,6 +50,9 @@ const ADOPT_PILLARS = [
 
 export function AdoptHubClient() {
   const { profile, toggleFavorite } = useAuth();
+  const { t } = useLanguage();
+  const { resolvedTheme } = useTheme();
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [species, setSpecies] = useState<FilterSpecies>("all");
   const [vaccinatedOnly, setVaccinatedOnly] = useState(false);
 
@@ -73,18 +81,17 @@ export function AdoptHubClient() {
         />
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            aria-pressed={vaccinatedOnly}
-            onClick={() => setVaccinatedOnly((v) => !v)}
-            className={`min-h-10 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
-              vaccinatedOnly
-                ? "border-emerald-600 bg-emerald-600/12 text-emerald-700 dark:text-emerald-300"
-                : "border-border bg-surface text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Vaccinated only
-          </button>
+          <div className="inline-flex min-h-10 items-center rounded-full border border-border/80 bg-surface/85 px-3">
+            <Switch
+              size="sm"
+              color="#059669"
+              theme={mounted && resolvedTheme === "dark" ? "dark" : "light"}
+              checked={vaccinatedOnly}
+              onChange={setVaccinatedOnly}
+              label={t.dashboardUI.vaccinatedOnly}
+              labelSide="right"
+            />
+          </div>
           <GlassLinkButton href="/adoption-form" className="min-h-10">
             <FileText className="size-3.5" /> Agreement
           </GlassLinkButton>
@@ -98,7 +105,7 @@ export function AdoptHubClient() {
           return (
             <div
               key={item.title}
-              className={`glass-tile rounded-2xl p-3.5 sm:rounded-3xl sm:p-5 ${
+              className={`glass-tile rounded-[24px] p-3.5 sm:rounded-[28px] sm:p-5 ${
                 idx === 2 ? "col-span-2 sm:col-span-1" : ""
               }`}
             >
@@ -118,7 +125,7 @@ export function AdoptHubClient() {
 
       {/* Listings Grid — 2 columns side-by-side on mobile */}
       {listings.length === 0 ? (
-        <div className="glass-tile rounded-3xl p-10 text-center">
+        <div className="glass-tile rounded-[28px] p-10 text-center">
           <HeartHandshake className="mx-auto size-8 text-muted-foreground" />
           <p className="mt-3 text-sm font-medium">No listings match your current filter.</p>
         </div>
@@ -129,7 +136,7 @@ export function AdoptHubClient() {
             return (
               <article
                 key={pet.id}
-                className="glass-tile gpu-card group flex h-full min-w-0 flex-col justify-between rounded-2xl p-3 sm:rounded-3xl sm:p-5"
+                className="glass-tile gpu-card group flex h-full min-w-0 flex-col justify-between rounded-[24px] p-3 sm:rounded-[28px] sm:p-5"
               >
                 <div>
                   <div className="flex items-center justify-between gap-1.5">
