@@ -1,17 +1,26 @@
 import type { Metadata } from "next";
 import { PageShell } from "@/components/layout/PageShell";
 import { PrintButton } from "@/components/adopt/PrintButton";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Printable Free Adoption Agreement — PawNir",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Printable Free Adoption Agreement",
   description:
     "Standard free adoption agreement for rescued dogs and cats in Bangladesh. Print or save as PDF for rescuer and adopter sign-off.",
-  alternates: { canonical: "https://pawnir.com/adoption-form" },
-};
+  path: "/adoption-form",
+  keywords: ["pet adoption agreement Bangladesh", "free adoption form PDF", "PawNir adoption contract"],
+});
+
+const BREADCRUMB_JSON_LD = buildBreadcrumbJsonLd([
+  { name: "Adopt", path: "/adopt" },
+  { name: "Adoption Agreement", path: "/adoption-form" },
+]);
 
 export default function AdoptionFormPage() {
   return (
     <PageShell>
+      <JsonLd data={BREADCRUMB_JSON_LD} />
       <div className="mb-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center print:hidden">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">

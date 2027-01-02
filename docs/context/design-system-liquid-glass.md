@@ -13,16 +13,19 @@
 - **Contrast & Focus**: Every text-on-glass surface must preserve >= 4.5:1 WCAG AA contrast. All base element rules and `:focus-visible` live inside `@layer base` in `src/app/globals.css` so Tailwind v4 `outline-none` works cleanly (zero sharp green squares on search inputs; rounded pill containers own `focus-within` rings).
 
 ## Component-to-Feature Mapping (One Verb Each)
-- `InstantSearch` (**Find**, inline on `/`, zero-WebGL) — Homepage pill search across Vets, Shelters, Adoptions, Donors & Guides with category pills, `⌘K` shortcut hint, and keyboard navigation
-- `GlobalSearchModal` + `GlassSearch` (**Summon / Find**, global `⌘K` / Header Search) — Lazy-loaded modal mounted once in `ThemeProvider` with `arrive`, `tempo="quick"`, `surface="hybrid"`, 4 budding category droplets (`Vets`, `Shelters`, `Adopt`, `Donors`) + `Guides` chip, and dynamic `import("@/lib/search-index")`
-- `GlassTabs` / `GlassTabBar` (**Travel**) — Species switcher (`All | Dogs | Cats`), mobile `More` sheet (`Rescue | Learn | Join`), 8-division bar, Mobile Bottom Nav
+- `InstantSearch` (**Find**, inline on `/`, zero-WebGL) — Homepage pill search delegating to shared `searchEntries()` (`src/lib/search-index.ts`) across Vets, Shelters, Adoptions, Donors, full-text Guides (`GUIDE_DETAILS`), and quick Pages with Bengali aliases and 1-edit fuzzy fallback
+- `GlobalSearchModal` + `GlassSearch` (**Summon / Find**, global `⌘K` / Header Search) — Lazy-loaded modal mounted once in `ThemeProvider` with `arrive`, `tempo="quick"`, `surface="hybrid"`, pre-loaded synchronous layers (`Vets`, `Shelters`, `Adopt`, `Donors`, `Guides`, `More`) eliminating async flicker and mobile listbox clipping
+- `GlassMenu` (**Grow**) — Anchored single-surface mobile `More` popover (`side="top"`, `align="end"`, `tempo="quick"`) paired beside a 4-tab `GlassTabBar` (`8px` gap) with `GlassMenuCheckboxItem` Dark Mode toggle and zero nested canvases
+- `GlassPopover` (**Morph**) — Desktop `EmergencyFAB` anchored above bottom-right (`from="bottom"`, `over="edge"`, `tempo="quick"`)
+- `GlassActionButton` (**Commit**, separated floating arrow droplet, intrinsic width, max 1/screen) — Flagship primary CTAs on `/` hero (`Adopt a Pet`), `/volunteer`, `/donate`, and `/adopt/[id]` dialog
+- `GlassTabs` / `GlassTabBar` (**Travel**) — Species switcher (`All | Dogs | Cats`), compact `size="sm"` `/fosters` & `/vets` controls, and 4-tab Mobile Bottom Nav (`/dashboard` uses zero-WebGL scrollable optical tabs for instant switching)
 - `GlassCarousel` (**Swipe**, v4.0.7) — Happy Tails showcase on `/` with all matching stories, optical `.glass-tile` cards, and glass prev/next + droplet dot indicators
 - `GlassDateReel` (**Spin**) — `Asia/Dhaka` vet appointment slot picker
 - `GlassSlideToConfirm` (**Drag**) — Urgent Lost-Pet SOS, Blood Donor request, Booking confirm
-- `Switch` (**Toggle**, WebGL2 physics) — Mobile `More` sheet Dark Mode toggle, `/vets` `24/7 Emergency Only`, `/adopt` `Vaccinated only` (always inside unclipped wrappers so canvas shadows breathe)
-- `GlassButton` (`type="submit"`, `material="tinted"`) (**Press / Submit**) — Standard jelly submit buttons on all forms
-- `GlassButtonGroup` (**Group**) — `SiteHeader` utility bar (`Search`, separator, `BN/EN`, `Theme`, `16358` with `reveal` labels) and Mobile `More` sheet footer (`EN/বাংলা` + `DLS 16358`)
-- `GlassCard` (**Hold**) — Focal photo/color spotlight surfaces only (hero monochrome photo caption pills, `/dashboard` Rescue Rank Ring); all 30+ route card grids use unified optical `.glass-tile gpu-card rounded-[24px] sm:rounded-[28px]`
+- `Switch` (**Toggle**, WebGL2 physics) — `/vets` `24/7 Emergency Only`, `/adopt` `Vaccinated only` (always inside unclipped wrappers)
+- `GlassButton` (`type="submit"`, `material="tinted"`) (**Press**) — Standard jelly action buttons across secondary flows
+- `GlassButtonGroup` (**Group**) — `SiteHeader` utility bar (`Search`, separator, `BN/EN`, `Theme`, and desktop-only `16358` via `max-sm:hidden!`; mobile top bar omits `16358` while keeping `PawNir` wordmark visible at `360px+`)
+- `GlassCard` (**Hold**) — Focal photo/color spotlight surfaces only (desktop hero photo caption pill, `/dashboard` Rescue Rank Ring); all route grids use `.glass-tile gpu-card rounded-[24px] sm:rounded-[28px]`
 - `GlassAccordion` (**Part**) — Unified dog & cat FAQ
 - `GlassToaster` (**Arrive**) — Root notification queue (mounted once in `ThemeProvider` with `side="top"` clear of `MobileBottomNav`)
 

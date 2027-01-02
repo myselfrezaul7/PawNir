@@ -1,21 +1,52 @@
 import type { Metadata } from "next";
 import { ArrowUpRight, CheckCircle2, HeartHandshake } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { ANIMALS, COMMUNITY_BRIDGES } from "@/data/animals";
+import {
+  buildBreadcrumbJsonLd,
+  buildCollectionPageJsonLd,
+  buildPageMetadata,
+} from "@/lib/seo";
 
-export const metadata: Metadata = {
+const DESCRIPTION =
+  "Adopt a rescued Deshi dog or puppy across Dhaka and all 64 districts. Zero adoption fees, direct rescuer contact, and responsible adoption guidelines on PawNir.";
+
+export const metadata: Metadata = buildPageMetadata({
   title: "Adopt a Dog in Bangladesh — Free Rescue Adoption",
-  description:
-    "Adopt a rescued Deshi dog or puppy across Dhaka and all 64 districts. Zero adoption fees, direct rescuer contact, and responsible adoption guidelines on PawNir.",
-  alternates: { canonical: "https://pawnir.com/dogs/adopt" },
-};
+  description: DESCRIPTION,
+  path: "/dogs/adopt",
+  keywords: [
+    "adopt a dog Bangladesh",
+    "Deshi puppy adoption Dhaka",
+    "free street dog adoption",
+    "Kuttawaala adoption",
+  ],
+});
 
 export default function DogsAdoptPage() {
   const dogs = ANIMALS.filter((a) => a.species === "dog");
+  const collectionJsonLd = buildCollectionPageJsonLd({
+    name: "Adopt a Rescued Dog in Bangladesh",
+    description: DESCRIPTION,
+    path: "/dogs/adopt",
+    items: dogs.map((dog) => ({
+      name: `${dog.name} — ${dog.breed} (${dog.area})`,
+      url: `/adopt/${dog.id}`,
+      description: dog.description,
+    })),
+  });
 
   return (
     <PageShell>
+      <JsonLd data={collectionJsonLd} />
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: "Dogs", path: "/dogs" },
+          { name: "Adopt a Dog", path: "/dogs/adopt" },
+        ])}
+      />
       <section className="max-w-3xl">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/15 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
           <HeartHandshake className="size-3.5" /> Adopt, Don&apos;t Shop

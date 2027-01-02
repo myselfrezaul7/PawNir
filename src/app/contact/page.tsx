@@ -1,19 +1,47 @@
 import type { Metadata } from "next";
 import { ArrowUpRight, Phone, Users } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { COMMUNITY_BRIDGES } from "@/data/animals";
+import { buildBreadcrumbJsonLd, buildPageMetadata, SITE_URL } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Contact PawNir — Emergency Helpline & Volunteer Community",
   description:
     "Get in touch with PawNir, join our dog and cat rescue volunteer communities across Bangladesh, or dial the toll-free DLS veterinary helpline 16358.",
-  alternates: { canonical: "https://pawnir.com/contact" },
+  path: "/contact",
+  keywords: ["contact PawNir", "DLS helpline 16358", "Bangladesh animal rescue contact"],
+});
+
+const CONTACT_JSON_LD: Record<string, unknown> = {
+  "@context": "https://schema.org",
+  "@type": "ContactPage",
+  name: "Contact PawNir",
+  url: `${SITE_URL}/contact`,
+  mainEntity: {
+    "@type": "Organization",
+    name: "PawNir",
+    email: "contact@pawnir.com",
+    contactPoint: [
+      {
+        "@type": "ContactPoint",
+        telephone: "16358",
+        contactType: "emergency veterinary helpline",
+        areaServed: "BD",
+        availableLanguage: ["Bengali", "English"],
+      },
+    ],
+  },
 };
+
+const BREADCRUMB_JSON_LD = buildBreadcrumbJsonLd([{ name: "Contact", path: "/contact" }]);
 
 export default function ContactPage() {
   return (
     <PageShell>
+      <JsonLd data={CONTACT_JSON_LD} />
+      <JsonLd data={BREADCRUMB_JSON_LD} />
       <section className="max-w-3xl">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
           Get Involved

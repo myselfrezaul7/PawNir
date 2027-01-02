@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, Download, HeartHandshake } from "lucide-react";
-import { GlassButton } from "@/components/liquid-glass";
+import { GlassActionButton, GlassButton } from "@/components/liquid-glass";
 import {
   GlassDialog,
   GlassDialogClose,
@@ -21,7 +21,6 @@ interface AdoptionApplyDialogProps {
 
 export function AdoptionApplyDialog({ animalId, animalName, species }: AdoptionApplyDialogProps) {
   const [open, setOpen] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [applicantName, setApplicantName] = useState("");
   const [phone, setPhone] = useState("");
@@ -30,37 +29,38 @@ export function AdoptionApplyDialog({ animalId, animalName, species }: AdoptionA
   const [hasNettedWindows, setHasNettedWindows] = useState(false);
   const [notes, setNotes] = useState("");
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    try {
-      const res = await fetch("/api/adoptions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          animalId,
-          applicantName,
-          phone,
-          area,
-          hasPriorPets,
-          hasNettedWindows: species === "cat" ? hasNettedWindows : undefined,
-          notes: notes || undefined,
-        }),
-      });
-      const data = (await res.json()) as { id?: string; pdfUrl?: string; error?: string };
-      if (!res.ok || !data.pdfUrl) {
-        toast.error(data.error || "Could not submit application. Please check your details.");
-        return;
-      }
-      setPdfUrl(data.pdfUrl);
-      toast.success("Application submitted", {
-        description: `Your branded adoption agreement PDF for ${animalName} is ready.`,
-      });
-    } catch {
-      toast.error("Network error. Please try again.");
-    } finally {
-      setSubmitting(false);
+  const submitAdoption = async () => {
+    if (!applicantName.trim() || phone.trim().length < 6 || !area.trim()) {
+      toast.error("Please fill in your name, phone number, and district/area.");
+      throw new Error("Missing required fields");
     }
+    const res = await fetch("/api/adoptions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        animalId,
+        applicantName: applicantName.trim(),
+        phone: phone.trim(),
+        area: area.trim(),
+        hasPriorPets,
+        hasNettedWindows: species === "cat" ? hasNettedWindows : undefined,
+        notes: notes.trim() || undefined,
+      }),
+    });
+    const data = (await res.json()) as { id?: string; pdfUrl?: string; error?: string };
+    if (!res.ok || !data.pdfUrl) {
+      toast.error(data.error || "Could not submit application. Please check your details.");
+      throw new Error(data.error || "Submission failed");
+    }
+    setPdfUrl(data.pdfUrl);
+    toast.success("Application submitted", {
+      description: `Your branded adoption agreement PDF for ${animalName} is ready.`,
+    });
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void submitAdoption().catch(() => {});
   };
 
   return (
@@ -151,14 +151,20 @@ export function AdoptionApplyDialog({ animalId, animalName, species }: AdoptionA
                 placeholder="Briefly describe your home and routine (optional)"
                 className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-emerald-600"
               />
-              <GlassButton
-                type="submit"
-                material="tinted"
-                disabled={submitting}
-                className="min-h-11 w-full justify-center bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-600"
-              >
-                {submitting ? "Submitting…" : "Submit & Generate PDF"}
-              </GlassButton>
+              <div className="pt-1">
+                <GlassActionButton
+                  size="lg"
+                  material="tinted"
+                  pendingLabel="Submitting"
+                  successLabel="PDF Ready"
+                  errorLabel="Check details"
+                  resetAfter={2500}
+                  onAction={submitAdoption}
+                  className="bg-emerald-700 text-white dark:bg-emerald-600"
+                >
+                  Submit Request
+                </GlassActionButton>
+              </div>
             </form>
           )}
 

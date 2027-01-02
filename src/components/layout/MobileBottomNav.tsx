@@ -1,18 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useSyncExternalStore, type CSSProperties } from "react";
 import {
   AlertTriangle,
   ArrowUpRight,
   BookOpen,
   Cat,
-  ChevronRight,
   Dog,
   Droplets,
-  Globe,
   Heart,
   HeartHandshake,
   Home as HomeIcon,
@@ -20,73 +17,47 @@ import {
   Menu,
   Moon,
   Phone,
-  Search,
   ShieldCheck,
   ShoppingBag,
   Stethoscope,
   Sun,
   User,
-  type LucideIcon,
 } from "lucide-react";
 import {
-  GlassButtonGroup,
-  GlassButtonGroupItem,
-  GlassButtonGroupSeparator,
-  GlassTabs,
-} from "@/components/liquid-glass";
-import { Switch } from "@/components/liquid-glass/controls/Switch";
-import {
-  GlassDialog,
-  GlassDialogClose,
-  GlassDialogContent,
-  GlassDialogDescription,
-  GlassDialogFooter,
-  GlassDialogTitle,
-} from "@/components/liquid-glass/glass-dialog";
+  GlassMenu,
+  GlassMenuCheckboxItem,
+  GlassMenuContent,
+  GlassMenuGroup,
+  GlassMenuItem,
+  GlassMenuLabel,
+  GlassMenuSeparator,
+  GlassMenuTrigger,
+} from "@/components/liquid-glass/glass-menu";
 import { GlassTabBar, type GlassTabBarItem } from "@/components/liquid-glass/glass-tab-bar";
 import { toast } from "@/components/liquid-glass/glass-toast";
-import { openGlobalSearch } from "@/components/shared/GlobalSearchModal";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 
-type MobileNavTab = "home" | "vets" | "adopt" | "report" | "more";
-type MoreGroup = "rescue" | "learn" | "join";
+type MobileNavTab = "home" | "vets" | "adopt" | "report" | "other";
 
 const emptySubscribe = () => () => {};
 
-interface MobileMenuItem {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-  note: string;
-  external?: boolean;
-}
-
-const TAB_BAR_STYLE = {
+const DOCK_STYLE = {
   "--tab-bar-accent": "var(--ring)",
   bottom: "calc(0.75rem + env(safe-area-inset-bottom))",
 } as CSSProperties;
 
-function getInitials(name: string): string {
-  return (
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("") || "P"
-  );
-}
+const TAB_BAR_INLINE_STYLE: CSSProperties = {
+  width: "100%",
+};
 
 export function MobileBottomNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
-  const { locale, t, toggleLocale } = useLanguage();
+  const { t } = useLanguage();
   const { user, profile, isAdmin } = useAuth();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [activeGroup, setActiveGroup] = useState<MoreGroup>("rescue");
 
   const isDark = mounted && resolvedTheme === "dark";
 
@@ -99,338 +70,177 @@ export function MobileBottomNav() {
           ? "adopt"
           : pathname?.includes("/report")
             ? "report"
-            : "more";
+            : "other";
 
-  const groupedItems: Record<MoreGroup, MobileMenuItem[]> = {
-    rescue: [
-      {
-        href: "/fosters",
-        label: t.mobileNav.fostersShelters,
-        icon: HomeIcon,
-        note: t.mobileNav.fostersNote,
-      },
-      {
-        href: "/donors",
-        label: t.mobileNav.bloodDonors,
-        icon: Droplets,
-        note: t.mobileNav.bloodDonorsNote,
-      },
-      {
-        href: "/lost-found",
-        label: t.mobileNav.lostFound,
-        icon: AlertTriangle,
-        note: t.mobileNav.lostFoundNote,
-      },
-      {
-        href: "/dogs",
-        label: t.mobileNav.dogsHub,
-        icon: Dog,
-        note: t.mobileNav.dogsHubNote,
-      },
-      {
-        href: "/cats",
-        label: t.mobileNav.catsHub,
-        icon: Cat,
-        note: t.mobileNav.catsHubNote,
-      },
-    ],
-    learn: [
-      {
-        href: "/resources",
-        label: t.mobileNav.careLibrary,
-        icon: BookOpen,
-        note: t.mobileNav.careLibraryNote,
-      },
-      {
-        href: "/quiz",
-        label: t.mobileNav.matchmaker,
-        icon: Info,
-        note: t.mobileNav.matchmakerNote,
-      },
-      {
-        href: "/community",
-        label: t.mobileNav.communityHub,
-        icon: HeartHandshake,
-        note: t.mobileNav.communityHubNote,
-      },
-      {
-        href: "/memorial",
-        label: t.mobileNav.memorial,
-        icon: Heart,
-        note: t.mobileNav.memorialNote,
-      },
-      {
-        href: "/faq",
-        label: t.mobileNav.faq,
-        icon: Info,
-        note: t.mobileNav.faqNote,
-      },
-    ],
-    join: [
-      {
-        href: "/volunteer",
-        label: t.mobileNav.volunteer,
-        icon: HeartHandshake,
-        note: t.mobileNav.volunteerNote,
-      },
-      {
-        href: "/donate",
-        label: t.mobileNav.supportFunds,
-        icon: Heart,
-        note: t.mobileNav.supportFundsNote,
-      },
-      {
-        href: "https://www.petbhai.com",
-        label: "PetBhai Shop",
-        icon: ShoppingBag,
-        note: t.mobileNav.petbhaiNote,
-        external: true,
-      },
-      {
-        href: "/about",
-        label: t.mobileNav.aboutContact,
-        icon: Info,
-        note: t.mobileNav.aboutContactNote,
-      },
-    ],
-  };
+  const isMoreActive = currentTab === "other";
 
   const navItems: GlassTabBarItem<MobileNavTab>[] = [
     { value: "home", label: t.nav.home, icon: <HomeIcon className="size-5" /> },
     { value: "vets", label: t.nav.vets, icon: <Stethoscope className="size-5" /> },
     { value: "adopt", label: t.nav.adopt, icon: <HeartHandshake className="size-5" /> },
     { value: "report", label: t.nav.report, icon: <AlertTriangle className="size-5" /> },
-    { value: "more", label: t.nav.more, icon: <Menu className="size-5" /> },
   ];
 
   const handleTabChange = (next: MobileNavTab) => {
-    if (next === "more") {
-      setMenuOpen(true);
-      return;
-    }
-    if (next === "home") {
-      router.push("/");
-      return;
-    }
-    if (next === "vets") {
-      router.push("/vets");
-      return;
-    }
-    if (next === "adopt") {
-      router.push("/adopt");
-      return;
-    }
-    if (next === "report") {
-      router.push("/report");
-    }
+    if (next === "home") router.push("/");
+    else if (next === "vets") router.push("/vets");
+    else if (next === "adopt") router.push("/adopt");
+    else if (next === "report") router.push("/report");
   };
 
-  const visibleEntries = groupedItems[activeGroup];
+  const navigate = (href: string) => {
+    router.push(href);
+  };
 
   return (
-    <>
-      {/* Kuttawaala-style floating bottom dock powered verbatim by onemorethink.dev GlassTabBar */}
-      <div className="fixed left-3 right-3 z-50 mx-auto max-w-md md:hidden" style={TAB_BAR_STYLE}>
-        <GlassTabBar<MobileNavTab>
-          aria-label="Mobile navigation"
-          items={navItems}
-          value={menuOpen ? "more" : currentTab}
-          onValueChange={handleTabChange}
-          surface="hybrid"
-          lens="frosted"
-          blur={14}
-          className="w-full"
-        />
-      </div>
+    <div
+      className="fixed left-3 right-3 z-50 mx-auto flex max-w-md items-center gap-2 md:hidden print:hidden"
+      style={DOCK_STYLE}
+    >
+      {/* 4-tab floating Liquid Glass dock paired with 8px gap + circular GlassMenu trigger */}
+      <GlassTabBar<MobileNavTab>
+        aria-label="Mobile navigation"
+        items={navItems}
+        value={currentTab}
+        onValueChange={handleTabChange}
+        surface="hybrid"
+        lens="frosted"
+        blur={14}
+        className="min-w-0 flex-1"
+        style={TAB_BAR_INLINE_STYLE}
+      />
 
-      {/* Redesigned Liquid Glass "More" navigation sheet — GlassTabs, optical rows, Switch & GlassButtonGroup */}
-      <GlassDialog open={menuOpen} onOpenChange={setMenuOpen}>
-        <GlassDialogContent tint={0.84} className="max-h-[86dvh] max-w-sm gap-2.5 rounded-[28px] p-4 sm:p-5">
-          {/* Header with quick global Search trigger */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 space-y-1.5">
-              <GlassDialogTitle className="leading-snug">{t.brand.name}</GlassDialogTitle>
-              <GlassDialogDescription className="leading-snug">{t.brand.tagline}</GlassDialogDescription>
-            </div>
-            <button
-              type="button"
-              aria-label={t.mobileNav.searchQuick}
-              onClick={() => {
-                setMenuOpen(false);
-                openGlobalSearch();
-              }}
-              className="glass-tile inline-flex size-10 shrink-0 items-center justify-center rounded-full text-foreground transition-transform active:scale-95"
-            >
-              <Search className="size-4" />
-            </button>
-          </div>
+      {/* Single-surface verbatim GlassMenu (onemorethink grow popup animation, 250ms open / 200ms close) */}
+      <GlassMenu tempo="quick" surface="hybrid">
+        <GlassMenuTrigger
+          aria-label={t.nav.more}
+          className={`size-[62px]! shrink-0 rounded-full! px-0! ${
+            isMoreActive
+              ? "text-emerald-700 dark:text-emerald-400"
+              : "text-neutral-900 dark:text-white"
+          }`}
+        >
+          <Menu className="size-6" />
+        </GlassMenuTrigger>
 
-          <div className="scrollbar-none max-h-[67dvh] min-h-0 space-y-2.5 overflow-y-auto overflow-x-hidden overscroll-contain px-0.5 pb-1">
-            {/* Pinned Account (+ conditional Admin) optical cards */}
-            <div className="space-y-2">
-              <Link
-                href={user ? "/dashboard" : "/login"}
-                onClick={() => setMenuOpen(false)}
-                className="glass-tile flex min-h-13 items-center gap-3 rounded-[20px] px-3.5 py-2 transition-transform active:scale-[0.99]"
+        <GlassMenuContent side="top" align="end" sideOffset={10} className="w-64">
+          <div className="scrollbar-none max-h-[68dvh] overflow-y-auto overscroll-contain">
+            {/* Account & Admin */}
+            <GlassMenuGroup>
+              <GlassMenuItem
+                onSelect={() => navigate(user ? "/dashboard" : "/login")}
+                className="h-10 text-sm"
               >
-                {user && profile.photoURL ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={profile.photoURL}
-                    alt={profile.displayName}
-                    className="size-9 shrink-0 rounded-full object-cover ring-1 ring-emerald-500/30"
-                  />
-                ) : (
-                  <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-xs font-bold text-white">
-                    {user ? getInitials(profile.displayName) : <User className="size-4" />}
+                <User className="size-4 text-emerald-700 dark:text-emerald-400" />
+                <span className="truncate font-semibold">
+                  {user ? profile.displayName || t.mobileNav.account : t.mobileNav.account}
+                </span>
+                {user && (
+                  <span className="ml-auto text-[11px] font-medium opacity-60">
+                    {profile.points} pts
                   </span>
                 )}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-bold text-foreground">
-                    {user ? profile.displayName || t.mobileNav.account : t.mobileNav.account}
-                  </span>
-                  <span className="block truncate text-[11px] text-muted-foreground">
-                    {user
-                      ? `${profile.points} ${t.mobileNav.ptsSuffix}`
-                      : t.mobileNav.signInHint}
-                  </span>
-                </span>
-                <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-              </Link>
-
+              </GlassMenuItem>
               {isAdmin && (
-                <Link
-                  href="/admin"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex min-h-11 items-center gap-3 rounded-[18px] border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 transition-colors hover:bg-amber-500/15"
-                >
-                  <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-zinc-950">
-                    <ShieldCheck className="size-4" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-bold text-foreground">
-                      {t.dashboardUI.adminShortcut}
-                    </span>
-                    <span className="block truncate text-[11px] text-muted-foreground">
-                      {t.dashboardUI.adminShortcutSub}
-                    </span>
-                  </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                </Link>
+                <GlassMenuItem onSelect={() => navigate("/admin")} className="h-10 text-sm">
+                  <ShieldCheck className="size-4 text-amber-600 dark:text-amber-400" />
+                  <span className="truncate">{t.dashboardUI.adminShortcut}</span>
+                </GlassMenuItem>
               )}
-            </div>
+            </GlassMenuGroup>
 
-            {/* Segmented GlassTabs replacing cramped <details> accordions */}
-            <GlassTabs<MoreGroup>
-              aria-label="Navigation categories"
-              size="sm"
-              surface="hybrid"
-              value={activeGroup}
-              onValueChange={setActiveGroup}
-              className="w-full [&_[role=radio]]:flex-1 [&_[role=radio]]:justify-center"
-              options={[
-                { value: "rescue", label: t.mobileNav.rescueTab },
-                { value: "learn", label: t.mobileNav.learnTab },
-                { value: "join", label: t.mobileNav.joinTab },
-              ]}
-            />
+            <GlassMenuSeparator />
 
-            {/* Single unified optical list container for the active category */}
-            <div className="glass-tile divide-y divide-border/50 overflow-hidden rounded-[22px]">
-              {visibleEntries.map((entry) => {
-                const Icon = entry.icon;
-                const rowClass =
-                  "flex min-h-[48px] w-full min-w-0 items-center gap-3 px-3.5 py-2 text-left transition-colors hover:bg-black/[0.03] active:bg-black/[0.06] dark:hover:bg-white/[0.04] dark:active:bg-white/[0.08]";
-                const content = (
-                  <>
-                    <span className="inline-flex size-8.5 shrink-0 items-center justify-center rounded-xl bg-foreground/[0.06] text-foreground dark:bg-white/[0.08]">
-                      <Icon className="size-4" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-semibold leading-tight text-foreground">
-                        {entry.label}
-                      </span>
-                      <span className="block truncate text-[11px] leading-tight text-muted-foreground">
-                        {entry.note}
-                      </span>
-                    </span>
-                    {entry.external ? (
-                      <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
-                    ) : (
-                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                    )}
-                  </>
-                );
+            {/* Rescue & Care */}
+            <GlassMenuGroup>
+              <GlassMenuLabel>{t.mobileNav.rescueCare}</GlassMenuLabel>
+              <GlassMenuItem onSelect={() => navigate("/fosters")} className="h-9 text-[14px]">
+                <HomeIcon className="size-4 opacity-80" />
+                <span className="truncate">{t.nav.fosters}</span>
+              </GlassMenuItem>
+              <GlassMenuItem onSelect={() => navigate("/donors")} className="h-9 text-[14px]">
+                <Droplets className="size-4 opacity-80" />
+                <span className="truncate">{t.mobileNav.bloodDonors}</span>
+              </GlassMenuItem>
+              <GlassMenuItem onSelect={() => navigate("/lost-found")} className="h-9 text-[14px]">
+                <AlertTriangle className="size-4 opacity-80" />
+                <span className="truncate">{t.mobileNav.lostFound}</span>
+              </GlassMenuItem>
+              <GlassMenuItem onSelect={() => navigate("/dogs")} className="h-9 text-[14px]">
+                <Dog className="size-4 opacity-80" />
+                <span className="truncate">{t.mobileNav.dogsHub}</span>
+              </GlassMenuItem>
+              <GlassMenuItem onSelect={() => navigate("/cats")} className="h-9 text-[14px]">
+                <Cat className="size-4 opacity-80" />
+                <span className="truncate">{t.mobileNav.catsHub}</span>
+              </GlassMenuItem>
+            </GlassMenuGroup>
 
-                return entry.external ? (
-                  <a
-                    key={entry.href}
-                    href={entry.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setMenuOpen(false)}
-                    className={rowClass}
-                  >
-                    {content}
-                  </a>
-                ) : (
-                  <Link
-                    key={entry.href}
-                    href={entry.href}
-                    onClick={() => setMenuOpen(false)}
-                    className={rowClass}
-                  >
-                    {content}
-                  </Link>
-                );
-              })}
-            </div>
+            <GlassMenuSeparator />
 
-            {/* Tactile Liquid Glass Appearance Switch (unclipped so WebGL2 lens breathes) */}
-            <div className="glass-tile flex min-h-12 items-center gap-3 rounded-[20px] px-3.5 py-2">
-              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-foreground/[0.06] text-foreground dark:bg-white/[0.08]">
-                {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-              </span>
-              <div className="min-w-0 flex-1 [&>div]:flex [&>div]:w-full [&>div]:items-center [&>div]:justify-between">
-                <Switch
-                  size="sm"
-                  color="#059669"
-                  theme={isDark ? "dark" : "light"}
-                  checked={isDark}
-                  onChange={(checked) => setTheme(checked ? "dark" : "light")}
-                  label={t.mobileNav.darkMode}
-                  labelSide="left"
-                />
-              </div>
-            </div>
-
-            {/* Unified GlassButtonGroup for Language & DLS 16358 */}
-            <GlassButtonGroup
-              size="md"
-              tempo="quick"
-              material="tinted"
-              aria-label="Language and veterinary helpline"
-              className="w-full bg-white/88 text-neutral-900 dark:bg-zinc-900/88 dark:text-white"
-            >
-              <GlassButtonGroupItem
-                onClick={toggleLocale}
-                aria-label="Toggle interface language between English and Bengali"
-                className="flex-1 justify-center gap-1.5 text-xs font-semibold focus-visible:outline-none"
+            {/* Learn & Join */}
+            <GlassMenuGroup>
+              <GlassMenuLabel>{t.mobileNav.learnCommunity}</GlassMenuLabel>
+              <GlassMenuItem onSelect={() => navigate("/guides")} className="h-9 text-[14px]">
+                <BookOpen className="size-4 opacity-80" />
+                <span className="truncate">{t.mobileNav.careLibrary}</span>
+              </GlassMenuItem>
+              <GlassMenuItem onSelect={() => navigate("/quiz")} className="h-9 text-[14px]">
+                <Info className="size-4 opacity-80" />
+                <span className="truncate">{t.mobileNav.matchmaker}</span>
+              </GlassMenuItem>
+              <GlassMenuItem onSelect={() => navigate("/community")} className="h-9 text-[14px]">
+                <HeartHandshake className="size-4 opacity-80" />
+                <span className="truncate">{t.mobileNav.communityHub}</span>
+              </GlassMenuItem>
+              <GlassMenuItem onSelect={() => navigate("/memorial")} className="h-9 text-[14px]">
+                <Heart className="size-4 opacity-80" />
+                <span className="truncate">{t.mobileNav.memorial}</span>
+              </GlassMenuItem>
+              <GlassMenuItem onSelect={() => navigate("/faq")} className="h-9 text-[14px]">
+                <Info className="size-4 opacity-80" />
+                <span className="truncate">{t.mobileNav.faq}</span>
+              </GlassMenuItem>
+              <GlassMenuItem onSelect={() => navigate("/volunteer")} className="h-9 text-[14px]">
+                <HeartHandshake className="size-4 opacity-80" />
+                <span className="truncate">{t.mobileNav.volunteer}</span>
+              </GlassMenuItem>
+              <GlassMenuItem onSelect={() => navigate("/donate")} className="h-9 text-[14px]">
+                <Heart className="size-4 opacity-80" />
+                <span className="truncate">{t.mobileNav.supportFunds}</span>
+              </GlassMenuItem>
+              <GlassMenuItem
+                onSelect={() => {
+                  window.open("https://www.petbhai.com", "_blank", "noopener,noreferrer");
+                }}
+                className="h-9 text-[14px]"
               >
-                <Globe className="size-3.5 text-emerald-700 dark:text-emerald-400" />
-                <span className={locale === "en" ? "font-bold text-neutral-900 dark:text-white" : "text-neutral-500 dark:text-zinc-400"}>
-                  EN
-                </span>
-                <span aria-hidden="true" className="text-neutral-400 dark:text-zinc-500">
-                  /
-                </span>
-                <span className={locale === "bn" ? "font-bold text-neutral-900 dark:text-white" : "text-neutral-500 dark:text-zinc-400"}>
-                  বাংলা
-                </span>
-              </GlassButtonGroupItem>
-              <GlassButtonGroupSeparator />
-              <GlassButtonGroupItem
-                onClick={() => {
+                <ShoppingBag className="size-4 opacity-80" />
+                <span className="truncate">PetBhai Shop</span>
+                <ArrowUpRight className="ml-auto size-3.5 opacity-55" />
+              </GlassMenuItem>
+              <GlassMenuItem onSelect={() => navigate("/about")} className="h-9 text-[14px]">
+                <Info className="size-4 opacity-80" />
+                <span className="truncate">{t.mobileNav.aboutContact}</span>
+              </GlassMenuItem>
+            </GlassMenuGroup>
+
+            <GlassMenuSeparator />
+
+            {/* Fast Native Menu Utilities */}
+            <GlassMenuGroup>
+              <GlassMenuCheckboxItem
+                value="dark-mode"
+                checked={isDark}
+                onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
+                closeOnSelect={false}
+                className="h-9 text-[14px]"
+              >
+                {isDark ? <Sun className="size-4 opacity-80" /> : <Moon className="size-4 opacity-80" />}
+                <span>{t.mobileNav.darkMode}</span>
+              </GlassMenuCheckboxItem>
+              <GlassMenuItem
+                onSelect={() => {
                   if (typeof navigator !== "undefined" && navigator.clipboard) {
                     void navigator.clipboard.writeText("16358");
                   }
@@ -438,20 +248,15 @@ export function MobileBottomNav() {
                     description: t.brand.helplineDesc,
                   });
                 }}
-                aria-label="Copy DLS national veterinary helpline 16358"
-                className="flex-1 justify-center gap-1.5 text-xs font-semibold focus-visible:outline-none"
+                className="h-9 text-[14px]"
               >
-                <Phone className="size-3.5 text-emerald-700 dark:text-emerald-400" />
+                <Phone className="size-4 text-emerald-700 dark:text-emerald-400" />
                 <span>{t.mobileNav.helplineShort}</span>
-              </GlassButtonGroupItem>
-            </GlassButtonGroup>
+              </GlassMenuItem>
+            </GlassMenuGroup>
           </div>
-
-          <GlassDialogFooter className="mt-3">
-            <GlassDialogClose className="w-full">{t.mobileNav.close}</GlassDialogClose>
-          </GlassDialogFooter>
-        </GlassDialogContent>
-      </GlassDialog>
-    </>
+        </GlassMenuContent>
+      </GlassMenu>
+    </div>
   );
 }

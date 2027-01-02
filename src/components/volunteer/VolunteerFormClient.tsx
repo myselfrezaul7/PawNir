@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { CheckCircle2, Heart, Mail, MapPin, MessageSquare, Phone, User } from "lucide-react";
-import { GlassButton } from "@/components/liquid-glass";
+import { GlassActionButton, GlassButton } from "@/components/liquid-glass";
 import { useAuth } from "@/contexts/AuthContext";
 
 const ROLES = [
@@ -164,13 +164,13 @@ export function VolunteerFormClient() {
       });
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const submitApplication = async () => {
     if (submitting) return;
     setFormError(null);
     if (name.trim().length < 2 || !email.includes("@") || phone.trim().length < 6) {
-      setFormError("Please enter your full name, a valid email, and your phone number.");
-      return;
+      const msg = "Please enter your full name, a valid email, and your phone number.";
+      setFormError(msg);
+      throw new Error(msg);
     }
 
     setSubmitting(true);
@@ -203,8 +203,9 @@ export function VolunteerFormClient() {
         error?: string;
       };
       if (!res.ok) {
-        setFormError(json.error || "Could not submit your application.");
-        return;
+        const msg = json.error || "Could not submit your application.";
+        setFormError(msg);
+        throw new Error(msg);
       }
       const referenceId = json.referenceId || `VOL-${Date.now().toString(36).toUpperCase()}`;
       persistLocalVolunteer({
@@ -217,11 +218,19 @@ export function VolunteerFormClient() {
       addImpact(20, "volunteer");
       setRefId(referenceId);
       fireConfetti();
-    } catch {
-      setFormError("Network error while submitting. Please try again.");
+    } catch (err) {
+      if (!(err instanceof Error) || !err.message) {
+        setFormError("Network error while submitting. Please try again.");
+      }
+      throw err;
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void submitApplication().catch(() => {});
   };
 
   return (
@@ -408,15 +417,20 @@ export function VolunteerFormClient() {
                 </div>
               </label>
 
-              <GlassButton
-                type="submit"
-                material="tinted"
-                disabled={submitting}
-                aria-busy={submitting}
-                className="min-h-14 w-full justify-center bg-amber-500 px-6 text-base font-bold text-zinc-950 shadow-xl shadow-amber-500/10 hover:bg-amber-400"
-              >
-                {submitting ? "Submitting Application…" : "Submit Application"}
-              </GlassButton>
+              <div className="pt-1">
+                <GlassActionButton
+                  size="lg"
+                  material="tinted"
+                  pendingLabel="Submitting"
+                  successLabel="Received"
+                  errorLabel="Check form"
+                  resetAfter={2500}
+                  onAction={submitApplication}
+                  className="bg-amber-500 text-zinc-950"
+                >
+                  Submit Application
+                </GlassActionButton>
+              </div>
             </form>
           </div>
         </div>

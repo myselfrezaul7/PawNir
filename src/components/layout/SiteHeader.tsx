@@ -96,7 +96,7 @@ export function SiteHeader() {
                 priority
               />
             </div>
-            <p className="hidden truncate font-display text-sm font-bold leading-none tracking-tight min-[380px]:block sm:text-base">
+            <p className="truncate font-display text-sm font-bold leading-none tracking-tight sm:text-base">
               {t.brand.name}
             </p>
           </Link>
@@ -142,7 +142,7 @@ export function SiteHeader() {
                 aria-label={t.hero.searchLabel}
                 onClick={openGlobalSearch}
                 reveal={t.search.button}
-                className="min-w-9 px-2.5 focus-visible:outline-none"
+                className="h-9! min-w-10! px-2.5! focus-visible:outline-none"
               >
                 <Search className="size-4" />
               </GlassButtonGroupItem>
@@ -150,14 +150,14 @@ export function SiteHeader() {
               <GlassButtonGroupItem
                 aria-label="Toggle language between English and Bengali"
                 onClick={toggleLocale}
-                className="min-w-9 px-2 text-xs font-semibold focus-visible:outline-none"
+                className="h-9! min-w-10! px-2.5! text-xs font-semibold focus-visible:outline-none"
               >
                 {locale === "en" ? "BN" : "EN"}
               </GlassButtonGroupItem>
               <GlassButtonGroupItem
                 aria-label="Toggle color theme"
                 onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-                className="min-w-9 px-2 focus-visible:outline-none"
+                className="h-9! min-w-10! px-2.5! focus-visible:outline-none"
               >
                 {mounted && resolvedTheme === "dark" ? (
                   <Sun className="size-4" />
@@ -176,7 +176,7 @@ export function SiteHeader() {
                   });
                 }}
                 reveal="16358"
-                className="hidden min-w-9 px-2 focus-visible:outline-none sm:inline-flex"
+                className="max-sm:hidden! h-9! min-w-10! px-2.5! focus-visible:outline-none"
               >
                 <Phone className="size-4" />
               </GlassButtonGroupItem>
@@ -186,7 +186,7 @@ export function SiteHeader() {
               <Link
                 href="/dashboard"
                 aria-label={t.header.dashboardAria}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-emerald-600/30 bg-emerald-600/10 pl-1 pr-2.5 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-600/15 dark:text-emerald-300"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-emerald-600/30 bg-emerald-600/10 pl-1.5 pr-3 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-600/15 dark:text-emerald-300"
               >
                 {profile.photoURL ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -207,7 +207,7 @@ export function SiteHeader() {
             ) : (
               <Link
                 href="/login"
-                className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-surface/90 px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted sm:gap-1.5 sm:px-3"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-surface/90 px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted sm:px-3.5"
               >
                 <LogIn className="size-3.5" />
                 <span>{t.header.login}</span>

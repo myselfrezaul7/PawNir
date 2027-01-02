@@ -1,0 +1,35 @@
+# PawNir (https://pawnir.com)
+
+> PawNir is Bangladesh's unified animal safety, veterinary care, rescue, free adoption, blood donor, foster, and community platform—consolidating Kuttawaala (dogs) and Catwaala (cats) under one flagship non-profit network.
+
+## National Emergency Helpline
+- Bangladesh Department of Livestock Services (DLS) Toll-Free Veterinary Helpline: **16358**
+- Emergency Rescue Report Wizard: https://pawnir.com/report
+
+## Core Directories & Hubs
+- [64-District Verified Veterinary Directory (145 clinics, 22 emergency 24/7)](https://pawnir.com/vets): Verified clinics, university veterinary hospitals, NGOs, and government DLS centers across all 8 divisions of Bangladesh.
+- [Verified Fosters, Shelters & Boarding (62 listings)](https://pawnir.com/fosters): Shelters, foster homes, and pet boarding with Google Maps coordinates and directions.
+- [Free Dog & Cat Adoption Hub](https://pawnir.com/adopt): Screened, zero-fee adoptions uniting Kuttawaala (17K+ group) and Catwaala (450K+ group), plus printable adoption agreement at https://pawnir.com/adoption-form.
+- [Pet Blood Donor Registry](https://pawnir.com/donors): Privacy-first DEA 1.1-/+ (canine) and A/B/AB (feline) blood donor matching without exposing raw phone numbers.
+- [Live Lost & Found Board](https://pawnir.com/lost-found): Active missing and found animal alerts across Bangladesh.
+- [Dogs Hub (Kuttawaala)](https://pawnir.com/dogs) & [Cats Hub (Catwaala)](https://pawnir.com/cats): Dedicated species portals preserving legacy Kuttawaala and Catwaala communities.
+
+## Interactive Care Guides
+- [All Pet Care Guides](https://pawnir.com/guides)
+- [New Dog Checklist (Bangladesh Vaccination & First Week)](https://pawnir.com/guides/new-dog-checklist)
+- [Deshi Dog Diet & Kitchen Safety Guide (Paracetamol/Napa & Toxic Foods)](https://pawnir.com/guides/desi-dog-diet-guide)
+- [Emergency Vet List & Triage](https://pawnir.com/guides/emergency-vet-list)
+- [New Kitten Checklist](https://pawnir.com/guides/new-kitten-checklist)
+- [Cat Nutrition & Safe Food Guide](https://pawnir.com/guides/cat-nutrition-guide)
+- [Common Cat Safety Hazards (Netted Windows & Lilies)](https://pawnir.com/guides/cat-safety-hazards)
+
+## Community & Participation
+- [Become a Rescue Volunteer](https://pawnir.com/volunteer)
+- [Support Rescue Funds (Transparent Pledges)](https://pawnir.com/donate)
+- [Companion Matchmaker Quiz](https://pawnir.com/quiz)
+- [Rainbow Bridge Memorial Wall](https://pawnir.com/memorial)
+- [Frequently Asked Questions](https://pawnir.com/faq)
+- [About PawNir](https://pawnir.com/about) & [Contact](https://pawnir.com/contact) (contact@pawnir.com)
+
+## E-Commerce Disclosure
+- PetBhai.com (https://www.petbhai.com) is an external e-commerce partner for pet food and supplies. PawNir never runs in-app retail checkout.

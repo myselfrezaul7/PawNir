@@ -17,10 +17,11 @@ import {
   Phone,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   Star,
   X,
 } from "lucide-react";
-import { GlassButton, GlassTabs } from "@/components/liquid-glass";
+import { GlassTabs } from "@/components/liquid-glass";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { ShareButton } from "@/components/shared/ShareButton";
 import { useAuth } from "@/contexts/AuthContext";
@@ -48,7 +49,7 @@ const FosterMap = dynamic(
 );
 
 const PUBLISHED_REVIEWS = reviewsJson.filter((r) => r.status === "published");
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 12;
 
 type CategoryFilter = "all" | FosterCategory;
 type DivFilter = "All" | BangladeshDivision;
@@ -110,11 +111,17 @@ function FostersClientInner({ initialQuery }: { initialQuery: string }) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [userCoords, setUserCoords] = useState<GeoCoords | null>(null);
   const [locating, setLocating] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const mapSectionRef = useRef<HTMLDivElement | null>(null);
 
   const activeFilterCount =
     (query.trim() ? 1 : 0) +
     (category !== "all" ? 1 : 0) +
+    (division !== "All" ? 1 : 0) +
+    (speciesFilter !== "all" ? 1 : 0) +
+    (userCoords ? 1 : 0);
+
+  const mobileExtraFilterCount =
     (division !== "All" ? 1 : 0) +
     (speciesFilter !== "all" ? 1 : 0) +
     (userCoords ? 1 : 0);
@@ -209,13 +216,14 @@ function FostersClientInner({ initialQuery }: { initialQuery: string }) {
   };
 
   return (
-    <div className="space-y-5 sm:space-y-6">
-      {/* Control Panel */}
-      <div className="glass-tile space-y-3.5 rounded-3xl p-4 sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="scrollbar-none max-w-full overflow-x-auto pb-0.5 sm:overflow-visible">
+    <div className="space-y-4 sm:space-y-6">
+      {/* Control Panel — zero clipped tabs on 360px, collapsible mobile filters */}
+      <div className="glass-tile space-y-3 rounded-[24px] p-3.5 sm:rounded-[28px] sm:p-5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="max-w-full">
             <GlassTabs<CategoryFilter>
               aria-label="Filter by shelter or foster type"
+              size="sm"
               value={category}
               onValueChange={(v) => {
                 setCategory(v);
@@ -223,20 +231,18 @@ function FostersClientInner({ initialQuery }: { initialQuery: string }) {
                 resetPagination();
               }}
               options={[
-                { value: "all", label: `${t.fostersUI.allTab} (${FOSTER_STATS.total})` },
-                {
-                  value: "shelter",
-                  label: `${t.fostersUI.sheltersTab} (${FOSTER_STATS.sheltersCount})`,
-                },
+                { value: "all", label: t.fostersUI.allTab },
+                { value: "shelter", label: t.fostersUI.sheltersTab },
                 { value: "foster", label: t.fostersUI.fostersTab },
                 { value: "boarding", label: t.fostersUI.boardingTab },
               ]}
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2 sm:flex">
             <GlassTabs<"list" | "map">
               aria-label="Toggle list or map view"
+              size="sm"
               value={view}
               onValueChange={(next) => {
                 setView(next);
@@ -270,7 +276,49 @@ function FostersClientInner({ initialQuery }: { initialQuery: string }) {
               className="min-h-11 w-full rounded-xl border border-border bg-background/85 pl-10 pr-4 text-base outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 sm:text-sm"
             />
           </label>
-          <div className="flex flex-wrap gap-1.5">
+
+          {/* Compact mobile action strip: Filters + count + List/Map */}
+          <div className="flex items-center justify-between gap-2 sm:hidden">
+            <button
+              type="button"
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((o) => !o)}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                filtersOpen || mobileExtraFilterCount > 0
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border bg-background/80 text-foreground hover:bg-muted"
+              }`}
+            >
+              <SlidersHorizontal className="size-3.5" />
+              <span>{t.fostersUI.filters}</span>
+              {mobileExtraFilterCount > 0 && (
+                <span className="inline-flex size-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-bold text-white">
+                  {mobileExtraFilterCount}
+                </span>
+              )}
+            </button>
+
+            <span className="text-xs font-semibold text-foreground">
+              {filtered.length}{" "}
+              {filtered.length === 1 ? t.fostersUI.resultsSingle : t.fostersUI.resultsPlural}
+            </span>
+
+            <GlassTabs<"list" | "map">
+              aria-label="Toggle list or map view"
+              size="sm"
+              value={view}
+              onValueChange={(next) => {
+                setView(next);
+                if (next === "list") setFocusedFosterId(null);
+              }}
+              options={[
+                { value: "list", label: t.vetsDirectory.listView, icon: <List className="size-3.5" /> },
+                { value: "map", label: t.vetsDirectory.mapView, icon: <MapIcon className="size-3.5" /> },
+              ]}
+            />
+          </div>
+
+          <div className="hidden flex-wrap gap-1.5 sm:flex">
             {(["all", "dog", "cat"] as const).map((sp) => (
               <button
                 key={sp}
@@ -317,59 +365,108 @@ function FostersClientInner({ initialQuery }: { initialQuery: string }) {
           </div>
         </div>
 
-        {/* 8-Division Strip */}
-        <div className="scrollbar-none scroll-strip-fade flex items-center gap-1.5 overflow-x-auto pb-1 pr-6">
-          <button
-            type="button"
-            onClick={() => {
-              setDivision("All");
-              setFocusedFosterId(null);
-              resetPagination();
-            }}
-            className={`min-h-10 shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors ${
-              division === "All"
-                ? "bg-foreground text-background"
-                : "bg-muted text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {t.fostersUI.allBd} ({FOSTER_STATS.total})
-          </button>
-          {FOSTER_DIVISIONS.map((div) => (
+        {/* Collapsible secondary filters on mobile, always expanded on sm+ */}
+        <div className={filtersOpen ? "space-y-3" : "hidden space-y-3 sm:block"}>
+          <div className="flex flex-wrap gap-1.5 sm:hidden">
+            {(["all", "dog", "cat"] as const).map((sp) => (
+              <button
+                key={sp}
+                type="button"
+                onClick={() => {
+                  setSpeciesFilter(sp);
+                  setFocusedFosterId(null);
+                  resetPagination();
+                }}
+                className={`min-h-10 rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                  speciesFilter === sp
+                    ? "border-emerald-600 bg-emerald-700 text-white dark:bg-emerald-600"
+                    : "border-border bg-background/70 text-foreground hover:bg-muted"
+                }`}
+              >
+                {sp === "all" ? t.fostersUI.allPets : sp === "dog" ? t.fostersUI.dogs : t.fostersUI.cats}
+              </button>
+            ))}
+
             <button
-              key={div}
+              type="button"
+              aria-pressed={Boolean(userCoords)}
+              disabled={locating}
+              onClick={() => void toggleNearMe()}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                userCoords
+                  ? "border-emerald-600 bg-emerald-700 text-white dark:bg-emerald-600"
+                  : "border-border bg-background/70 text-foreground hover:bg-muted"
+              }`}
+            >
+              {locating ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Navigation className="size-3.5" />
+              )}
+              <span>
+                {locating
+                  ? t.fostersUI.locating
+                  : userCoords
+                    ? t.fostersUI.nearMeActive
+                    : t.fostersUI.nearMe}
+              </span>
+            </button>
+          </div>
+
+          {/* 8-Division Strip */}
+          <div className="scrollbar-none scroll-strip-fade flex items-center gap-1.5 overflow-x-auto pb-1 pr-6">
+            <button
               type="button"
               onClick={() => {
-                setDivision(div);
+                setDivision("All");
                 setFocusedFosterId(null);
                 resetPagination();
               }}
               className={`min-h-10 shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors ${
-                division === div
+                division === "All"
                   ? "bg-foreground text-background"
                   : "bg-muted text-muted-foreground hover:text-foreground"
               }`}
             >
-              {div} ({FOSTER_STATS.divisionCounts[div] ?? 0})
+              {t.fostersUI.allBd} ({FOSTER_STATS.total})
             </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span>{t.fostersUI.subtitle}</span>
-          <div className="flex items-center gap-2">
-            {activeFilterCount > 0 && (
+            {FOSTER_DIVISIONS.map((div) => (
               <button
+                key={div}
                 type="button"
-                onClick={resetFilters}
-                className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-muted px-2.5 text-[11px] font-semibold text-foreground hover:bg-muted/80"
+                onClick={() => {
+                  setDivision(div);
+                  setFocusedFosterId(null);
+                  resetPagination();
+                }}
+                className={`min-h-10 shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                  division === div
+                    ? "bg-foreground text-background"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
+                }`}
               >
-                <X className="size-3" /> {t.fostersUI.clearFilters} ({activeFilterCount})
+                {div} ({FOSTER_STATS.divisionCounts[div] ?? 0})
               </button>
-            )}
-            <span className="font-semibold text-foreground">
-              {filtered.length}{" "}
-              {filtered.length === 1 ? t.fostersUI.resultsSingle : t.fostersUI.resultsPlural}
-            </span>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span className="hidden sm:inline">{t.fostersUI.subtitle}</span>
+            <div className="ml-auto flex items-center gap-2">
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-muted px-2.5 text-[11px] font-semibold text-foreground hover:bg-muted/80"
+                >
+                  <X className="size-3" /> {t.fostersUI.clearFilters} ({activeFilterCount})
+                </button>
+              )}
+              <span className="hidden font-semibold text-foreground sm:inline">
+                {filtered.length}{" "}
+                {filtered.length === 1 ? t.fostersUI.resultsSingle : t.fostersUI.resultsPlural}
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -377,7 +474,7 @@ function FostersClientInner({ initialQuery }: { initialQuery: string }) {
       {/* Results — Vet-Style Info Cards or Interactive Map */}
       <div ref={mapSectionRef} className="scroll-mt-24">
         {filtered.length === 0 ? (
-          <div className="glass-tile rounded-3xl p-10 text-center">
+          <div className="glass-tile rounded-[28px] p-10 text-center">
             <Home className="mx-auto size-8 text-muted-foreground" />
             <p className="mt-3 text-sm font-medium">{t.fostersUI.noMatch}</p>
             <button
@@ -423,18 +520,31 @@ function FostersClientInner({ initialQuery }: { initialQuery: string }) {
                           )}
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => toggleFavorite(foster.id, foster.name)}
-                          aria-label={
-                            isFav
-                              ? `Remove ${foster.name} from favorites`
-                              : `Save ${foster.name} to favorites`
-                          }
-                          className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background/75 text-muted-foreground transition-colors hover:text-rose-500"
-                        >
-                          <Heart className={`size-3.5 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
-                        </button>
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <ShareButton
+                            compact
+                            title={`${foster.name} (${foster.city})`}
+                            text={
+                              foster.phone
+                                ? `${foster.address} · Phone: ${foster.phone}`
+                                : foster.address
+                            }
+                            url={foster.googleMapsUrl}
+                            ariaLabel={`Share ${foster.name}`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => toggleFavorite(foster.id, foster.name)}
+                            aria-label={
+                              isFav
+                                ? `Remove ${foster.name} from favorites`
+                                : `Save ${foster.name} to favorites`
+                            }
+                            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background/75 text-muted-foreground transition-colors hover:text-rose-500"
+                          >
+                            <Heart className={`size-3.5 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
+                          </button>
+                        </div>
                       </div>
 
                       {/* Name */}
@@ -493,31 +603,22 @@ function FostersClientInner({ initialQuery }: { initialQuery: string }) {
                       {foster.phone ? (
                         <>
                           <div className="flex items-center justify-between gap-1 rounded-xl border border-border/70 bg-background/70 px-2 py-1 text-[11px] sm:px-2.5 sm:text-xs">
-                            <span className="flex min-w-0 items-center gap-1.5 font-semibold text-foreground">
+                            <span className="flex min-w-0 items-center gap-1 font-semibold tabular-nums text-foreground">
                               <Phone className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
                               <span className="truncate">{foster.phone}</span>
                             </span>
-                            <div className="flex shrink-0 items-center gap-0.5">
-                              <button
-                                type="button"
-                                onClick={() => void copyPhone(foster.id, foster.phone!, foster.name)}
-                                aria-label={`Copy phone number for ${foster.name}`}
-                                className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                              >
-                                {copiedId === foster.id ? (
-                                  <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                                ) : (
-                                  <Copy className="size-3.5" />
-                                )}
-                              </button>
-                              <ShareButton
-                                compact
-                                title={`${foster.name} (${foster.city})`}
-                                text={`${foster.address} · Phone: ${foster.phone}`}
-                                url={foster.googleMapsUrl}
-                                ariaLabel={`Share ${foster.name}`}
-                              />
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() => void copyPhone(foster.id, foster.phone!, foster.name)}
+                              aria-label={`Copy phone number for ${foster.name}`}
+                              className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:size-8"
+                            >
+                              {copiedId === foster.id ? (
+                                <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                              ) : (
+                                <Copy className="size-3.5" />
+                              )}
+                            </button>
                           </div>
 
                           <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
@@ -541,17 +642,10 @@ function FostersClientInner({ initialQuery }: { initialQuery: string }) {
                         </>
                       ) : (
                         <>
-                          <div className="flex items-center justify-between gap-1 rounded-xl border border-border/60 bg-muted/50 px-2 py-1 text-[10px] font-medium text-muted-foreground sm:px-2.5 sm:text-[11px]">
+                          <div className="flex items-center justify-between gap-1 rounded-xl border border-border/60 bg-muted/50 px-2 py-1.5 text-[10px] font-medium text-muted-foreground sm:px-2.5 sm:text-[11px]">
                             <span className="truncate">
                               {foster.area}, {foster.division}
                             </span>
-                            <ShareButton
-                              compact
-                              title={`${foster.name} (${foster.city})`}
-                              text={`${foster.address}`}
-                              url={foster.googleMapsUrl}
-                              ariaLabel={`Share ${foster.name}`}
-                            />
                           </div>
 
                           <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
@@ -585,13 +679,13 @@ function FostersClientInner({ initialQuery }: { initialQuery: string }) {
 
             {visibleCount < filtered.length && (
               <div className="flex justify-center pt-5">
-                <GlassButton
+                <button
                   type="button"
                   onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
-                  className="min-h-11 px-6"
+                  className="glass-tile inline-flex min-h-11 items-center justify-center rounded-full px-6 text-sm font-semibold text-foreground transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.98]"
                 >
                   {t.fostersUI.loadMore} ({filtered.length - visibleCount})
-                </GlassButton>
+                </button>
               </div>
             )}
           </>

@@ -28,7 +28,7 @@ import {
   Trash2,
   Zap,
 } from "lucide-react";
-import { GlassButton, GlassCard, GlassTabs } from "@/components/liquid-glass";
+import { GlassButton, GlassCard } from "@/components/liquid-glass";
 import {
   GlassDialog,
   GlassDialogContent,
@@ -81,23 +81,23 @@ interface LocalPledgeEntry {
 }
 
 const RANKS = [
-  { name: "Pack Member", min: 0, next: 50 },
-  { name: "Street Guardian", min: 50, next: 120 },
-  { name: "Safe Haven", min: 120, next: 250 },
-  { name: "Rescue Captain", min: 250, next: 500 },
-  { name: "Bangladesh Hero", min: 500, next: 1000 },
+  { key: "pack", min: 0, next: 50 },
+  { key: "guardian", min: 50, next: 120 },
+  { key: "haven", min: 120, next: 250 },
+  { key: "captain", min: 250, next: 500 },
+  { key: "hero", min: 500, next: 1000 },
 ] as const;
 
 const BADGES = [
-  { id: "member", name: "Pack Member", desc: "Joined PawNir network", icon: Heart, tone: "bg-rose-500/12 text-rose-700 dark:text-rose-300" },
-  { id: "reporter", name: "Street Guardian", desc: "Filed a rescue SOS alert", icon: Zap, tone: "bg-amber-500/12 text-amber-800 dark:text-amber-300" },
-  { id: "foster", name: "Safe Haven", desc: "Saved or connected a shelter", icon: Shield, tone: "bg-sky-500/12 text-sky-700 dark:text-sky-300" },
-  { id: "volunteer", name: "Rescue Squad", desc: "Applied to volunteer", icon: Sparkles, tone: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" },
-  { id: "adopter", name: "Forever Home", desc: "Submitted adoption application", icon: Star, tone: "bg-purple-500/12 text-purple-700 dark:text-purple-300" },
-  { id: "donor", name: "Blood Lifesaver", desc: "Registered or requested donor", icon: Droplets, tone: "bg-rose-500/12 text-rose-700 dark:text-rose-300" },
-  { id: "sentinel", name: "District Sentinel", desc: "Saved 3+ local vets or shelters", icon: MapPin, tone: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" },
-  { id: "legend", name: "Community Hero", desc: "Reached 100+ impact score", icon: Award, tone: "bg-foreground/8 text-foreground" },
-];
+  { id: "member", icon: Heart, tone: "bg-rose-500/12 text-rose-700 dark:text-rose-300" },
+  { id: "reporter", icon: Zap, tone: "bg-amber-500/12 text-amber-800 dark:text-amber-300" },
+  { id: "foster", icon: Shield, tone: "bg-sky-500/12 text-sky-700 dark:text-sky-300" },
+  { id: "volunteer", icon: Sparkles, tone: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" },
+  { id: "adopter", icon: Star, tone: "bg-purple-500/12 text-purple-700 dark:text-purple-300" },
+  { id: "donor", icon: Droplets, tone: "bg-rose-500/12 text-rose-700 dark:text-rose-300" },
+  { id: "sentinel", icon: MapPin, tone: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" },
+  { id: "legend", icon: Award, tone: "bg-foreground/8 text-foreground" },
+] as const;
 
 function getInitials(name: string): string {
   return (
@@ -128,7 +128,7 @@ function getRankInfo(points: number) {
   const span = Math.max(1, current.next - current.min);
   const pct = Math.min(100, Math.max(6, Math.round(((points - current.min) / span) * 100)));
   const remaining = Math.max(0, current.next - points);
-  return { name: current.name, min: current.min, next: current.next, pct, remaining };
+  return { key: current.key, min: current.min, next: current.next, pct, remaining };
 }
 
 function statusPillClass(status: string): string {
@@ -332,37 +332,38 @@ export function DashboardClient() {
     localReports.length + bookings.length + volunteers.length + pledges.length + donorsCount + tributesCount;
 
   const rank = getRankInfo(profile.points);
+  const rankName = t.dashboardUI.ranks[rank.key];
   const ringCircumference = 2 * Math.PI * 24;
   const ringOffset = ringCircumference - (rank.pct / 100) * ringCircumference;
 
   const quests = [
     {
       id: "profile",
-      label: "Complete your name & district",
+      label: t.dashboardUI.quests.profile,
       done: profile.displayName !== "Animal Friend" && Boolean(profile.district),
       action: () => openEdit(),
-      cta: "Edit",
+      cta: t.dashboardUI.quests.profileCta,
     },
     {
       id: "save-vet",
-      label: "Save a nearby emergency vet",
+      label: t.dashboardUI.quests.saveVet,
       done: favoriteItems.some((i) => i.kind === "vet"),
       href: "/vets?emergency=1",
-      cta: "Browse",
+      cta: t.dashboardUI.quests.saveVetCta,
     },
     {
       id: "volunteer",
-      label: "Apply for the Rescue Squad (+20 pts)",
+      label: t.dashboardUI.quests.volunteer,
       done: volunteers.length > 0 || earnedSet.has("volunteer"),
       href: "/volunteer",
-      cta: "Apply",
+      cta: t.dashboardUI.quests.volunteerCta,
     },
     {
       id: "report",
-      label: "Pin or report a stray needing help",
+      label: t.dashboardUI.quests.report,
       done: localReports.length > 0,
       href: "/report",
-      cta: "Open",
+      cta: t.dashboardUI.quests.reportCta,
     },
   ];
 
@@ -427,7 +428,7 @@ export function DashboardClient() {
         district: profile.district,
         bio: profile.bio,
         points: profile.points,
-        rank: rank.name,
+        rank: rankName,
         favorites: profile.favorites,
         earnedBadges: Array.from(earnedSet),
       },
@@ -448,6 +449,15 @@ export function DashboardClient() {
 
   return (
     <div className="space-y-6 sm:space-y-8">
+      <div className="max-w-2xl space-y-2">
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-5xl">
+          {t.dashboardUI.pageTitle}
+        </h1>
+        <p className="text-sm text-muted-foreground sm:text-base">
+          {t.dashboardUI.pageSubtitle}
+        </p>
+      </div>
+
       {/* Admin Quick-Access Banner (visible strictly to server-verified Admins) */}
       {isAdmin && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 sm:px-5">
@@ -585,10 +595,12 @@ export function DashboardClient() {
                   {t.dashboardUI.rescueRank}
                 </p>
                 <p className="font-display text-base font-bold leading-snug text-foreground">
-                  {rank.name}
+                  {rankName}
                 </p>
                 <p className="text-xs tabular-nums text-muted-foreground">
-                  {rank.remaining > 0 ? `${rank.remaining} pts to next tier` : "Top rank reached"}
+                  {rank.remaining > 0
+                    ? `${rank.remaining} ${t.dashboardUI.ptsToNext}`
+                    : t.dashboardUI.topRank}
                 </p>
               </div>
             </GlassCard>
@@ -672,21 +684,49 @@ export function DashboardClient() {
         </div>
       </div>
 
-      {/* Section 4: 6-Tab Interactive Workspace */}
-      <div className="scrollbar-none max-w-full overflow-x-auto pb-0.5 sm:overflow-visible">
-        <GlassTabs<DashboardTab>
-          aria-label="Dashboard sections"
-          value={tab}
-          onValueChange={setTab}
-          options={[
-            { value: "overview", label: t.dashboardUI.tabOverview },
-            { value: "bookings", label: `${t.dashboardUI.tabBookings} (${bookings.length + volunteers.length})` },
-            { value: "saved", label: `${t.dashboardUI.tabSaved} (${favoriteItems.length})` },
-            { value: "reports", label: `${t.dashboardUI.tabReports} (${localReports.length})` },
-            { value: "badges", label: t.dashboardUI.tabBadges },
-            { value: "account", label: t.dashboardUI.tabAccount },
-          ]}
-        />
+      {/* Section 4: Instant Zero-WebGL Scrollable 6-Tab Workspace */}
+      <div
+        role="tablist"
+        aria-label="Dashboard sections"
+        className="scrollbar-none scroll-strip-fade flex max-w-full snap-x items-center gap-1.5 overflow-x-auto pb-1 pr-6"
+      >
+        {(
+          [
+            { value: "overview" as const, label: t.dashboardUI.tabOverview },
+            {
+              value: "bookings" as const,
+              label: `${t.dashboardUI.tabBookings} (${bookings.length + volunteers.length})`,
+            },
+            {
+              value: "saved" as const,
+              label: `${t.dashboardUI.tabSaved} (${favoriteItems.length})`,
+            },
+            {
+              value: "reports" as const,
+              label: `${t.dashboardUI.tabReports} (${localReports.length})`,
+            },
+            { value: "badges" as const, label: t.dashboardUI.tabBadges },
+            { value: "account" as const, label: t.dashboardUI.tabAccount },
+          ] as const
+        ).map((item) => {
+          const active = tab === item.value;
+          return (
+            <button
+              key={item.value}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(item.value)}
+              className={`min-h-10 shrink-0 snap-start whitespace-nowrap rounded-full px-4 text-xs font-semibold transition-colors ${
+                active
+                  ? "bg-foreground text-background shadow-sm"
+                  : "glass-tile text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Tab 1: Overview */}
@@ -742,7 +782,7 @@ export function DashboardClient() {
                 href={`/vets?q=${encodeURIComponent(profile.district || "Dhaka")}`}
                 className="shrink-0 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
               >
-                View all →
+                {t.dashboardUI.viewAll}
               </Link>
             </div>
             <div className="mt-4 space-y-2.5">
@@ -769,7 +809,7 @@ export function DashboardClient() {
                       href={`tel:${vet.phone.replace(/[^\d+]/g, "")}`}
                       className="inline-flex min-h-10 items-center gap-1 rounded-full bg-emerald-700 px-3.5 text-xs font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
                     >
-                      <Phone className="size-3" /> Call
+                      <Phone className="size-3" /> {t.dashboardUI.call}
                     </a>
                     <a
                       href={vet.mapUrl}
@@ -778,7 +818,7 @@ export function DashboardClient() {
                       aria-label={`Open ${vet.name} on Google Maps`}
                       className="inline-flex min-h-10 items-center gap-1 rounded-full border border-border bg-surface px-3 text-xs font-semibold hover:bg-muted"
                     >
-                      Map <ExternalLink className="size-3" />
+                      {t.dashboardUI.map} <ExternalLink className="size-3" />
                     </a>
                   </div>
                 </div>
@@ -1041,6 +1081,7 @@ export function DashboardClient() {
           {BADGES.map((badge) => {
             const Icon = badge.icon;
             const earned = earnedSet.has(badge.id);
+            const copy = t.dashboardUI.badges[badge.id];
             return (
               <div
                 key={badge.id}
@@ -1051,8 +1092,8 @@ export function DashboardClient() {
                 <div className={`mx-auto inline-flex size-11 items-center justify-center rounded-2xl ${badge.tone}`}>
                   <Icon className="size-5" />
                 </div>
-                <h3 className="mt-3 font-display text-sm font-bold">{badge.name}</h3>
-                <p className="mt-1 text-[11px] text-muted-foreground">{badge.desc}</p>
+                <h3 className="mt-3 font-display text-sm font-bold">{copy.name}</h3>
+                <p className="mt-1 text-[11px] text-muted-foreground">{copy.desc}</p>
               </div>
             );
           })}

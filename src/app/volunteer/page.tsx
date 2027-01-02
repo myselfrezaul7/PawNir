@@ -1,34 +1,29 @@
 import type { Metadata } from "next";
 import { Hand } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { VolunteerFormClient } from "@/components/volunteer/VolunteerFormClient";
-import { SITE_OG_IMAGE, SITE_TWITTER_IMAGE } from "@/lib/seo";
+import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
 const DESCRIPTION =
   "Join PawNir's unified Rescue Squad for dog and cat rescue, fostering, vet transport, and adoption events across Bangladesh.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Be a Volunteer — Join the Rescue Team",
   description: DESCRIPTION,
-  alternates: { canonical: "https://pawnir.com/volunteer" },
-  openGraph: {
-    title: "Be a Volunteer — Join the Rescue Team | PawNir",
-    description: DESCRIPTION,
-    url: "https://pawnir.com/volunteer",
-    type: "website",
-    images: [SITE_OG_IMAGE],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Be a Volunteer — Join the Rescue Team | PawNir",
-    description: DESCRIPTION,
-    images: [SITE_TWITTER_IMAGE],
-  },
-};
+  path: "/volunteer",
+  keywords: [
+    "animal rescue volunteer Bangladesh",
+    "dog rescue volunteer Dhaka",
+    "cat foster volunteer Bangladesh",
+    "PawNir rescue squad",
+  ],
+});
 
 export default function VolunteerPage() {
   return (
     <PageShell>
+      <JsonLd data={buildBreadcrumbJsonLd([{ name: "Volunteer", path: "/volunteer" }])} />
       <div className="mx-auto mb-10 max-w-2xl text-center">
         <div className="mx-auto mb-4 inline-flex size-14 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
           <Hand className="size-7" />

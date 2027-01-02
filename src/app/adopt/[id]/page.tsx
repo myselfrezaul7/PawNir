@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Bird, Cat, CheckCircle2, Dog, FileText, MapPin, Rabbit } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { AdoptionApplyDialog } from "@/components/adopt/AdoptionApplyDialog";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { ShareButton } from "@/components/shared/ShareButton";
 import { ANIMALS } from "@/data/animals";
-import { SITE_OG_IMAGE, SITE_TWITTER_IMAGE } from "@/lib/seo";
+import { buildBreadcrumbJsonLd, buildPageMetadata, SITE_URL } from "@/lib/seo";
 
 export function generateStaticParams() {
   return ANIMALS.map((pet) => ({ id: pet.id }));
@@ -21,23 +22,18 @@ export async function generateMetadata({
   const { id } = await params;
   const pet = ANIMALS.find((a) => a.id === id);
   if (!pet) return { title: "Pet Not Found" };
-  return {
+  return buildPageMetadata({
     title: `Adopt ${pet.name} — ${pet.breed} in ${pet.area}`,
-    description: pet.description,
-    alternates: { canonical: `https://pawnir.com/adopt/${pet.id}` },
-    openGraph: {
-      title: `Adopt ${pet.name} on PawNir`,
-      description: `${pet.breed} · ${pet.age} · ${pet.area}. Free responsible adoption.`,
-      url: `https://pawnir.com/adopt/${pet.id}`,
-      images: [SITE_OG_IMAGE],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `Adopt ${pet.name} on PawNir`,
-      description: `${pet.breed} · ${pet.age} · ${pet.area}. Free responsible adoption.`,
-      images: [SITE_TWITTER_IMAGE],
-    },
-  };
+    ogTitle: `Adopt ${pet.name} on PawNir`,
+    description: `${pet.breed} · ${pet.age} · ${pet.area}. ${pet.description}`,
+    path: `/adopt/${pet.id}`,
+    keywords: [
+      `adopt ${pet.name}`,
+      `${pet.breed} adoption Bangladesh`,
+      `adopt ${pet.species} ${pet.area}`,
+      "free rescue adoption PawNir",
+    ],
+  });
 }
 
 export default async function AdoptDetailPage({
@@ -49,8 +45,39 @@ export default async function AdoptDetailPage({
   const pet = ANIMALS.find((a) => a.id === id);
   if (!pet) notFound();
 
+  const petJsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: `Adopt ${pet.name} — ${pet.breed}`,
+    description: pet.description,
+    url: `${SITE_URL}/adopt/${pet.id}`,
+    mainEntity: {
+      "@type": "Thing",
+      name: pet.name,
+      description: `${pet.breed} · ${pet.age} · ${pet.gender} · ${pet.area}. ${pet.description}`,
+      additionalType: `https://pawnir.com/adopt#${pet.species}`,
+    },
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "BDT",
+      availability:
+        pet.status === "open"
+          ? "https://schema.org/InStock"
+          : "https://schema.org/OutOfStock",
+      url: `${SITE_URL}/adopt/${pet.id}`,
+    },
+  };
+
   return (
     <PageShell>
+      <JsonLd data={petJsonLd} />
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: "Adoption Hub", path: "/adopt" },
+          { name: pet.name, path: `/adopt/${pet.id}` },
+        ])}
+      />
       <Link
         href="/adopt"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"

@@ -21,6 +21,7 @@ import {
   Phone,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   Stethoscope,
   X,
 } from "lucide-react";
@@ -67,7 +68,7 @@ type DivFilter = "All" | BangladeshDivision;
 type TypeFilter = "All" | VetClinicType;
 type ViewMode = "list" | "map";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 12;
 
 const CLINIC_TYPE_STYLE: Record<
   VetClinicType,
@@ -152,9 +153,16 @@ function VetDirectoryClientInner({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [userCoords, setUserCoords] = useState<GeoCoords | null>(null);
   const [locating, setLocating] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const activeFilterCount =
     (query.trim() ? 1 : 0) +
+    (division !== "All" ? 1 : 0) +
+    (clinicType !== "All" ? 1 : 0) +
+    (emergencyOnly ? 1 : 0) +
+    (userCoords ? 1 : 0);
+
+  const mobileExtraFilterCount =
     (division !== "All" ? 1 : 0) +
     (clinicType !== "All" ? 1 : 0) +
     (emergencyOnly ? 1 : 0) +
@@ -246,30 +254,30 @@ function VetDirectoryClientInner({
   };
 
   return (
-    <div className="min-w-0 space-y-5 sm:space-y-6">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       {/* DLS 16358 Banner */}
-      <div className="glass-tile flex flex-col items-start justify-between gap-3 rounded-3xl border-emerald-600/30 bg-emerald-600/10 p-4 sm:flex-row sm:items-center">
+      <div className="glass-tile flex items-center justify-between gap-3 rounded-[24px] border-emerald-600/30 bg-emerald-600/10 p-3.5 sm:rounded-[28px] sm:p-4">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+          <p className="text-xs font-semibold text-emerald-900 sm:text-sm dark:text-emerald-200">
             {t.vetsUI.helplineTitle}
           </p>
-          <p className="mt-0.5 text-xs text-emerald-800/80 dark:text-emerald-300/80">
+          <p className="mt-0.5 hidden text-xs text-emerald-800/80 sm:block dark:text-emerald-300/80">
             {t.vetsUI.helplineSub}
           </p>
         </div>
         <GlassButton
           material="tinted"
-          className="min-h-11 shrink-0 bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-600"
+          className="min-h-10 shrink-0 bg-emerald-700 px-3.5 text-xs text-white hover:bg-emerald-800 sm:min-h-11 sm:px-4 sm:text-sm dark:bg-emerald-600"
           asChild
         >
           <a href="tel:16358">
-            <Phone className="size-4" /> {t.vetsUI.call16358}
+            <Phone className="size-3.5 sm:size-4" /> {t.vetsUI.call16358}
           </a>
         </GlassButton>
       </div>
 
-      {/* Filters */}
-      <div className="glass-tile min-w-0 space-y-3 rounded-3xl p-4">
+      {/* Filters — compact on mobile so cards appear immediately above the fold */}
+      <div className="glass-tile min-w-0 space-y-3 rounded-[24px] p-3.5 sm:rounded-[28px] sm:p-4">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -289,125 +297,154 @@ function VetDirectoryClientInner({
               className="min-h-11 w-full rounded-xl border border-border bg-background/85 pl-10 pr-4 text-base outline-none transition-[border-color,box-shadow] focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 sm:text-sm"
             />
           </div>
-          <GlassTabs<ViewMode>
-            aria-label="Toggle list or map view"
-            value={view}
-            onValueChange={setView}
-            options={[
-              { value: "list", label: t.vetsDirectory.listView, icon: <List className="size-3.5" /> },
-              { value: "map", label: t.vetsDirectory.mapView, icon: <MapIcon className="size-3.5" /> },
-            ]}
-          />
+          <div className="flex items-center justify-between gap-2 sm:justify-end">
+            <button
+              type="button"
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((o) => !o)}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors sm:hidden ${
+                filtersOpen || mobileExtraFilterCount > 0
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border bg-background/80 text-foreground hover:bg-muted"
+              }`}
+            >
+              <SlidersHorizontal className="size-3.5" />
+              <span>{t.vetsUI.filters}</span>
+              {mobileExtraFilterCount > 0 && (
+                <span className="inline-flex size-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-bold text-white">
+                  {mobileExtraFilterCount}
+                </span>
+              )}
+            </button>
+
+            <span className="text-xs font-medium text-muted-foreground sm:hidden">
+              {filtered.length}{" "}
+              {filtered.length === 1 ? t.vetsUI.resultsSingle : t.vetsUI.resultsPlural}
+            </span>
+
+            <GlassTabs<ViewMode>
+              aria-label="Toggle list or map view"
+              size="sm"
+              value={view}
+              onValueChange={setView}
+              options={[
+                { value: "list", label: t.vetsDirectory.listView, icon: <List className="size-3.5" /> },
+                { value: "map", label: t.vetsDirectory.mapView, icon: <MapIcon className="size-3.5" /> },
+              ]}
+            />
+          </div>
         </div>
 
-        <div className="scrollbar-none scroll-strip-fade flex gap-1.5 overflow-x-auto pb-1 pr-6">
-          <button
-            type="button"
-            onClick={() => {
-              setDivision("All");
-              setVisibleCount(PAGE_SIZE);
-            }}
-            aria-pressed={division === "All"}
-            className={`min-h-10 shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors ${
-              division === "All"
-                ? "bg-foreground text-background"
-                : "bg-muted text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {t.vetsUI.allClinics} ({VET_STATS.totalClinics})
-          </button>
-          {BANGLADESH_DIVISIONS.map((div) => (
+        <div className={filtersOpen ? "space-y-3" : "hidden space-y-3 sm:block"}>
+          <div className="scrollbar-none scroll-strip-fade flex gap-1.5 overflow-x-auto pb-1 pr-6">
             <button
-              key={div}
               type="button"
               onClick={() => {
-                setDivision(div);
+                setDivision("All");
                 setVisibleCount(PAGE_SIZE);
               }}
-              aria-pressed={division === div}
+              aria-pressed={division === "All"}
               className={`min-h-10 shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors ${
-                division === div
+                division === "All"
                   ? "bg-foreground text-background"
                   : "bg-muted text-muted-foreground hover:text-foreground"
               }`}
             >
-              {div} ({VET_STATS.divisionCounts[div] ?? 0})
+              {t.vetsUI.allClinics} ({VET_STATS.totalClinics})
             </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Filter by clinic type"
-            autoComplete="off"
-            value={clinicType}
-            onChange={(e) => {
-              setClinicType(e.target.value as TypeFilter);
-              setVisibleCount(PAGE_SIZE);
-            }}
-            className="min-h-10 rounded-xl border border-border bg-background/85 px-3 text-base font-medium outline-none focus:border-emerald-600 sm:text-sm"
-          >
-            <option value="All">{t.vetsUI.allTypes}</option>
-            <option value="Private">{t.vetsUI.typePrivate}</option>
-            <option value="University">{t.vetsUI.typeUniversity}</option>
-            <option value="Government">{t.vetsUI.typeGovernment}</option>
-            <option value="NGO">{t.vetsUI.typeNgo}</option>
-          </select>
-
-          <div className="inline-flex min-h-10 items-center rounded-full border border-border/80 bg-surface/85 px-3">
-            <Switch
-              size="sm"
-              color="#e11d48"
-              theme={mounted && resolvedTheme === "dark" ? "dark" : "light"}
-              checked={emergencyOnly}
-              onChange={(checked) => {
-                setEmergencyOnly(checked);
-                setVisibleCount(PAGE_SIZE);
-              }}
-              label={t.vetsUI.emergencyOnly}
-              labelSide="right"
-            />
+            {BANGLADESH_DIVISIONS.map((div) => (
+              <button
+                key={div}
+                type="button"
+                onClick={() => {
+                  setDivision(div);
+                  setVisibleCount(PAGE_SIZE);
+                }}
+                aria-pressed={division === div}
+                className={`min-h-10 shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                  division === div
+                    ? "bg-foreground text-background"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {div} ({VET_STATS.divisionCounts[div] ?? 0})
+              </button>
+            ))}
           </div>
 
-          <button
-            type="button"
-            aria-pressed={Boolean(userCoords)}
-            disabled={locating}
-            onClick={() => void toggleNearMe()}
-            className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
-              userCoords
-                ? "border-emerald-600 bg-emerald-700 text-white dark:bg-emerald-600"
-                : "border-border bg-background/80 text-foreground hover:bg-muted"
-            }`}
-          >
-            {locating ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <Navigation className="size-3.5" />
-            )}
-            <span>
-              {locating
-                ? t.vetsUI.locating
-                : userCoords
-                  ? t.vetsUI.nearMeActive
-                  : t.vetsUI.nearMe}
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filter by clinic type"
+              autoComplete="off"
+              value={clinicType}
+              onChange={(e) => {
+                setClinicType(e.target.value as TypeFilter);
+                setVisibleCount(PAGE_SIZE);
+              }}
+              className="min-h-10 rounded-xl border border-border bg-background/85 px-3 text-base font-medium outline-none focus:border-emerald-600 sm:text-sm"
+            >
+              <option value="All">{t.vetsUI.allTypes}</option>
+              <option value="Private">{t.vetsUI.typePrivate}</option>
+              <option value="University">{t.vetsUI.typeUniversity}</option>
+              <option value="Government">{t.vetsUI.typeGovernment}</option>
+              <option value="NGO">{t.vetsUI.typeNgo}</option>
+            </select>
 
-          <div className="ml-auto flex items-center gap-2">
-            {activeFilterCount > 0 && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-muted px-2.5 text-[11px] font-semibold text-foreground hover:bg-muted/80"
-              >
-                <X className="size-3" /> {t.vetsUI.clearFilters} ({activeFilterCount})
-              </button>
-            )}
-            <span className="text-xs font-medium text-muted-foreground">
-              {filtered.length}{" "}
-              {filtered.length === 1 ? t.vetsUI.resultsSingle : t.vetsUI.resultsPlural}
-            </span>
+            <div className="inline-flex min-h-10 items-center rounded-full border border-border/80 bg-surface/85 px-3">
+              <Switch
+                size="sm"
+                color="#e11d48"
+                theme={mounted && resolvedTheme === "dark" ? "dark" : "light"}
+                checked={emergencyOnly}
+                onChange={(checked) => {
+                  setEmergencyOnly(checked);
+                  setVisibleCount(PAGE_SIZE);
+                }}
+                label={t.vetsUI.emergencyOnly}
+                labelSide="right"
+              />
+            </div>
+
+            <button
+              type="button"
+              aria-pressed={Boolean(userCoords)}
+              disabled={locating}
+              onClick={() => void toggleNearMe()}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                userCoords
+                  ? "border-emerald-600 bg-emerald-700 text-white dark:bg-emerald-600"
+                  : "border-border bg-background/80 text-foreground hover:bg-muted"
+              }`}
+            >
+              {locating ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Navigation className="size-3.5" />
+              )}
+              <span>
+                {locating
+                  ? t.vetsUI.locating
+                  : userCoords
+                    ? t.vetsUI.nearMeActive
+                    : t.vetsUI.nearMe}
+              </span>
+            </button>
+
+            <div className="ml-auto flex items-center gap-2">
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-muted px-2.5 text-[11px] font-semibold text-foreground hover:bg-muted/80"
+                >
+                  <X className="size-3" /> {t.vetsUI.clearFilters} ({activeFilterCount})
+                </button>
+              )}
+              <span className="hidden text-xs font-medium text-muted-foreground sm:inline">
+                {filtered.length}{" "}
+                {filtered.length === 1 ? t.vetsUI.resultsSingle : t.vetsUI.resultsPlural}
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -441,7 +478,7 @@ function VetDirectoryClientInner({
                   className="glass-tile gpu-card cv-auto flex h-full min-w-0 flex-col justify-between rounded-[24px] p-3 sm:rounded-[28px] sm:p-5"
                 >
                   <div className="min-w-0">
-                    {/* Top Metadata Row + Heart Favorite */}
+                    {/* Top Metadata Row + Share/Heart Actions */}
                     <div className="flex items-start justify-between gap-1">
                       <div className="flex flex-wrap items-center gap-1">
                         <span className="inline-flex items-center gap-0.5 rounded-full border border-border/80 bg-muted/80 px-2 py-0.5 text-[10px] font-semibold">
@@ -475,18 +512,27 @@ function VetDirectoryClientInner({
                         )}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => toggleFavorite(vet.id, vet.name)}
-                        aria-label={
-                          isFav
-                            ? `${t.vetsUI.removeFavorite}: ${vet.name}`
-                            : `${t.vetsUI.savedFavorite}: ${vet.name}`
-                        }
-                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background/75 text-muted-foreground transition-colors hover:text-rose-500"
-                      >
-                        <Heart className={`size-3.5 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
-                      </button>
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <ShareButton
+                          compact
+                          title={`${vet.name} (${vet.district})`}
+                          text={`${vet.address} · Phone: ${vet.usesHelpline ? "16358 (DLS)" : vet.phone}`}
+                          url={vet.mapUrl}
+                          ariaLabel={`Share ${vet.name}`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => toggleFavorite(vet.id, vet.name)}
+                          aria-label={
+                            isFav
+                              ? `${t.vetsUI.removeFavorite}: ${vet.name}`
+                              : `${t.vetsUI.savedFavorite}: ${vet.name}`
+                          }
+                          className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background/75 text-muted-foreground transition-colors hover:text-rose-500"
+                        >
+                          <Heart className={`size-3.5 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
+                        </button>
+                      </div>
                     </div>
 
                     <h2 className="mt-2.5 line-clamp-2 font-display text-sm font-bold leading-snug sm:text-base">
@@ -511,36 +557,27 @@ function VetDirectoryClientInner({
                     </div>
                   </div>
 
-                  {/* Phone + Copy/Share & Call / Directions Bar */}
+                  {/* Phone + Copy & Call / Directions Bar (full phone legible on 360px 2-col cards) */}
                   <div className="mt-3 border-t border-border/60 pt-2.5 sm:mt-4 sm:pt-3">
                     <div className="flex items-center justify-between gap-1 rounded-xl border border-border/70 bg-background/70 px-2 py-1 text-[11px] sm:px-2.5 sm:text-xs">
-                      <span className="flex min-w-0 items-center gap-1.5 font-semibold text-foreground">
+                      <span className="flex min-w-0 items-center gap-1 font-semibold tabular-nums text-foreground">
                         <Phone className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
                         <span className="truncate">
                           {vet.usesHelpline ? "16358 (DLS)" : vet.phone}
                         </span>
                       </span>
-                      <div className="flex shrink-0 items-center gap-0.5">
-                        <button
-                          type="button"
-                          onClick={() => void copyPhone(vet.id, vet.phone, vet.name)}
-                          aria-label={`Copy phone number for ${vet.name}`}
-                          className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                        >
-                          {copiedId === vet.id ? (
-                            <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                          ) : (
-                            <Copy className="size-3.5" />
-                          )}
-                        </button>
-                        <ShareButton
-                          compact
-                          title={`${vet.name} (${vet.district})`}
-                          text={`${vet.address} · Phone: ${vet.usesHelpline ? "16358 (DLS)" : vet.phone}`}
-                          url={vet.mapUrl}
-                          ariaLabel={`Share ${vet.name}`}
-                        />
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void copyPhone(vet.id, vet.phone, vet.name)}
+                        aria-label={`Copy phone number for ${vet.name}`}
+                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:size-8"
+                      >
+                        {copiedId === vet.id ? (
+                          <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                        ) : (
+                          <Copy className="size-3.5" />
+                        )}
+                      </button>
                     </div>
 
                     <div className="mt-1.5 grid grid-cols-2 gap-1.5 sm:mt-2 sm:gap-2">
@@ -581,13 +618,13 @@ function VetDirectoryClientInner({
 
           {visibleCount < filtered.length && (
             <div className="flex justify-center pt-2">
-              <GlassButton
+              <button
                 type="button"
                 onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
-                className="min-h-11 px-6"
+                className="glass-tile inline-flex min-h-11 items-center justify-center rounded-full px-6 text-sm font-semibold text-foreground transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.98]"
               >
                 {t.vetsUI.showMore} ({filtered.length - visibleCount})
-              </GlassButton>
+              </button>
             </div>
           )}
         </>

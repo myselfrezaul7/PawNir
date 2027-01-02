@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -20,7 +21,7 @@ import {
   Rabbit,
   Stethoscope,
 } from "lucide-react";
-import { GlassButton, GlassCard, GlassTabs } from "@/components/liquid-glass";
+import { GlassActionButton, GlassButton, GlassCard, GlassTabs } from "@/components/liquid-glass";
 import {
   GlassCarousel,
   GlassCarouselControls,
@@ -50,6 +51,7 @@ function SpeciesIcon({ species, className }: { species: AnimalSpecies; className
 }
 
 export function FlagshipFoundation() {
+  const router = useRouter();
   const { t, locale } = useLanguage();
   const [species, setSpecies] = useState<SpeciesFilter>("all");
 
@@ -176,13 +178,9 @@ export function FlagshipFoundation() {
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent"
             />
-            <GlassCard
-              surface="hybrid"
-              tintAmount="default"
-              className="absolute bottom-3 left-4 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em]"
-            >
+            <p className="absolute bottom-3 left-4 rounded-full border border-white/50 bg-white/82 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-neutral-900 shadow-xs backdrop-blur-md dark:border-white/15 dark:bg-zinc-900/78 dark:text-white">
               {t.homePage.photoCaption}
-            </GlassCard>
+            </p>
           </div>
 
           <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
@@ -203,22 +201,27 @@ export function FlagshipFoundation() {
               <div className="mt-5 w-full max-w-lg sm:mt-6">
                 <InstantSearch
                   label={t.hero.searchLabel}
-                  placeholder={t.search.placeholder}
+                  placeholder={t.hero.searchPlaceholder}
                   className="w-full"
                 />
               </div>
 
               <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-6">
-                <Link
-                  href="/adopt"
-                  className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-foreground px-6 text-sm font-semibold text-background transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-[0.98]"
+                <GlassActionButton
+                  size="lg"
+                  material="tinted"
+                  pendingLabel={t.homePage.adoptBtn}
+                  successLabel={t.homePage.adoptBtn}
+                  resetAfter={1500}
+                  onAction={() => {
+                    router.push("/adopt");
+                  }}
+                  className="bg-neutral-950 text-white dark:bg-white dark:text-neutral-950"
                 >
-                  <Heart className="size-4" />
-                  <span>{t.homePage.adoptBtn}</span>
-                  <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                </Link>
+                  {t.homePage.adoptBtn}
+                </GlassActionButton>
 
-                <GlassButton asChild className="min-h-12 px-5">
+                <GlassButton asChild size="lg" className="px-5">
                   <Link href="/vets">
                     <Stethoscope className="size-4 text-emerald-700 dark:text-emerald-400" />
                     {t.homePage.findVetBtn}

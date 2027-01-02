@@ -2,17 +2,32 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, BookOpen, Dog, Droplets, HeartHandshake, MapPin } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { ANIMALS, COMMUNITY_BRIDGES, HAPPY_TAILS } from "@/data/animals";
 import { BLOOD_DONORS } from "@/data/donors";
 import { CARE_RESOURCES } from "@/data/resources";
+import {
+  buildBreadcrumbJsonLd,
+  buildCollectionPageJsonLd,
+  buildPageMetadata,
+} from "@/lib/seo";
 
-export const metadata: Metadata = {
+const DESCRIPTION =
+  "The unified home for Kuttawaala's dog community on PawNir: rescued Deshi dog adoptions, Happy Tails, urgent SOS alerts, canine blood donors, and care guides.";
+
+export const metadata: Metadata = buildPageMetadata({
   title: "Dogs — Street Dog Rescue, Adoption & Care in Bangladesh",
-  description:
-    "The unified home for Kuttawaala's dog community on PawNir: rescued Deshi dog adoptions, Happy Tails, urgent SOS alerts, canine blood donors, and care guides.",
-  alternates: { canonical: "https://pawnir.com/dogs" },
-};
+  description: DESCRIPTION,
+  path: "/dogs",
+  keywords: [
+    "street dog rescue Bangladesh",
+    "Kuttawaala PawNir",
+    "adopt Deshi dog Dhaka",
+    "canine blood donor Bangladesh",
+    "dog care guide Bangladesh",
+  ],
+});
 
 export default function DogsPage() {
   const dogStories = HAPPY_TAILS.filter((s) => s.species === "dog");
@@ -20,8 +35,28 @@ export default function DogsPage() {
   const dogDonors = BLOOD_DONORS.filter((d) => d.species === "dog").length;
   const openDogs = ANIMALS.filter((a) => a.species === "dog" && a.status === "open");
 
+  const collectionJsonLd = buildCollectionPageJsonLd({
+    name: "PawNir Dogs Hub — Rescue, Adoption & Care",
+    description: DESCRIPTION,
+    path: "/dogs",
+    items: [
+      ...openDogs.map((d) => ({
+        name: `Adopt ${d.name} (${d.breed}, ${d.area})`,
+        url: `/adopt/${d.id}`,
+        description: d.description,
+      })),
+      ...dogGuides.map((g) => ({
+        name: g.title,
+        url: `/guides/${g.slug}`,
+        description: g.summary,
+      })),
+    ],
+  });
+
   return (
     <PageShell>
+      <JsonLd data={collectionJsonLd} />
+      <JsonLd data={buildBreadcrumbJsonLd([{ name: "Dogs", path: "/dogs" }])} />
       <section className="max-w-3xl">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-600/15 px-3 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300">
           <Dog className="size-3.5" />

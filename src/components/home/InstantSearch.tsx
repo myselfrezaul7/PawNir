@@ -14,6 +14,7 @@ import {
 import {
   BookOpen,
   Clock,
+  Compass,
   Droplets,
   HeartHandshake,
   Home as HomeIcon,
@@ -62,45 +63,14 @@ const CATEGORY_STYLE: Record<
     icon: BookOpen,
     tone: "bg-stone-500/12 text-stone-700 dark:text-stone-300",
   },
+  pages: {
+    icon: Compass,
+    tone: "bg-violet-500/12 text-violet-700 dark:text-violet-300",
+  },
 };
 
 const FILTERS: SearchFilter[] = ["all", "vets", "fosters", "adopt", "donors", "guides"];
-const QUICK_SEARCHES = ["Dhaka", "24/7 emergency", "Mimi", "DEA 1.1", "cat"];
-
-function normalizeQueryText(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9\u0980-\u09FF]+/g, " ")
-    .trim();
-}
-
-function scoreEntry(entry: SearchEntry, normalizedQuery: string, tokens: string[]): number {
-  const label = entry.labelNormalized;
-  let score = 0;
-
-  if (label === normalizedQuery) score += 120;
-  else if (label.startsWith(normalizedQuery)) score += 90;
-  else if (label.includes(normalizedQuery)) score += 60;
-
-  if (entry.searchable.startsWith(normalizedQuery)) score += 20;
-
-  for (const token of tokens) {
-    if (token.length === 0) continue;
-    if (label.split(" ").some((word) => word.startsWith(token))) {
-      score += 18;
-    } else if (label.includes(token)) {
-      score += 12;
-    } else if (entry.searchable.includes(token)) {
-      score += 6;
-    } else {
-      return 0;
-    }
-  }
-
-  return score;
-}
+const QUICK_SEARCHES = ["Dhaka", "24/7 emergency", "rabies", "Mimi", "volunteer"];
 
 function readRecentSearches(): string[] {
   if (typeof window === "undefined") return [];
@@ -132,13 +102,17 @@ function saveRecentSearch(term: string, prev: string[]): string[] {
 }
 
 // Module-level promise cache so the ~150 KB directory index loads once on first interaction
-let indexPromise: Promise<SearchEntry[]> | null = null;
+type SearchModule = typeof import("@/lib/search-index");
+let modulePromise: Promise<SearchModule> | null = null;
 
-function loadSearchIndex(): Promise<SearchEntry[]> {
-  if (!indexPromise) {
-    indexPromise = import("@/lib/search-index").then((mod) => mod.getSearchIndex());
+function loadSearchModule(): Promise<SearchModule> {
+  if (!modulePromise) {
+    modulePromise = import("@/lib/search-index").catch((err) => {
+      modulePromise = null;
+      throw err;
+    });
   }
-  return indexPromise;
+  return modulePromise;
 }
 
 export function InstantSearch({
@@ -153,6 +127,7 @@ export function InstantSearch({
   const listboxId = useId();
   const inputId = useId();
 
+  const [searchMod, setSearchMod] = useState<SearchModule | null>(null);
   const [index, setIndex] = useState<SearchEntry[] | null>(null);
   const [loadingIndex, setLoadingIndex] = useState(false);
   const [query, setQuery] = useState("");
@@ -165,9 +140,10 @@ export function InstantSearch({
   const ensureIndexLoaded = () => {
     if (index || loadingIndex) return;
     setLoadingIndex(true);
-    void loadSearchIndex()
-      .then((entries) => {
-        setIndex(entries);
+    void loadSearchModule()
+      .then((mod) => {
+        setSearchMod(mod);
+        setIndex(mod.getSearchIndex());
       })
       .finally(() => {
         setLoadingIndex(false);
@@ -187,35 +163,13 @@ export function InstantSearch({
     adopt: t.search.adopt,
     donors: t.search.donors,
     guides: t.search.guides,
+    pages: t.nav.more,
   };
 
-  const normalizedQuery = useMemo(() => normalizeQueryText(deferredQuery), [deferredQuery]);
-
   const { results, totalMatches } = useMemo(() => {
-    if (!index) return { results: [] as SearchEntry[], totalMatches: 0 };
-
-    const pool =
-      category === "all" ? index : index.filter((entry) => entry.category === category);
-
-    if (normalizedQuery.length === 0) {
-      if (category === "all") {
-        return { results: [] as SearchEntry[], totalMatches: 0 };
-      }
-      const categoryResults = [...pool].sort((a, b) => a.label.localeCompare(b.label)).slice(0, 8);
-      return { results: categoryResults, totalMatches: pool.length };
-    }
-
-    const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
-    const scored = pool
-      .map((entry) => ({ entry, score: scoreEntry(entry, normalizedQuery, tokens) }))
-      .filter((item) => item.score > 0)
-      .sort((a, b) => b.score - a.score || a.entry.label.localeCompare(b.entry.label));
-
-    return {
-      results: scored.slice(0, 8).map((item) => item.entry),
-      totalMatches: scored.length,
-    };
-  }, [index, category, normalizedQuery]);
+    if (!index || !searchMod) return { results: [] as SearchEntry[], totalMatches: 0 };
+    return searchMod.searchEntries(index, deferredQuery, category, 8);
+  }, [index, searchMod, deferredQuery, category]);
 
   const safeActiveIndex =
     results.length === 0 ? 0 : Math.min(activeIndex, results.length - 1);
@@ -437,7 +391,7 @@ export function InstantSearch({
                     setActiveIndex(0);
                     inputRef.current?.focus();
                   }}
-                  className={`inline-flex min-h-10 shrink-0 items-center justify-center rounded-full px-3 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-9 shrink-0 items-center justify-center rounded-full px-3 text-xs font-semibold transition-colors ${
                     active
                       ? "bg-foreground text-background"
                       : "bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -459,8 +413,8 @@ export function InstantSearch({
               <div className="flex items-center justify-between px-2 pb-1 pt-2 text-[11px] font-medium text-muted-foreground">
                 <span aria-live="polite">
                   {totalMatches > results.length
-                    ? `Top ${results.length} / ${totalMatches}`
-                    : `${totalMatches}`}
+                    ? `${results.length} of ${totalMatches} ${t.vetsUI.resultsPlural}`
+                    : `${totalMatches} ${totalMatches === 1 ? t.vetsUI.resultsSingle : t.vetsUI.resultsPlural}`}
                 </span>
                 <span className="hidden sm:inline">{t.search.browseHint}</span>
               </div>
@@ -468,7 +422,7 @@ export function InstantSearch({
                 id={listboxId}
                 role="listbox"
                 aria-label="Search results"
-                className="max-h-[min(22rem,55vh)] space-y-0.5 overflow-y-auto overscroll-contain pr-0.5"
+                className="max-h-[min(22rem,42dvh)] space-y-0.5 overflow-y-auto overscroll-contain pr-0.5 sm:max-h-[min(22rem,55vh)]"
               >
                 {results.map((entry, indexIdx) => {
                   const style = CATEGORY_STYLE[entry.category];

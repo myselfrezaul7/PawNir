@@ -3,13 +3,15 @@ import { PageShell } from "@/components/layout/PageShell";
 import { FaqClient } from "@/components/faq/FaqClient";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { FAQ_SECTIONS } from "@/data/faq";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Frequently Asked Questions",
   description:
     "Answers about emergency veterinary help (16358), free adoption, foster care, private blood donor matching, and the Kuttawaala & Catwaala unification.",
-  alternates: { canonical: "https://pawnir.com/faq" },
-};
+  path: "/faq",
+  keywords: ["PawNir FAQ", "Kuttawaala Catwaala FAQ", "DLS 16358 Bangladesh", "pet adoption FAQ"],
+});
 
 const FAQ_JSON_LD: Record<string, unknown> = {
   "@context": "https://schema.org",

@@ -1,22 +1,36 @@
 import type { Metadata } from "next";
 import { AlertTriangle, ArrowUpRight, Phone } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { COMMUNITY_BRIDGES } from "@/data/animals";
 import { LOST_REPORTS } from "@/data/lost-reports";
+import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Report a Lost, Found or Injured Cat — Emergency SOS",
   description:
     "Emergency help for lost, found, or injured street cats in Bangladesh. Alert the 450K+ community, call DLS helpline 16358, or find a 24/7 vet on PawNir.",
-  alternates: { canonical: "https://pawnir.com/cats/report" },
-};
+  path: "/cats/report",
+  keywords: [
+    "report injured cat Bangladesh",
+    "lost cat Dhaka",
+    "street cat rescue 16358",
+    "cat emergency SOS",
+  ],
+});
 
 export default function CatsReportPage() {
   const reports = LOST_REPORTS.filter((r) => r.species === "cat");
 
   return (
     <PageShell>
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: "Cats", path: "/cats" },
+          { name: "Report Cat Emergency", path: "/cats/report" },
+        ])}
+      />
       <section className="max-w-3xl">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-600/15 px-3 py-1 text-xs font-semibold text-rose-700 dark:text-rose-300">
           <AlertTriangle className="size-3.5" /> Cat Emergency Rescue

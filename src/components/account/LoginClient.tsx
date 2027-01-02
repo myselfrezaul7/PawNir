@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Eye, EyeOff, ShieldAlert, ShieldCheck, User } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, ShieldCheck, User } from "lucide-react";
 import { GlassButton } from "@/components/liquid-glass";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -15,7 +15,7 @@ function friendlyAuthError(err: unknown): string {
       : "";
   switch (code) {
     case "auth/not-configured":
-      return "Cloud sign-in is not configured yet. Add NEXT_PUBLIC_FIREBASE_* environment variables to enable live accounts.";
+      return "Cloud sign-in is temporarily unavailable. You can continue exploring your local dashboard below.";
     case "auth/invalid-credential":
     case "auth/invalid-login-credentials":
     case "auth/wrong-password":
@@ -166,26 +166,6 @@ export function LoginClient() {
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           {isSignup ? "Create your PawNir account" : "Sign in to your PawNir account"}
         </p>
-
-        {!isConfigured && (
-          <div className="mt-5 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-left text-xs">
-            <div className="flex items-start gap-2.5">
-              <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-              <p className="leading-relaxed text-muted-foreground">
-                Cloud sign-in activates as soon as{" "}
-                <span className="font-mono text-foreground">NEXT_PUBLIC_FIREBASE_*</span> environment
-                variables are configured in Cloudflare. You can already explore the local dashboard
-                below.
-              </p>
-            </div>
-            <Link
-              href="/dashboard"
-              className="mt-3 inline-flex min-h-11 items-center gap-1.5 font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-            >
-              Explore Local Dashboard <ArrowRight className="size-3.5" />
-            </Link>
-          </div>
-        )}
 
         <div className="mt-6">
           <GlassButton
@@ -348,6 +328,18 @@ export function LoginClient() {
             {isSignup ? "Sign in now" : "Sign up now"}
           </button>
         </p>
+
+        {!isConfigured && (
+          <div className="mt-4 rounded-2xl border border-border/70 bg-muted/50 px-3.5 py-2.5 text-xs text-muted-foreground">
+            <span>Cloud sign-in is offline right now. </span>
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+            >
+              Explore local dashboard <ArrowRight className="size-3" />
+            </Link>
+          </div>
+        )}
 
         <p className="mt-4 inline-flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
           <ShieldCheck className="size-3.5 text-emerald-600" />

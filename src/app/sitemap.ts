@@ -3,9 +3,10 @@ import { ANIMALS } from "@/data/animals";
 import { CARE_RESOURCES } from "@/data/resources";
 
 const BASE_URL = "https://pawnir.com";
+const LAST_MODIFIED = new Date("2027-01-02T00:00:00.000Z");
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
+  const now = LAST_MODIFIED;
 
   const staticRoutes: Array<{
     path: string;

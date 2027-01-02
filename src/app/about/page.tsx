@@ -1,19 +1,35 @@
 import type { Metadata } from "next";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { VET_STATS } from "@/data/vets";
+import { buildBreadcrumbJsonLd, buildPageMetadata, SITE_URL } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "About PawNir — Uniting Kuttawaala & Catwaala",
   description:
     "Learn how Kuttawaala and Catwaala united under PawNir to build Bangladesh's single, verified animal welfare, rescue, adoption, and veterinary care platform.",
-  alternates: { canonical: "https://pawnir.com/about" },
+  path: "/about",
+  keywords: ["About PawNir", "Kuttawaala Catwaala merge", "Bangladesh animal welfare non-profit"],
+});
+
+const ABOUT_JSON_LD: Record<string, unknown> = {
+  "@context": "https://schema.org",
+  "@type": "AboutPage",
+  name: "About PawNir — Uniting Kuttawaala & Catwaala",
+  url: `${SITE_URL}/about`,
+  description:
+    "Bangladesh's unified animal safety, veterinary care, rescue, adoption, blood donor, and foster platform uniting Kuttawaala and Catwaala.",
 };
+
+const BREADCRUMB_JSON_LD = buildBreadcrumbJsonLd([{ name: "About", path: "/about" }]);
 
 export default function AboutPage() {
   return (
     <PageShell>
+      <JsonLd data={ABOUT_JSON_LD} />
+      <JsonLd data={BREADCRUMB_JSON_LD} />
       <section className="max-w-3xl">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/15 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
           <ShieldCheck className="size-3.5" /> Non-Profit Animal Welfare Mission

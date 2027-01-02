@@ -2,17 +2,32 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, BookOpen, Cat, Droplets, HeartHandshake, MapPin } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { GlassLinkButton } from "@/components/shared/GlassLinkButton";
 import { ANIMALS, COMMUNITY_BRIDGES, HAPPY_TAILS } from "@/data/animals";
 import { BLOOD_DONORS } from "@/data/donors";
 import { CARE_RESOURCES } from "@/data/resources";
+import {
+  buildBreadcrumbJsonLd,
+  buildCollectionPageJsonLd,
+  buildPageMetadata,
+} from "@/lib/seo";
 
-export const metadata: Metadata = {
+const DESCRIPTION =
+  "The unified home for Catwaala's cat community on PawNir: rescued Deshi cat adoptions, Happy Tails, urgent SOS alerts, feline blood donors, and care guides.";
+
+export const metadata: Metadata = buildPageMetadata({
   title: "Cats — Street Cat Rescue, Adoption & Care in Bangladesh",
-  description:
-    "The unified home for Catwaala's cat community on PawNir: rescued Deshi cat adoptions, Happy Tails, urgent SOS alerts, feline blood donors, and care guides.",
-  alternates: { canonical: "https://pawnir.com/cats" },
-};
+  description: DESCRIPTION,
+  path: "/cats",
+  keywords: [
+    "cat rescue Bangladesh",
+    "Catwaala PawNir",
+    "adopt kitten Dhaka",
+    "feline blood donor Bangladesh",
+    "cat care guide Bangladesh",
+  ],
+});
 
 export default function CatsPage() {
   const catStories = HAPPY_TAILS.filter((s) => s.species === "cat");
@@ -20,8 +35,28 @@ export default function CatsPage() {
   const catDonors = BLOOD_DONORS.filter((d) => d.species === "cat").length;
   const openCats = ANIMALS.filter((a) => a.species === "cat" && a.status === "open");
 
+  const collectionJsonLd = buildCollectionPageJsonLd({
+    name: "PawNir Cats Hub — Rescue, Adoption & Care",
+    description: DESCRIPTION,
+    path: "/cats",
+    items: [
+      ...openCats.map((c) => ({
+        name: `Adopt ${c.name} (${c.breed}, ${c.area})`,
+        url: `/adopt/${c.id}`,
+        description: c.description,
+      })),
+      ...catGuides.map((g) => ({
+        name: g.title,
+        url: `/guides/${g.slug}`,
+        description: g.summary,
+      })),
+    ],
+  });
+
   return (
     <PageShell>
+      <JsonLd data={collectionJsonLd} />
+      <JsonLd data={buildBreadcrumbJsonLd([{ name: "Cats", path: "/cats" }])} />
       <section className="max-w-3xl">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/15 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
           <Cat className="size-3.5" />

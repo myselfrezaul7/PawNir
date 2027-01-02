@@ -13,15 +13,22 @@ import {
   Users,
 } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { CARE_RESOURCES } from "@/data/resources";
-import { SITE_OG_IMAGE, SITE_TWITTER_IMAGE } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildCollectionPageJsonLd,
+  buildPageMetadata,
+} from "@/lib/seo";
 
 const DESCRIPTION =
   "Connect with Bangladesh's largest unified dog and cat welfare communities — Kuttawaala (80K+ & 17K+) and Catwaala (450K+) — now united under PawNir.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Community Hub",
+  ogTitle: "PawNir Community Hub — Dog & Cat Welfare Groups",
   description: DESCRIPTION,
+  path: "/community",
   keywords: [
     "Kuttawaala Facebook group",
     "Catwaala community",
@@ -29,22 +36,7 @@ export const metadata: Metadata = {
     "dog welfare groups",
     "cat welfare Bangladesh",
   ],
-  alternates: { canonical: "https://pawnir.com/community" },
-  openGraph: {
-    title: "PawNir Community Hub — Dog & Cat Welfare Groups",
-    description: DESCRIPTION,
-    url: "https://pawnir.com/community",
-    type: "website",
-    images: [SITE_OG_IMAGE],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Join Bangladesh's Animal Welfare Communities | PawNir",
-    description:
-      "Connect with 450K+ cat rescuers and 80K+ dog welfare members across Kuttawaala and Catwaala, united on PawNir.",
-    images: [SITE_TWITTER_IMAGE],
-  },
-};
+});
 
 const COMMUNITIES = [
   {
@@ -83,6 +75,19 @@ const GUIDELINES = [
 export default function CommunityPage() {
   return (
     <PageShell>
+      <JsonLd
+        data={buildCollectionPageJsonLd({
+          name: "PawNir Animal Welfare Community Hub",
+          description: DESCRIPTION,
+          path: "/community",
+          items: COMMUNITIES.map((c) => ({
+            name: `${c.name} (${c.size})`,
+            url: c.href,
+            description: c.description,
+          })),
+        })}
+      />
+      <JsonLd data={buildBreadcrumbJsonLd([{ name: "Community", path: "/community" }])} />
       {/* Kuttawaala Centered Community Hero */}
       <section className="mx-auto mb-12 max-w-3xl text-center">
         <p className="inline-flex items-center gap-2 rounded-full border border-blue-500/25 bg-blue-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-blue-700 dark:text-blue-300">

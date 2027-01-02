@@ -147,6 +147,11 @@ export function ReportWizardClient() {
     { id: 4, title: t.reportUI.stepContact, icon: Shield },
   ] as const;
 
+  // Preload Leaflet map chunk silently while the user completes Step 1 so Step 1 -> 2 is instant
+  useEffect(() => {
+    void import("@/components/report/LocationPicker");
+  }, []);
+
   // Restore saved draft from sessionStorage on mount (protects Android tab reloads)
   useEffect(() => {
     try {
@@ -553,48 +558,7 @@ export function ReportWizardClient() {
               })}
             </div>
 
-            {/* Pulsing Facebook Community Banner (Kuttawaala adapted for PawNir) */}
-            <div className="reveal-up overflow-hidden rounded-[2rem] bg-gradient-to-r from-[#1877F2] to-blue-500 p-1 shadow-lg shadow-blue-500/20">
-              <div className="flex flex-col items-center justify-between gap-4 rounded-[1.75rem] border border-white/20 bg-white/10 p-4 backdrop-blur-md sm:flex-row sm:p-5">
-                <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
-                  <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-inner">
-                    <Users className="size-6" />
-                  </div>
-                  <div className="text-white">
-                    <h2 className="flex items-center justify-center gap-2 text-base font-bold sm:justify-start sm:text-lg">
-                      Join 17K+ Dog &amp; 450K+ Cat Rescuers
-                      <span className="relative flex size-2.5">
-                        <span className="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75" />
-                        <span className="relative inline-flex size-2.5 rounded-full bg-white" />
-                      </span>
-                    </h2>
-                    <p className="text-xs font-medium text-blue-100">
-                      Post directly in our Facebook rescue groups for immediate local help.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex w-full gap-2 sm:w-auto sm:shrink-0">
-                  <a
-                    href="https://www.facebook.com/groups/721498465956239/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-white px-3 text-xs font-bold text-[#1877F2] shadow-sm transition-colors hover:bg-blue-50 sm:flex-none"
-                  >
-                    Dogs <ExternalLink className="size-3" />
-                  </a>
-                  <a
-                    href="https://www.facebook.com/groups/catwaala"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-xl border border-white/40 bg-white/15 px-3 text-xs font-bold text-white transition-colors hover:bg-white/25 sm:flex-none"
-                  >
-                    Cats <ExternalLink className="size-3" />
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            {/* Liquid Glass Wizard Card */}
+            {/* Liquid Glass Wizard Card — immediately above the fold */}
             <div className="glass-tile rounded-[2rem] p-5 shadow-xl sm:rounded-[2.5rem] sm:p-8 md:p-10">
               {step === 0 && (
                 <div key="step-0" className="animate-step-in space-y-6">
@@ -655,7 +619,7 @@ export function ReportWizardClient() {
                           key={sp}
                           type="button"
                           onClick={() => setSpecies(sp)}
-                          className={`flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border text-xs font-bold capitalize transition-colors sm:text-sm ${
+                          className={`flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border text-xs font-bold transition-colors sm:text-sm ${
                             species === sp
                               ? "border-emerald-600 bg-emerald-600/12 text-emerald-800 dark:text-emerald-300"
                               : "border-border bg-background/60 text-muted-foreground hover:text-foreground"
@@ -668,7 +632,11 @@ export function ReportWizardClient() {
                           ) : (
                             <PawPrint className="size-4" />
                           )}
-                          {sp}
+                          {sp === "dog"
+                            ? t.reportUI.dog
+                            : sp === "cat"
+                              ? t.reportUI.cat
+                              : t.reportUI.other}
                         </button>
                       ))}
                     </div>
@@ -677,7 +645,7 @@ export function ReportWizardClient() {
                   {/* Urgency Pills */}
                   <div className="space-y-2">
                     <p className="text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Urgency
+                      {t.reportUI.urgency}
                     </p>
                     <div className="grid grid-cols-3 gap-2">
                       {(["critical", "urgent", "standard"] as const).map((u) => (
@@ -685,7 +653,7 @@ export function ReportWizardClient() {
                           key={u}
                           type="button"
                           onClick={() => setUrgency(u)}
-                          className={`min-h-10 rounded-full border text-xs font-semibold capitalize transition-colors ${
+                          className={`min-h-10 rounded-full border text-xs font-semibold transition-colors ${
                             urgency === u
                               ? u === "critical"
                                 ? "border-rose-600 bg-rose-600 text-white"
@@ -693,7 +661,11 @@ export function ReportWizardClient() {
                               : "border-border bg-background/70 text-muted-foreground hover:text-foreground"
                           }`}
                         >
-                          {u}
+                          {u === "critical"
+                            ? t.reportUI.critical
+                            : u === "urgent"
+                              ? t.reportUI.urgent
+                              : t.reportUI.standard}
                         </button>
                       ))}
                     </div>
@@ -978,6 +950,47 @@ export function ReportWizardClient() {
                 )}
               </div>
             </div>
+
+            {/* Community Facebook Rescue Groups — positioned cleanly below the 4-step wizard */}
+            <div className="overflow-hidden rounded-[2rem] bg-gradient-to-r from-[#1877F2] to-blue-600 p-1 shadow-lg shadow-blue-500/20">
+              <div className="flex flex-col items-center justify-between gap-4 rounded-[1.75rem] border border-white/20 bg-white/10 p-4 backdrop-blur-md sm:flex-row sm:p-5">
+                <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
+                  <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-inner">
+                    <Users className="size-6" />
+                  </div>
+                  <div className="text-white">
+                    <h2 className="flex items-center justify-center gap-2 text-base font-bold sm:justify-start sm:text-lg">
+                      Join 17K+ Dog &amp; 450K+ Cat Rescuers
+                      <span className="relative flex size-2.5">
+                        <span className="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75" />
+                        <span className="relative inline-flex size-2.5 rounded-full bg-white" />
+                      </span>
+                    </h2>
+                    <p className="text-xs font-medium text-blue-50">
+                      Post directly in our Facebook rescue groups for immediate local help.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex w-full gap-2 sm:w-auto sm:shrink-0">
+                  <a
+                    href="https://www.facebook.com/groups/721498465956239/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-white px-3.5 text-xs font-bold text-[#1877F2] shadow-sm transition-colors hover:bg-blue-50 sm:flex-none"
+                  >
+                    {t.fostersUI.dogs} <ExternalLink className="size-3" />
+                  </a>
+                  <a
+                    href="https://www.facebook.com/groups/catwaala"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-xl border border-white/70 bg-white/22 px-3.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-white/30 sm:flex-none"
+                  >
+                    {t.fostersUI.cats} <ExternalLink className="size-3" />
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -1007,15 +1020,19 @@ export function ReportWizardClient() {
               key={filterKey}
               type="button"
               onClick={() => setFeedFilter(filterKey)}
-              className={`min-h-9 rounded-full px-3.5 text-xs font-semibold capitalize transition-colors ${
+              className={`min-h-9 rounded-full px-3.5 text-xs font-semibold transition-colors ${
                 feedFilter === filterKey
                   ? "bg-foreground text-background"
                   : "bg-muted text-muted-foreground hover:text-foreground"
               }`}
             >
               {filterKey === "all"
-                ? `All (${localReports.length + LOST_REPORTS.length})`
-                : filterKey}
+                ? `${t.reportUI.all} (${localReports.length + LOST_REPORTS.length})`
+                : filterKey === "injured"
+                  ? t.reportUI.injured
+                  : filterKey === "lost"
+                    ? t.reportUI.lost
+                    : t.reportUI.found}
             </button>
           ))}
         </div>
@@ -1030,21 +1047,37 @@ export function ReportWizardClient() {
                   ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300"
                   : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300";
 
+            const typeLabel =
+              report.status === "reunited"
+                ? t.reportUI.reunited
+                : report.type === "injured"
+                  ? t.reportUI.injured
+                  : report.type === "lost"
+                    ? t.reportUI.lost
+                    : t.reportUI.found;
+
+            const speciesLabel =
+              report.species === "dog"
+                ? t.reportUI.dog
+                : report.species === "cat"
+                  ? t.reportUI.cat
+                  : t.reportUI.other;
+
             return (
               <article
                 key={report.id}
-                className="glass-tile gpu-card flex h-full min-w-0 flex-col justify-between rounded-2xl p-3 sm:rounded-3xl sm:p-5"
+                className="glass-tile gpu-card flex h-full min-w-0 flex-col justify-between rounded-[24px] p-3 sm:rounded-[28px] sm:p-5"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold capitalize ${pillClass}`}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${pillClass}`}
                       >
-                        {report.status === "reunited" ? "Reunited" : report.type}
+                        {typeLabel}
                       </span>
-                      <span className="text-[10px] font-medium capitalize text-muted-foreground">
-                        {report.species}
+                      <span className="text-[10px] font-medium text-muted-foreground">
+                        {speciesLabel}
                       </span>
                     </div>
                     <ShareButton
@@ -1070,7 +1103,9 @@ export function ReportWizardClient() {
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-[11px]">
-                  <span className="text-muted-foreground">{count} sightings</span>
+                  <span className="text-muted-foreground">
+                    {count} {t.reportUI.sightings}
+                  </span>
                   <button
                     type="button"
                     onClick={() => {
@@ -1082,7 +1117,7 @@ export function ReportWizardClient() {
                     }}
                     className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
                   >
-                    +1 Sighting
+                    {t.reportUI.addSighting}
                   </button>
                 </div>
               </article>

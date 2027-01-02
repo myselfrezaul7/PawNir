@@ -11,7 +11,7 @@ import {
   Syringe,
   Wallet,
 } from "lucide-react";
-import { GlassButton } from "@/components/liquid-glass";
+import { GlassActionButton, GlassButton } from "@/components/liquid-glass";
 
 const DONATION_OPTIONS = [
   {
@@ -20,7 +20,7 @@ const DONATION_OPTIONS = [
     title: "Donate Medicine",
     desc: "Essential meds for injured strays.",
     icon: Pill,
-    amountLabel: "Any Amount",
+    amountLabel: "Any BDT",
     presetAmount: 500,
     iconBg: "bg-blue-100 text-blue-600 dark:bg-blue-900/35 dark:text-blue-400",
   },
@@ -30,7 +30,7 @@ const DONATION_OPTIONS = [
     title: "Sponsor Vaccine",
     desc: "Rabies or 7-in-1 / Tricat shot.",
     icon: Syringe,
-    amountLabel: "1000 BDT",
+    amountLabel: "৳1,000",
     presetAmount: 1000,
     iconBg: "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/35 dark:text-emerald-400",
   },
@@ -40,7 +40,7 @@ const DONATION_OPTIONS = [
     title: "Neuter / Spay",
     desc: "Humane sterilization & recovery.",
     icon: Scissors,
-    amountLabel: "2500 BDT",
+    amountLabel: "৳2,500",
     presetAmount: 2500,
     iconBg: "bg-purple-100 text-purple-600 dark:bg-purple-900/35 dark:text-purple-400",
   },
@@ -75,12 +75,12 @@ export function DonateClient() {
   const [pledgeRef, setPledgeRef] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitPledge = async () => {
     setFormError(null);
     if (!donorName.trim() || !email.includes("@") || amount < 100) {
-      setFormError("Please enter your name, a valid email, and an amount of at least 100 BDT.");
-      return;
+      const msg = "Please enter your name, a valid email, and an amount of at least 100 BDT.";
+      setFormError(msg);
+      throw new Error(msg);
     }
 
     let ref = `PLG-${Date.now().toString(36).toUpperCase()}`;
@@ -117,6 +117,11 @@ export function DonateClient() {
     setPledgeRef(ref);
   };
 
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void submitPledge().catch(() => {});
+  };
+
   return (
     <div className="space-y-8">
       {/* Kuttawaala 2-col Mobile / 4-col Desktop Tactile Icon Cards */}
@@ -134,7 +139,7 @@ export function DonateClient() {
                 setFund(opt.fund);
                 setAmount(opt.presetAmount);
               }}
-              className={`glass-tile gpu-card flex flex-col items-start rounded-2xl p-3.5 text-left transition-colors sm:rounded-3xl sm:p-5 ${
+              className={`glass-tile gpu-card flex min-w-0 flex-col items-start rounded-[24px] p-3.5 text-left transition-colors sm:rounded-[28px] sm:p-5 ${
                 active
                   ? "border-emerald-600/70 bg-emerald-600/8 ring-1 ring-emerald-600/35"
                   : ""
@@ -145,11 +150,11 @@ export function DonateClient() {
               >
                 <Icon className="size-5" />
               </span>
-              <h2 className="mt-3 font-display text-sm font-bold sm:text-base">{opt.title}</h2>
+              <h2 className="mt-3 font-display text-sm font-bold leading-snug sm:text-base">{opt.title}</h2>
               <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
                 {opt.desc}
               </p>
-              <span className="mt-2.5 inline-flex rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-bold text-foreground sm:text-xs">
+              <span className="mt-2.5 inline-flex max-w-full whitespace-nowrap rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-bold text-foreground sm:text-xs">
                 {opt.amountLabel}
               </span>
             </button>
@@ -171,7 +176,7 @@ export function DonateClient() {
           </div>
 
           {/* Itemized Breakdown */}
-          <section className="glass-tile rounded-3xl p-5 sm:p-6">
+          <section className="glass-tile rounded-[28px] p-5 sm:p-6">
             <h2 className="inline-flex items-center gap-2 font-display text-lg font-bold">
               <ShieldCheck className="size-5 text-emerald-600" /> Itemized Care Breakdown (BDT)
             </h2>
@@ -200,7 +205,7 @@ export function DonateClient() {
         {/* Pledge Form */}
         <div className="lg:col-span-2">
           {pledgeRef ? (
-            <div className="animate-zoom-in glass-tile rounded-3xl border-emerald-500/35 p-7 text-center">
+            <div className="animate-zoom-in glass-tile rounded-[28px] border-emerald-500/35 p-7 text-center">
               <div className="mx-auto inline-flex size-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-900/35 dark:text-emerald-400">
                 <CheckCircle2 className="size-9" />
               </div>
@@ -222,7 +227,7 @@ export function DonateClient() {
               </GlassButton>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="glass-tile space-y-4 rounded-3xl p-5 sm:p-6">
+            <form onSubmit={handleSubmit} className="glass-tile space-y-4 rounded-[28px] p-5 sm:p-6">
               <h2 className="inline-flex items-center gap-2 font-display text-xl font-bold">
                 <Heart className="size-5 text-rose-500" /> Coordinate a Pledge
               </h2>
@@ -292,13 +297,20 @@ export function DonateClient() {
                 </p>
               )}
 
-              <GlassButton
-                type="submit"
-                material="tinted"
-                className="min-h-12 w-full justify-center bg-emerald-700 text-white hover:bg-emerald-800"
-              >
-                Submit Rescue Pledge
-              </GlassButton>
+              <div className="pt-1">
+                <GlassActionButton
+                  size="lg"
+                  material="tinted"
+                  pendingLabel="Recording"
+                  successLabel="Recorded"
+                  errorLabel="Check details"
+                  resetAfter={2500}
+                  onAction={submitPledge}
+                  className="bg-emerald-700 text-white dark:bg-emerald-600"
+                >
+                  Submit Pledge
+                </GlassActionButton>
+              </div>
             </form>
           )}
         </div>

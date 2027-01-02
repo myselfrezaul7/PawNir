@@ -130,7 +130,12 @@ export default async function GuideDetailPage({
 
       <article className="mt-4 max-w-3xl">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-          {guide.category} · {guide.readTime} · From {guide.legacySource}
+          {guide.category} · {guide.readTime} · From{" "}
+          {guide.legacySource === "kuttawaala"
+            ? "Kuttawaala"
+            : guide.legacySource === "catwaala"
+              ? "Catwaala"
+              : "PawNir"}
         </p>
         <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-5xl">
           {guide.title}
