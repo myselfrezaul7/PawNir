@@ -1,43 +1,36 @@
 import { FieldValue } from "firebase-admin/firestore";
-import { NextResponse } from "next/server";
+import {
+  apiError,
+  apiJson,
+  enforceRateLimits,
+  generateSecureId,
+  getClientIp,
+  readJsonBody,
+  verifySameOrigin,
+} from "@/lib/api-utils";
 import { getFirebaseAdmin, verifyFirebaseIdToken } from "@/lib/firebase-admin";
-import { checkRateLimit } from "@/lib/rate-limit";
 import { sanitizeInput, volunteerSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
-
-function getClientIp(request: Request): string {
-  const fwd = request.headers.get("x-forwarded-for");
-  if (fwd) return fwd.split(",")[0]?.trim() || "unknown";
-  return request.headers.get("cf-connecting-ip") || "unknown";
-}
+export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const originError = verifySameOrigin(request);
+  if (originError) return originError;
+
   const ip = getClientIp(request);
-  const rate = checkRateLimit(`volunteer:${ip}`, 6, 60_000);
-  if (!rate.allowed) {
-    return NextResponse.json(
-      { error: "Too many submissions. Please try again in a minute." },
-      { status: 429 },
-    );
-  }
+  const limited = enforceRateLimits([{ key: `volunteer:${ip}`, maxRequests: 6, windowMs: 60_000 }]);
+  if (limited) return limited;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
-  }
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
 
-  const parsed = volunteerSchema.safeParse(body);
+  const parsed = volunteerSchema.safeParse(body.data);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Please check your details and try again.", issues: parsed.error.flatten().fieldErrors },
-      { status: 400 },
-    );
+    return apiError(400, "INVALID_INPUT", "Please check your details and try again.");
   }
 
-  const referenceId = `VOL-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  const referenceId = generateSecureId("VOL");
   const name = sanitizeInput(parsed.data.name, 100);
   const email = sanitizeInput(parsed.data.email, 150);
   const phone = sanitizeInput(parsed.data.phone, 25);
@@ -79,6 +72,7 @@ export async function POST(request: Request) {
     void fetch("https://api.web3forms.com/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
+      signal: AbortSignal.timeout(8000),
       body: JSON.stringify({
         access_key: web3Key,
         subject: `PawNir Volunteer: ${name} (${parsed.data.role})`,
@@ -94,7 +88,7 @@ export async function POST(request: Request) {
     }).catch(() => {});
   }
 
-  return NextResponse.json(
+  return apiJson(
     {
       ok: true,
       referenceId,

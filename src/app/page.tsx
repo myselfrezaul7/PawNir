@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
-import { FlagshipFoundation } from "@/components/home/FlagshipFoundation";
+import { FlagshipFoundation, type HomePageStats } from "@/components/home/FlagshipFoundation";
+import { ANIMALS, HAPPY_TAILS } from "@/data/animals";
+import { BLOOD_DONORS } from "@/data/donors";
+import { FOSTER_STATS } from "@/data/fosters";
+import { CARE_RESOURCES } from "@/data/resources";
+import { VET_STATS } from "@/data/vets";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
@@ -20,5 +25,31 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default function HomePage() {
-  return <FlagshipFoundation />;
+  const stats: HomePageStats = {
+    totalClinics: VET_STATS.totalClinics,
+    emergencyCenters: VET_STATS.emergencyCenters,
+    bookableClinics: VET_STATS.bookableClinics,
+    districtsCovered: VET_STATS.districtsCovered,
+    fosterTotal: FOSTER_STATS.total,
+    sheltersCount: FOSTER_STATS.sheltersCount,
+    animalsTotal: ANIMALS.length,
+    dogCount: ANIMALS.filter((a) => a.species === "dog").length,
+    catCount: ANIMALS.filter((a) => a.species === "cat").length,
+    bloodDonorsCount: BLOOD_DONORS.length,
+    careResourcesCount: CARE_RESOURCES.length,
+  };
+
+  const featuredRescues = {
+    all: ANIMALS.slice(0, 4),
+    dog: ANIMALS.filter((a) => a.species === "dog").slice(0, 4),
+    cat: ANIMALS.filter((a) => a.species === "cat").slice(0, 4),
+  };
+
+  return (
+    <FlagshipFoundation
+      stats={stats}
+      featuredRescues={featuredRescues}
+      happyTails={HAPPY_TAILS}
+    />
+  );
 }

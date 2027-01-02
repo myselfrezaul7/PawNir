@@ -27,7 +27,7 @@ export function SiteFooter() {
   ];
 
   return (
-    <footer className="cv-auto border-t border-border/70 bg-surface/65 pb-[calc(8.5rem_+_env(safe-area-inset-bottom))] md:pb-24">
+    <footer className="cv-band border-t border-border/70 bg-surface/65 pb-[calc(8.5rem_+_env(safe-area-inset-bottom))] md:pb-24">
       <div className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-8 sm:pt-12">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:gap-10">
           {/* Brand & Integrated Utility Actions */}

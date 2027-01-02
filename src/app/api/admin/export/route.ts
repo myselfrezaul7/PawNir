@@ -56,9 +56,46 @@ export async function GET(request: Request) {
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Too many exports. Please wait a minute." },
-      { status: 429, headers: { "Cache-Control": "no-store" } },
+      {
+        status: 429,
+        headers: {
+          "Cache-Control": "no-store",
+          "Retry-After": String(Math.max(1, Math.ceil(rate.retryAfterMs / 1000))),
+        },
+      },
     );
   }
+
+  const mergeReportContacts = async (
+    rows: Array<Record<string, unknown>>,
+  ): Promise<Array<Record<string, unknown>>> => {
+    if (rows.length === 0) return rows;
+    try {
+      const contactMap = new Map<string, { contactName?: unknown; contactPhone?: unknown }>();
+      for (let i = 0; i < rows.length; i += 100) {
+        const chunk = rows.slice(i, i + 100);
+        const refs = chunk.map((r) => auth.admin.db.collection("report_contacts").doc(String(r.id)));
+        const snaps = await auth.admin.db.getAll(...refs);
+        for (const s of snaps) {
+          if (s.exists) {
+            const d = s.data() ?? {};
+            contactMap.set(s.id, { contactName: d.contactName, contactPhone: d.contactPhone });
+          }
+        }
+      }
+      return rows.map((row) => {
+        const c = contactMap.get(String(row.id));
+        if (!c) return row;
+        return {
+          ...row,
+          ...(c.contactName !== undefined ? { contactName: c.contactName } : {}),
+          ...(c.contactPhone !== undefined ? { contactPhone: c.contactPhone } : {}),
+        };
+      });
+    } catch {
+      return rows;
+    }
+  };
 
   const url = new URL(request.url);
   const collectionParam = (url.searchParams.get("collection") || "volunteers").trim();
@@ -70,7 +107,8 @@ export async function GET(request: Request) {
     for (const col of ADMIN_COLLECTIONS) {
       try {
         const snap = await auth.admin.db.collection(col).limit(500).get();
-        backup[col] = snap.docs.map((d) => serializeDocData(d.id, d.data()));
+        const serialized = snap.docs.map((d) => serializeDocData(d.id, d.data()));
+        backup[col] = col === "reports" ? await mergeReportContacts(serialized) : serialized;
       } catch {
         backup[col] = [];
       }
@@ -104,6 +142,9 @@ export async function GET(request: Request) {
   try {
     const snap = await auth.admin.db.collection(collectionParam).limit(500).get();
     rows = snap.docs.map((d) => serializeDocData(d.id, d.data()));
+    if (collectionParam === "reports") {
+      rows = await mergeReportContacts(rows);
+    }
   } catch {
     return NextResponse.json(
       { error: "Failed to read collection for export." },

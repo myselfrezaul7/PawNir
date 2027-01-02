@@ -28,7 +28,13 @@ export async function GET(request: Request) {
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Too many admin data requests. Slow down." },
-      { status: 429, headers: NO_STORE },
+      {
+        status: 429,
+        headers: {
+          ...NO_STORE,
+          "Retry-After": String(Math.max(1, Math.ceil(rate.retryAfterMs / 1000))),
+        },
+      },
     );
   }
 
@@ -100,6 +106,36 @@ export async function GET(request: Request) {
     }
 
     let items = snap.docs.map((d) => serializeDocData(d.id, d.data()));
+
+    if (collectionParam === "reports" && items.length > 0) {
+      try {
+        const contactRefs = items.map((item) =>
+          auth.admin.db.collection("report_contacts").doc(String(item.id)),
+        );
+        const contactSnaps = await auth.admin.db.getAll(...contactRefs);
+        const contactMap = new Map<string, { contactName?: unknown; contactPhone?: unknown }>();
+        for (const cSnap of contactSnaps) {
+          if (cSnap.exists) {
+            const cData = cSnap.data() ?? {};
+            contactMap.set(cSnap.id, {
+              contactName: cData.contactName,
+              contactPhone: cData.contactPhone,
+            });
+          }
+        }
+        items = items.map((item) => {
+          const contact = contactMap.get(String(item.id));
+          if (!contact) return item;
+          return {
+            ...item,
+            ...(contact.contactName !== undefined ? { contactName: contact.contactName } : {}),
+            ...(contact.contactPhone !== undefined ? { contactPhone: contact.contactPhone } : {}),
+          };
+        });
+      } catch {
+        // Keep reports readable even if contact lookup fails
+      }
+    }
 
     if (statusFilter && statusFilter !== "all") {
       items = items.filter((item) => {

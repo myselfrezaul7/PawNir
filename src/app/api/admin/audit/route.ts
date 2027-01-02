@@ -1,39 +1,34 @@
-import { NextResponse } from "next/server";
 import { verifyAdminRequest, writeServerAuditLog } from "@/lib/admin-auth";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { apiError, apiJson, enforceRateLimits, readJsonBody, verifySameOrigin } from "@/lib/api-utils";
 import { adminActionSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const originError = verifySameOrigin(request);
+  if (originError) return originError;
+
   const auth = await verifyAdminRequest(request);
   if (!auth.ok) return auth.response;
 
-  const rate = checkRateLimit(`admin-audit:${auth.user.uid}`, 20, 60_000);
-  if (!rate.allowed) {
-    return NextResponse.json({ error: "Too many admin actions. Slow down." }, { status: 429 });
-  }
+  const limited = enforceRateLimits([
+    { key: `admin-audit:${auth.user.uid}`, maxRequests: 20, windowMs: 60_000 },
+  ]);
+  if (limited) return limited;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
-  }
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
 
-  const parsed = adminActionSchema.safeParse(body);
+  const parsed = adminActionSchema.safeParse(body.data);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid audit entry.", issues: parsed.error.flatten().fieldErrors },
-      { status: 400 },
-    );
+    return apiError(400, "INVALID_INPUT", "Invalid audit entry.");
   }
 
   try {
     const id = await writeServerAuditLog(auth.admin, auth.user, parsed.data);
-    return NextResponse.json({ ok: true, id }, { status: 201 });
+    return apiJson({ ok: true, id }, { status: 201 });
   } catch {
-    return NextResponse.json({ error: "Failed to persist audit log." }, { status: 500 });
+    return apiError(500, "INTERNAL_ERROR", "Failed to persist audit log.");
   }
 }

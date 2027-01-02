@@ -6,6 +6,7 @@ import {
   handleRouteError,
   readJsonBody,
   requireAuth,
+  verifySameOrigin,
 } from "@/lib/api-utils";
 import { bookingCancelSchema, bookingIdSchema } from "@/lib/validation";
 import { BookingService } from "@/services/BookingService";
@@ -17,6 +18,9 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const originError = verifySameOrigin(request);
+  if (originError) return originError;
+
   const auth = await requireAuth(request);
   if (!auth.ok) return auth.response;
 

@@ -34,14 +34,36 @@ import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { InstantSearch } from "@/components/home/InstantSearch";
+import { NearViewport } from "@/components/shared/NearViewport";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { ANIMALS, HAPPY_TAILS, type AnimalSpecies } from "@/data/animals";
-import { BLOOD_DONORS } from "@/data/donors";
-import { FOSTER_STATS } from "@/data/fosters";
-import { CARE_RESOURCES } from "@/data/resources";
-import { VET_STATS } from "@/data/vets";
+import type { AnimalProfile, AnimalSpecies, HappyTailStory } from "@/data/animals";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 type SpeciesFilter = "all" | "dog" | "cat";
+
+export interface HomePageStats {
+  totalClinics: number;
+  emergencyCenters: number;
+  bookableClinics: number;
+  districtsCovered: number;
+  fosterTotal: number;
+  sheltersCount: number;
+  animalsTotal: number;
+  dogCount: number;
+  catCount: number;
+  bloodDonorsCount: number;
+  careResourcesCount: number;
+}
+
+export interface FlagshipFoundationProps {
+  stats: HomePageStats;
+  featuredRescues: {
+    all: AnimalProfile[];
+    dog: AnimalProfile[];
+    cat: AnimalProfile[];
+  };
+  happyTails: HappyTailStory[];
+}
 
 function SpeciesIcon({ species, className }: { species: AnimalSpecies; className?: string }) {
   if (species === "dog") return <Dog className={className} />;
@@ -50,9 +72,14 @@ function SpeciesIcon({ species, className }: { species: AnimalSpecies; className
   return <Bird className={className} />;
 }
 
-export function FlagshipFoundation() {
+export function FlagshipFoundation({
+  stats,
+  featuredRescues: rescuesBySpecies,
+  happyTails,
+}: FlagshipFoundationProps) {
   const router = useRouter();
   const { t, locale } = useLanguage();
+  const isLargeDesktop = useMediaQuery("(min-width: 1024px)", false);
   const [species, setSpecies] = useState<SpeciesFilter>("all");
 
   useEffect(() => {
@@ -68,8 +95,6 @@ export function FlagshipFoundation() {
   const bentoCards = useMemo(() => {
     const b = t.homePage.bento;
     const isBn = locale === "bn";
-    const dogCount = ANIMALS.filter((a) => a.species === "dog").length;
-    const catCount = ANIMALS.filter((a) => a.species === "cat").length;
     const formatCount = (n: number, suffix: string) =>
       isBn ? `${n}${suffix}` : `${n} ${suffix}`;
 
@@ -82,8 +107,8 @@ export function FlagshipFoundation() {
         description: b.vetsDesc[species],
         meta:
           species === "all"
-            ? formatCount(VET_STATS.emergencyCenters, b.vetsMeta.all)
-            : formatCount(VET_STATS.bookableClinics, b.vetsMeta[species]),
+            ? formatCount(stats.emergencyCenters, b.vetsMeta.all)
+            : formatCount(stats.bookableClinics, b.vetsMeta[species]),
         tone: "bg-emerald-600/10 text-emerald-700 dark:bg-emerald-400/12 dark:text-emerald-300",
       },
       {
@@ -94,10 +119,10 @@ export function FlagshipFoundation() {
         description: b.adoptDesc[species],
         meta:
           species === "all"
-            ? formatCount(ANIMALS.length, b.adoptMeta.all)
+            ? formatCount(stats.animalsTotal, b.adoptMeta.all)
             : species === "dog"
-              ? formatCount(dogCount, b.adoptMeta.dog)
-              : formatCount(catCount, b.adoptMeta.cat),
+              ? formatCount(stats.dogCount, b.adoptMeta.dog)
+              : formatCount(stats.catCount, b.adoptMeta.cat),
         tone: "bg-foreground/6 text-foreground/85",
       },
       {
@@ -108,7 +133,7 @@ export function FlagshipFoundation() {
         description: b.fostersDesc[species],
         meta:
           species === "all"
-            ? formatCount(FOSTER_STATS.sheltersCount, b.fostersMeta.all)
+            ? formatCount(stats.sheltersCount, b.fostersMeta.all)
             : b.fostersMeta[species],
         tone: "bg-foreground/6 text-foreground/85",
       },
@@ -129,7 +154,7 @@ export function FlagshipFoundation() {
         description: b.donorsDesc[species],
         meta:
           species === "all"
-            ? formatCount(BLOOD_DONORS.length, b.donorsMeta.all)
+            ? formatCount(stats.bloodDonorsCount, b.donorsMeta.all)
             : b.donorsMeta[species],
         tone: "bg-foreground/6 text-foreground/85",
       },
@@ -141,21 +166,18 @@ export function FlagshipFoundation() {
         description: b.resourcesDesc[species],
         meta:
           species === "all"
-            ? formatCount(CARE_RESOURCES.length, b.resourcesMeta.all)
+            ? formatCount(stats.careResourcesCount, b.resourcesMeta.all)
             : b.resourcesMeta[species],
         tone: "bg-foreground/6 text-foreground/85",
       },
     ];
-  }, [locale, species, t.homePage.bento]);
+  }, [locale, species, stats, t.homePage.bento]);
 
-  const featuredRescues = useMemo(() => {
-    const pool = species === "all" ? ANIMALS : ANIMALS.filter((a) => a.species === species);
-    return pool.slice(0, 4);
-  }, [species]);
+  const featuredRescues = rescuesBySpecies[species];
 
   const featuredStories = useMemo(() => {
-    return species === "all" ? HAPPY_TAILS : HAPPY_TAILS.filter((s) => s.species === species);
-  }, [species]);
+    return species === "all" ? happyTails : happyTails.filter((s) => s.species === species);
+  }, [happyTails, species]);
 
   return (
     <div className="min-h-dvh overflow-x-clip bg-background text-foreground">
@@ -267,13 +289,19 @@ export function FlagshipFoundation() {
                   className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/28 via-transparent to-transparent"
                 />
                 <figcaption className="absolute bottom-3.5 left-4">
-                  <GlassCard
-                    surface="hybrid"
-                    tintAmount="default"
-                    className="rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em]"
-                  >
-                    {t.homePage.photoCaption}
-                  </GlassCard>
+                  {isLargeDesktop ? (
+                    <GlassCard
+                      surface="hybrid"
+                      tintAmount="default"
+                      className="rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em]"
+                    >
+                      {t.homePage.photoCaption}
+                    </GlassCard>
+                  ) : (
+                    <span className="inline-flex rounded-full border border-white/50 bg-white/82 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-900 shadow-xs">
+                      {t.homePage.photoCaption}
+                    </span>
+                  )}
                 </figcaption>
               </div>
             </figure>
@@ -283,19 +311,19 @@ export function FlagshipFoundation() {
           <dl className="mt-9 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border/70 py-5 sm:mt-12 sm:grid-cols-4 sm:gap-y-0">
             <div>
               <dd className="font-display text-2xl font-bold tabular-nums tracking-tight sm:text-[1.75rem]">
-                {VET_STATS.totalClinics}
+                {stats.totalClinics}
               </dd>
               <dt className="mt-0.5 text-xs text-muted-foreground">{t.homePage.statVets}</dt>
             </div>
             <div>
               <dd className="font-display text-2xl font-bold tabular-nums tracking-tight sm:text-[1.75rem]">
-                {FOSTER_STATS.total}
+                {stats.fosterTotal}
               </dd>
               <dt className="mt-0.5 text-xs text-muted-foreground">{t.homePage.statShelters}</dt>
             </div>
             <div>
               <dd className="font-display text-2xl font-bold tabular-nums tracking-tight sm:text-[1.75rem]">
-                {VET_STATS.districtsCovered}
+                {stats.districtsCovered}
               </dd>
               <dt className="mt-0.5 text-xs text-muted-foreground">{t.homePage.statDistricts}</dt>
             </div>
@@ -309,7 +337,7 @@ export function FlagshipFoundation() {
         </section>
 
         {/* Band 2: Unified Platform Bento — 2-col Mobile / 3-col Desktop, 100% EN/BN */}
-        <section id="platform" className="cv-auto mt-14 sm:mt-20">
+        <section id="platform" className="cv-band mt-14 sm:mt-20">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground sm:text-xs">
@@ -369,7 +397,7 @@ export function FlagshipFoundation() {
         </section>
 
         {/* Band 3: Adoptable Rescues, Verbatim GlassCarousel Happy Tails & Subtle Partner Strip */}
-        <section className="cv-auto mt-14 space-y-12 sm:mt-20 sm:space-y-14">
+        <section className="cv-band mt-14 space-y-12 sm:mt-20 sm:space-y-14">
           {/* Featured Rescues */}
           <div>
             <div className="flex items-end justify-between gap-4">
@@ -438,42 +466,44 @@ export function FlagshipFoundation() {
               </p>
             </div>
 
-            <GlassCarousel
-              key={species}
-              aria-label={t.homePage.happyTailsTitle}
-              slideSize="min(84cqw, 348px)"
-              loop
-            >
-              <GlassCarouselSlides className="py-1" contentClassName="gap-4">
-                {featuredStories.map((story) => (
-                  <GlassCarouselItem key={story.id}>
-                    <blockquote className="glass-tile flex h-full min-h-[208px] flex-col justify-between rounded-[24px] p-5 sm:rounded-[28px] sm:p-6">
-                      <div>
-                        <div className="mb-3 flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-semibold capitalize text-foreground/85">
-                            <SpeciesIcon species={story.species} className="size-3" />
-                            {story.species}
-                          </span>
-                          {story.area && (
-                            <span className="truncate text-[10px] text-muted-foreground">
-                              {story.area}
+            <NearViewport minHeight={276}>
+              <GlassCarousel
+                key={species}
+                aria-label={t.homePage.happyTailsTitle}
+                slideSize="min(84cqw, 348px)"
+                loop
+              >
+                <GlassCarouselSlides className="py-1" contentClassName="gap-4">
+                  {featuredStories.map((story) => (
+                    <GlassCarouselItem key={story.id}>
+                      <blockquote className="glass-tile flex h-full min-h-[208px] flex-col justify-between rounded-[24px] p-5 sm:rounded-[28px] sm:p-6">
+                        <div>
+                          <div className="mb-3 flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-semibold capitalize text-foreground/85">
+                              <SpeciesIcon species={story.species} className="size-3" />
+                              {story.species}
                             </span>
-                          )}
+                            {story.area && (
+                              <span className="truncate text-[10px] text-muted-foreground">
+                                {story.area}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-sm leading-relaxed text-foreground/90">
+                            &ldquo;{story.quote}&rdquo;
+                          </p>
                         </div>
-                        <p className="text-sm leading-relaxed text-foreground/90">
-                          &ldquo;{story.quote}&rdquo;
-                        </p>
-                      </div>
-                      <footer className="mt-4 border-t border-border/60 pt-3 text-xs text-muted-foreground">
-                        <span className="font-semibold text-foreground">{story.adopter}</span> ·{" "}
-                        {t.stories.adopterPrefix} {story.petName}
-                      </footer>
-                    </blockquote>
-                  </GlassCarouselItem>
-                ))}
-              </GlassCarouselSlides>
-              <GlassCarouselControls className="mt-4" />
-            </GlassCarousel>
+                        <footer className="mt-4 border-t border-border/60 pt-3 text-xs text-muted-foreground">
+                          <span className="font-semibold text-foreground">{story.adopter}</span> ·{" "}
+                          {t.stories.adopterPrefix} {story.petName}
+                        </footer>
+                      </blockquote>
+                    </GlassCarouselItem>
+                  ))}
+                </GlassCarouselSlides>
+                <GlassCarouselControls className="mt-4" />
+              </GlassCarousel>
+            </NearViewport>
           </div>
 
           {/* Slim Editorial External Partner Bar (PetBhai.com) */}
@@ -500,7 +530,7 @@ export function FlagshipFoundation() {
         </section>
 
         {/* Band 4: Single Calm Closing Invitation */}
-        <section className="cv-auto mt-14 border-t border-border/70 pt-10 text-center sm:mt-20 sm:pt-14">
+        <section className="cv-band mt-14 border-t border-border/70 pt-10 text-center sm:mt-20 sm:pt-14">
           <div className="mx-auto max-w-2xl">
             <h2 className="font-display text-2xl font-bold tracking-tight sm:text-4xl">
               {t.homePage.readyTitle}

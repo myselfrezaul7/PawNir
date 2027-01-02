@@ -1,42 +1,37 @@
 import { FieldValue } from "firebase-admin/firestore";
-import { NextResponse } from "next/server";
+import {
+  apiError,
+  apiJson,
+  enforceRateLimits,
+  generateSecureId,
+  getClientIp,
+  readJsonBody,
+  verifySameOrigin,
+} from "@/lib/api-utils";
 import { getFirebaseAdmin } from "@/lib/firebase-admin";
-import { checkRateLimit } from "@/lib/rate-limit";
 import { lostReportSchema, sanitizeInput } from "@/lib/validation";
 
-function getClientIp(request: Request): string {
-  const fwd = request.headers.get("x-forwarded-for");
-  if (fwd) return fwd.split(",")[0]?.trim() || "unknown";
-  return request.headers.get("cf-connecting-ip") || "unknown";
-}
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const originError = verifySameOrigin(request);
+  if (originError) return originError;
+
   const ip = getClientIp(request);
-  const rate = checkRateLimit(`report:${ip}`, 8, 60_000);
-  if (!rate.allowed) {
-    return NextResponse.json(
-      { error: "Too many reports submitted recently. Please wait a minute." },
-      { status: 429 },
-    );
-  }
+  const limited = enforceRateLimits([{ key: `report:${ip}`, maxRequests: 8, windowMs: 60_000 }]);
+  if (limited) return limited;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
-  }
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
 
-  const parsed = lostReportSchema.safeParse(body);
+  const parsed = lostReportSchema.safeParse(body.data);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Please complete all required report fields.", issues: parsed.error.flatten().fieldErrors },
-      { status: 400 },
-    );
+    return apiError(400, "INVALID_INPUT", "Please complete all required report fields.");
   }
 
   const data = parsed.data;
-  const id = `rep-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const id = generateSecureId("rpt");
   const area = sanitizeInput(data.area, 100);
   const city = sanitizeInput(data.city, 60);
   const publicReport = {
@@ -53,20 +48,30 @@ export async function POST(request: Request) {
     createdAt: new Date().toISOString(),
   };
 
-  // Persist to Firestore when Admin SDK is configured; never expose contactPhone in public report response.
+  // Persist non-PII alert to public `reports` and isolate reporter PII in admin-only `report_contacts`.
+  let persisted = false;
   const admin = await getFirebaseAdmin();
   if (admin) {
     try {
-      await admin.db.collection("reports").doc(id).set({
+      const batch = admin.db.batch();
+      batch.set(admin.db.collection("reports").doc(id), {
         ...publicReport,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      batch.set(admin.db.collection("report_contacts").doc(id), {
+        reportId: id,
         contactName: sanitizeInput(data.contactName, 80),
         contactPhone: sanitizeInput(data.contactPhone, 25),
         createdAt: FieldValue.serverTimestamp(),
       });
-    } catch {
-      // Non-fatal: still return sanitized public report for immediate UI display
+      await batch.commit();
+      persisted = true;
+    } catch (error) {
+      const errorName = error instanceof Error ? error.name : typeof error;
+      console.error("[api:reports] Firestore batch failed", { errorName });
     }
   }
 
-  return NextResponse.json({ ok: true, report: publicReport }, { status: 201 });
+  return apiJson({ ok: true, persisted, report: publicReport }, { status: 201 });
 }

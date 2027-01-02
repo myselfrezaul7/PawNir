@@ -47,13 +47,15 @@ export async function checkIsAdminUser(
     return { isAdmin: true, role: "admin" };
   }
 
-  try {
-    const snap = await admin.db.collection("users").doc(user.uid).get();
-    if (snap.exists && snap.data()?.role === "admin") {
-      return { isAdmin: true, role: "admin" };
+  if (user.emailVerified === true) {
+    try {
+      const snap = await admin.db.collection("users").doc(user.uid).get();
+      if (snap.exists && snap.data()?.role === "admin") {
+        return { isAdmin: true, role: "admin" };
+      }
+    } catch {
+      // Fail closed if Firestore lookup fails
     }
-  } catch {
-    // Fail closed if Firestore lookup fails
   }
 
   return { isAdmin: false, role: "member" };
@@ -64,7 +66,7 @@ export type AdminAuthResult =
   | { ok: false; response: NextResponse };
 
 export async function verifyAdminRequest(request: Request): Promise<AdminAuthResult> {
-  const verified = await verifyFirebaseIdToken(request);
+  const verified = await verifyFirebaseIdToken(request, { checkRevoked: true });
   if (!verified.ok) {
     if (verified.reason === "unavailable") {
       return {

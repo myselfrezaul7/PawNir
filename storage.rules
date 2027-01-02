@@ -6,24 +6,35 @@ service firebase.storage {
       return request.auth != null;
     }
 
+    function isSafeFileName(fileName) {
+      return fileName.size() >= 1
+        && fileName.size() <= 128
+        && fileName.matches('^[A-Za-z0-9._-]+\\.(jpg|jpeg|png|webp)$');
+    }
+
     function isValidImage() {
-      return request.resource.size <= 5 * 1024 * 1024
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(jpeg|png|webp)');
     }
 
     match /reports/{userId}/{fileName} {
       allow read: if true;
-      allow write: if isSignedIn() && request.auth.uid == userId && isValidImage();
+      allow create, update: if isSignedIn() && request.auth.uid == userId && isSafeFileName(fileName) && isValidImage();
+      allow delete: if isSignedIn() && (request.auth.uid == userId || request.auth.token.admin == true);
     }
 
     match /animals/{fileName} {
       allow read: if true;
-      allow write: if isSignedIn() && request.auth.token.admin == true && isValidImage();
+      allow create, update: if isSignedIn() && request.auth.token.admin == true && isSafeFileName(fileName) && isValidImage();
+      allow delete: if isSignedIn() && request.auth.token.admin == true;
     }
 
     match /avatars/{userId}/{fileName} {
       allow read: if true;
-      allow write: if isSignedIn() && request.auth.uid == userId && isValidImage();
+      allow create, update: if isSignedIn() && request.auth.uid == userId && isSafeFileName(fileName) && isValidImage();
+      allow delete: if isSignedIn() && (request.auth.uid == userId || request.auth.token.admin == true);
     }
 
     match /{allPaths=**} {

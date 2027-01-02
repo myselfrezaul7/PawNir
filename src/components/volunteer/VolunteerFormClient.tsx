@@ -99,20 +99,28 @@ export function VolunteerFormClient() {
     }
 
     let rafId = 0;
+    let lastProgress = "";
 
     const updateStackProgress = () => {
       rafId = 0;
       if (window.innerWidth >= 1024) {
-        card1.style.setProperty("--stack-p", "0");
+        if (lastProgress !== "0") {
+          lastProgress = "0";
+          card1.style.setProperty("--stack-p", "0");
+        }
         return;
       }
       const rect1 = card1.getBoundingClientRect();
-      const rect2 = card2.getBoundingClientRect();
+      const rect2 = formCardRef.current?.getBoundingClientRect();
+      if (!rect2) return;
       const height1 = Math.max(rect1.height, 1);
       // How much of Card 1 has been overlapped by Card 2 sliding up over it
       const overlap = Math.max(0, Math.min(height1, rect1.bottom - rect2.top));
-      const progress = overlap / height1;
-      card1.style.setProperty("--stack-p", progress.toFixed(3));
+      const formatted = (overlap / height1).toFixed(3);
+      if (formatted !== lastProgress) {
+        lastProgress = formatted;
+        card1.style.setProperty("--stack-p", formatted);
+      }
     };
 
     const onScroll = () => {

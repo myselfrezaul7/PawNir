@@ -1,44 +1,37 @@
 import { FieldValue } from "firebase-admin/firestore";
-import { NextResponse } from "next/server";
+import {
+  apiError,
+  apiJson,
+  enforceRateLimits,
+  generateSecureId,
+  getClientIp,
+  readJsonBody,
+  verifySameOrigin,
+} from "@/lib/api-utils";
 import { getFirebaseAdmin, verifyFirebaseIdToken } from "@/lib/firebase-admin";
-import { checkRateLimit } from "@/lib/rate-limit";
 import { donationPledgeSchema, sanitizeInput } from "@/lib/validation";
 
 export const runtime = "nodejs";
-
-function getClientIp(request: Request): string {
-  const fwd = request.headers.get("x-forwarded-for");
-  if (fwd) return fwd.split(",")[0]?.trim() || "unknown";
-  return request.headers.get("cf-connecting-ip") || "unknown";
-}
+export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const originError = verifySameOrigin(request);
+  if (originError) return originError;
+
   const ip = getClientIp(request);
-  const rate = checkRateLimit(`donation:${ip}`, 8, 60_000);
-  if (!rate.allowed) {
-    return NextResponse.json(
-      { error: "Too many pledge submissions. Please wait a minute." },
-      { status: 429 },
-    );
-  }
+  const limited = enforceRateLimits([{ key: `donation:${ip}`, maxRequests: 8, windowMs: 60_000 }]);
+  if (limited) return limited;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
-  }
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
 
-  const parsed = donationPledgeSchema.safeParse(body);
+  const parsed = donationPledgeSchema.safeParse(body.data);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Please check your pledge details and try again.", issues: parsed.error.flatten().fieldErrors },
-      { status: 400 },
-    );
+    return apiError(400, "INVALID_INPUT", "Please check your pledge details and try again.");
   }
 
   const data = parsed.data;
-  const referenceId = `PLG-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  const referenceId = generateSecureId("PLG");
   const donorName = sanitizeInput(data.donorName, 100);
   const email = sanitizeInput(data.email, 150);
   const phone = data.phone ? sanitizeInput(data.phone, 25) : "";
@@ -75,7 +68,7 @@ export async function POST(request: Request) {
     }
   }
 
-  return NextResponse.json(
+  return apiJson(
     {
       ok: true,
       referenceId,

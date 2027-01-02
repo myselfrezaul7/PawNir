@@ -8,10 +8,11 @@ rules_version = '2';
 // - bookings/{bookingId}: server-authoritative writes via Admin SDK (/api/bookings); owner or admin read only
 // - booking_slots/{slotId}: server-only slot locks; denied to all clients
 // - adoptions/{adoptionId}: applicant or admin read; signed-in create starts 'submitted'; admin update/delete
-// - reports/{reportId}: public read (strictly non-PII allowlist); signed-in create starts 'open'; owner/admin update/delete (owners cannot reopen admin-closed reports)
+// - reports/{reportId}: public read (strictly non-PII allowlist; server POST writes id, areaKey, sightingsCount alongside alert fields); signed-in create starts 'open'; owner update (non-closed only) or admin update/delete
+// - report_contacts/{reportId}: private reporter contact PII written and deleted exclusively via Firebase Admin SDK; admin read only
 // - alert_subscriptions/{subId}: owner or admin read/delete; owner create/update
 // - blood_donors/{donorId}: public read (strictly non-PII allowlist, zero phone/email/address); medical edits by owner drop verified to false
-// - donor_requests/{requestId}: requester, donor owner, or admin read; verifies parent donor exists, ownerId, species, and availability; status aligned with admin API
+// - donor_requests/{requestId}: requester, donor owner, or admin read; verifies parent donor exists, non-empty ownerId, species, and availability; status aligned with admin API
 // - memorials/{memorialId}: public read when approved == true (or owner/admin); signed-in create starts approved == false; admin update/delete
 // - volunteers/{volunteerId}: owner or admin read; signed-in create starts 'pending'; admin update/delete
 // - donations/{donationId}: owner or admin read; signed-in create starts 'pending' with int amountBdt; admin update/delete
@@ -36,8 +37,8 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn()
-        && request.auth.token.email == 'myselfrezaul@gmail.com'
-        && request.auth.token.email_verified == true;
+        && request.auth.token.get('email', '') == 'myselfrezaul@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
     }
 
     function areImmutableFieldsUnchanged(fields) {
@@ -60,15 +61,15 @@ service cloud.firestore {
       return !(key in data) || (
         data[key] is string
         && data[key].size() <= maxLen
-        && data[key].matches('^https://.+')
+        && data[key].matches('^https://[^\\s]+$')
       );
     }
 
     function isOptionalAvatarUrl(data, key) {
       return !(key in data)
         || (data[key] is string && data[key].size() == 0)
-        || (data[key] is string && data[key].size() <= 2048 && data[key].matches('^https://.+'))
-        || (data[key] is string && data[key].size() <= 65536 && data[key].matches('^data:image/(jpeg|png|webp);base64,.+'));
+        || (data[key] is string && data[key].size() <= 2048 && data[key].matches('^https://[^\\s]+$'))
+        || (data[key] is string && data[key].size() <= 65536 && data[key].matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'));
     }
 
     function isValidBloodType(val) {
@@ -79,7 +80,7 @@ service cloud.firestore {
     }
 
     function isValidUserFields(data) {
-      return data.role in ['member', 'admin']
+      return data.get('role', '') in ['member', 'admin']
         && isOptionalString(data, 'name', 100)
         && isOptionalString(data, 'displayName', 100)
         && isOptionalString(data, 'email', 254)
@@ -115,8 +116,8 @@ service cloud.firestore {
         && isValidUserFields(request.resource.data)
         && request.resource.data.role == 'member'
         && (!('email' in request.resource.data) || (
-          request.auth.token.email_verified == true
-          && request.resource.data.email == request.auth.token.email
+          request.auth.token.get('email_verified', false) == true
+          && request.resource.data.email == request.auth.token.get('email', '')
         ))
         && (!('points' in request.resource.data) || request.resource.data.points == 0)
         && (!('earnedBadges' in request.resource.data) || request.resource.data.earnedBadges == ['member'])
@@ -166,7 +167,7 @@ service cloud.firestore {
 
     // Bookings — server-authoritative writes via Admin SDK (/api/bookings)
     match /bookings/{bookingId} {
-      allow get, list: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
       allow create, update, delete: if false;
     }
 
@@ -177,7 +178,7 @@ service cloud.firestore {
 
     // Adoption applications — applicant or admin only
     match /adoptions/{adoptionId} {
-      allow get, list: if isAdmin() || (isSignedIn() && resource.data.applicantUid == request.auth.uid);
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.get('applicantUid', '') == request.auth.uid);
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(['applicantUid', 'animalId', 'applicantName', 'area', 'hasNettedWindows', 'hasPriorPets', 'notes', 'status', 'createdAt'])
         && request.resource.data.applicantUid == request.auth.uid
@@ -211,8 +212,8 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow update: if isAdmin() || (
         isSignedIn()
-        && resource.data.ownerId == request.auth.uid
-        && resource.data.status != 'closed'
+        && resource.data.get('ownerId', '') == request.auth.uid
+        && resource.data.get('status', '') != 'closed'
         && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['type', 'species', 'title', 'description', 'area', 'city', 'photoUrl', 'status', 'updatedAt'])
         && request.resource.data.type in ['lost', 'found', 'injured']
@@ -225,12 +226,19 @@ service cloud.firestore {
         && isOptionalHttpsUrl(request.resource.data, 'photoUrl', 500)
         && request.resource.data.updatedAt == request.time
       );
-      allow delete: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+      // Deletes go through Admin SDK / server so report_contacts & admin_notes are cascade-deleted.
+      allow delete: if isAdmin();
+    }
+
+    // Private reporter contact PII — admin read only; written/deleted strictly via Admin SDK
+    match /report_contacts/{reportId} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
 
     // Nearby alert subscriptions — owner only
     match /alert_subscriptions/{subId} {
-      allow get, list, delete: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+      allow get, list, delete: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(['ownerId', 'areaKey', 'area', 'city', 'species', 'enabled', 'createdAt', 'updatedAt'])
         && request.resource.data.ownerId == request.auth.uid
@@ -242,7 +250,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       allow update: if isSignedIn()
-        && resource.data.ownerId == request.auth.uid
+        && resource.data.get('ownerId', '') == request.auth.uid
         && areImmutableFieldsUnchanged(['ownerId', 'areaKey', 'area', 'city', 'createdAt'])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['species', 'enabled', 'updatedAt'])
         && request.resource.data.species in ['all', 'dog', 'cat']
@@ -271,7 +279,7 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow update: if isAdmin() || (
         isSignedIn()
-        && resource.data.ownerId == request.auth.uid
+        && resource.data.get('ownerId', '') == request.auth.uid
         && areImmutableFieldsUnchanged(['ownerId', 'species', 'createdAt'])
         && isValidString(request.resource.data.area, 2, 100)
         && isValidString(request.resource.data.city, 2, 60)
@@ -294,15 +302,15 @@ service cloud.firestore {
           )
         )
       );
-      allow delete: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
     }
 
     // Blood donor connection requests — verifies parent donor ownership, species, and availability
     match /donor_requests/{requestId} {
       allow get, list: if isAdmin() || (
         isSignedIn() && (
-          resource.data.requesterUid == request.auth.uid
-          || resource.data.donorOwnerUid == request.auth.uid
+          resource.data.get('requesterUid', '') == request.auth.uid
+          || resource.data.get('donorOwnerUid', '') == request.auth.uid
         )
       );
       allow create: if isSignedIn()
@@ -310,6 +318,7 @@ service cloud.firestore {
         && request.resource.data.requesterUid == request.auth.uid
         && request.resource.data.status == 'pending'
         && isValidDocId(request.resource.data.donorId)
+        && isValidString(request.resource.data.donorOwnerUid, 1, 128)
         && exists(/databases/$(database)/documents/blood_donors/$(request.resource.data.donorId))
         && request.resource.data.donorOwnerUid == get(/databases/$(database)/documents/blood_donors/$(request.resource.data.donorId)).data.get('ownerId', '')
         && request.resource.data.species == get(/databases/$(database)/documents/blood_donors/$(request.resource.data.donorId)).data.get('species', '')
@@ -324,13 +333,13 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow update: if isAdmin() || (
         isSignedIn()
-        && resource.data.status in ['pending', 'relayed']
+        && resource.data.get('status', '') in ['pending', 'relayed']
         && areImmutableFieldsUnchanged(['requesterUid', 'donorOwnerUid', 'donorId', 'species', 'neededBloodType', 'clinicArea', 'urgency', 'message', 'createdAt'])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
         && request.resource.data.updatedAt == request.time
         && (
-          (resource.data.donorOwnerUid == request.auth.uid && request.resource.data.status in ['accepted', 'declined'])
-          || (resource.data.requesterUid == request.auth.uid && request.resource.data.status == 'cancelled')
+          (resource.data.get('donorOwnerUid', '') == request.auth.uid && request.resource.data.status in ['accepted', 'declined'])
+          || (resource.data.get('requesterUid', '') == request.auth.uid && request.resource.data.status == 'cancelled')
         )
       );
       allow delete: if isAdmin();
@@ -343,7 +352,7 @@ service cloud.firestore {
         || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
       allow list: if resource.data.get('approved', false) == true
         || isAdmin()
-        || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+        || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(['ownerId', 'petName', 'species', 'years', 'message', 'approved', 'createdAt'])
         && request.resource.data.ownerId == request.auth.uid
@@ -358,7 +367,7 @@ service cloud.firestore {
 
     // Volunteer applications — owner or admin read, strict create allowlist
     match /volunteers/{volunteerId} {
-      allow get, list: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(['ownerId', 'name', 'area', 'role', 'message', 'status', 'createdAt'])
         && request.resource.data.ownerId == request.auth.uid
@@ -373,7 +382,7 @@ service cloud.firestore {
 
     // Donations — positive integer bounds and strict allowlist
     match /donations/{donationId} {
-      allow get, list: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(['ownerId', 'fund', 'amountBdt', 'status', 'note', 'createdAt'])
         && request.resource.data.ownerId == request.auth.uid
@@ -389,10 +398,10 @@ service cloud.firestore {
 
     // Notifications — recipient marks unread -> read once
     match /notifications/{notificationId} {
-      allow get, list: if isAdmin() || (isSignedIn() && resource.data.recipientUid == request.auth.uid);
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.get('recipientUid', '') == request.auth.uid);
       allow create, delete: if isAdmin();
       allow update: if isSignedIn()
-        && resource.data.recipientUid == request.auth.uid
+        && resource.data.get('recipientUid', '') == request.auth.uid
         && resource.data.get('read', false) == false
         && areImmutableFieldsUnchanged(['recipientUid', 'title', 'body', 'href', 'createdAt'])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
@@ -406,7 +415,7 @@ service cloud.firestore {
       allow create: if isAdmin()
         && request.resource.data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'targetCollection', 'targetId', 'summary', 'createdAt'])
         && request.resource.data.actorUid == request.auth.uid
-        && (!('actorEmail' in request.resource.data) || request.resource.data.actorEmail == request.auth.token.email)
+        && (!('actorEmail' in request.resource.data) || request.resource.data.actorEmail == request.auth.token.get('email', ''))
         && isValidString(request.resource.data.action, 2, 64)
         && isValidString(request.resource.data.targetCollection, 2, 64)
         && isValidString(request.resource.data.targetId, 1, 128)

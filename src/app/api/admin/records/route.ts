@@ -1,7 +1,6 @@
 import { FieldValue } from "firebase-admin/firestore";
-import { NextResponse } from "next/server";
 import { verifyAdminRequest, writeServerAuditLog } from "@/lib/admin-auth";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { apiError, apiJson, enforceRateLimits, readJsonBody, verifySameOrigin } from "@/lib/api-utils";
 import {
   adminRecordDeleteSchema,
   adminRecordUpdateSchema,
@@ -10,8 +9,6 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const NO_STORE = { "Cache-Control": "no-store" } as const;
 
 const ALLOWED_STATUS: Record<string, readonly string[]> = {
   volunteers: ["pending", "contacted", "approved", "rejected"],
@@ -23,30 +20,23 @@ const ALLOWED_STATUS: Record<string, readonly string[]> = {
 };
 
 export async function PATCH(request: Request) {
+  const originError = verifySameOrigin(request);
+  if (originError) return originError;
+
   const auth = await verifyAdminRequest(request);
   if (!auth.ok) return auth.response;
 
-  const rate = checkRateLimit(`admin-patch:${auth.user.uid}`, 30, 60_000);
-  if (!rate.allowed) {
-    return NextResponse.json(
-      { error: "Too many admin updates. Slow down." },
-      { status: 429, headers: NO_STORE },
-    );
-  }
+  const limited = enforceRateLimits([
+    { key: `admin-patch:${auth.user.uid}`, maxRequests: 30, windowMs: 60_000 },
+  ]);
+  if (limited) return limited;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400, headers: NO_STORE });
-  }
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
 
-  const parsed = adminRecordUpdateSchema.safeParse(body);
+  const parsed = adminRecordUpdateSchema.safeParse(body.data);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid update payload.", issues: parsed.error.flatten().fieldErrors },
-      { status: 400, headers: NO_STORE },
-    );
+    return apiError(400, "INVALID_INPUT", "Invalid update payload.");
   }
 
   const { collection, id, status, approved, role, note } = parsed.data;
@@ -57,34 +47,26 @@ export async function PATCH(request: Request) {
 
   if (collection === "memorials") {
     if (typeof approved !== "boolean") {
-      return NextResponse.json(
-        { error: "Boolean 'approved' field required for memorials." },
-        { status: 400, headers: NO_STORE },
-      );
+      return apiError(400, "INVALID_INPUT", "Boolean 'approved' field required for memorials.");
     }
     updateData.approved = approved;
     summary = approved ? `Approved memorial ${id}` : `Unpublished memorial ${id}`;
   } else if (collection === "users") {
     if (!role) {
-      return NextResponse.json(
-        { error: "Role field required for user updates." },
-        { status: 400, headers: NO_STORE },
-      );
+      return apiError(400, "INVALID_INPUT", "Role field required for user updates.");
     }
     if (id === auth.user.uid && role !== "admin") {
-      return NextResponse.json(
-        { error: "Cannot demote your own administrator account." },
-        { status: 400, headers: NO_STORE },
-      );
+      return apiError(400, "INVALID_INPUT", "Cannot demote your own administrator account.");
     }
     updateData.role = role;
     summary = `Set user ${id} role to ${role}`;
   } else {
     const allowed = ALLOWED_STATUS[collection] ?? [];
     if (!status || !allowed.includes(status)) {
-      return NextResponse.json(
-        { error: `Invalid status for ${collection}. Allowed: ${allowed.join(", ")}.` },
-        { status: 400, headers: NO_STORE },
+      return apiError(
+        400,
+        "INVALID_INPUT",
+        `Invalid status for ${collection}. Allowed: ${allowed.join(", ")}.`,
       );
     }
     updateData.status = status;
@@ -97,7 +79,7 @@ export async function PATCH(request: Request) {
     const docRef = auth.admin.db.collection(collection).doc(id);
     const snap = await docRef.get();
     if (!snap.exists) {
-      return NextResponse.json({ error: "Record not found." }, { status: 404, headers: NO_STORE });
+      return apiError(404, "NOT_FOUND", "Record not found.");
     }
 
     await docRef.set(updateData, { merge: true });
@@ -121,40 +103,30 @@ export async function PATCH(request: Request) {
       summary,
     });
 
-    return NextResponse.json({ ok: true, id, collection, updated: updateData }, { status: 200, headers: NO_STORE });
+    return apiJson({ ok: true, id, collection, updated: updateData });
   } catch {
-    return NextResponse.json(
-      { error: "Failed to update record." },
-      { status: 500, headers: NO_STORE },
-    );
+    return apiError(500, "INTERNAL_ERROR", "Failed to update record.");
   }
 }
 
 export async function DELETE(request: Request) {
+  const originError = verifySameOrigin(request);
+  if (originError) return originError;
+
   const auth = await verifyAdminRequest(request);
   if (!auth.ok) return auth.response;
 
-  const rate = checkRateLimit(`admin-del:${auth.user.uid}`, 15, 60_000);
-  if (!rate.allowed) {
-    return NextResponse.json(
-      { error: "Too many delete actions. Slow down." },
-      { status: 429, headers: NO_STORE },
-    );
-  }
+  const limited = enforceRateLimits([
+    { key: `admin-del:${auth.user.uid}`, maxRequests: 15, windowMs: 60_000 },
+  ]);
+  if (limited) return limited;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400, headers: NO_STORE });
-  }
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
 
-  const parsed = adminRecordDeleteSchema.safeParse(body);
+  const parsed = adminRecordDeleteSchema.safeParse(body.data);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid delete payload." },
-      { status: 400, headers: NO_STORE },
-    );
+    return apiError(400, "INVALID_INPUT", "Invalid delete payload.");
   }
 
   const { collection, id, reason } = parsed.data;
@@ -163,10 +135,16 @@ export async function DELETE(request: Request) {
     const docRef = auth.admin.db.collection(collection).doc(id);
     const snap = await docRef.get();
     if (!snap.exists) {
-      return NextResponse.json({ error: "Record not found." }, { status: 404, headers: NO_STORE });
+      return apiError(404, "NOT_FOUND", "Record not found.");
     }
 
-    await docRef.delete();
+    const batch = auth.admin.db.batch();
+    batch.delete(docRef);
+    batch.delete(auth.admin.db.collection("admin_notes").doc(`${collection}__${id}`));
+    if (collection === "reports") {
+      batch.delete(auth.admin.db.collection("report_contacts").doc(id));
+    }
+    await batch.commit();
     await writeServerAuditLog(auth.admin, auth.user, {
       action: `delete_${collection}`,
       targetCollection: collection,
@@ -176,11 +154,8 @@ export async function DELETE(request: Request) {
         : `Deleted ${collection}/${id}`,
     });
 
-    return NextResponse.json({ ok: true, id, collection }, { status: 200, headers: NO_STORE });
+    return apiJson({ ok: true, id, collection });
   } catch {
-    return NextResponse.json(
-      { error: "Failed to delete record." },
-      { status: 500, headers: NO_STORE },
-    );
+    return apiError(500, "INTERNAL_ERROR", "Failed to delete record.");
   }
 }

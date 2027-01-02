@@ -150,7 +150,10 @@ function readErrorCode(error: unknown): string {
  * Verify `Authorization: Bearer <Firebase ID token>` via the Admin SDK.
  * Only the verified uid/email from the decoded token are returned.
  */
-export async function verifyFirebaseIdToken(request: Request): Promise<VerifyFirebaseIdTokenResult> {
+export async function verifyFirebaseIdToken(
+  request: Request,
+  options?: { checkRevoked?: boolean },
+): Promise<VerifyFirebaseIdTokenResult> {
   const token = extractBearerToken(request);
   if (!token) return { ok: false, reason: "missing" };
 
@@ -158,7 +161,7 @@ export async function verifyFirebaseIdToken(request: Request): Promise<VerifyFir
   if (!admin) return { ok: false, reason: "unavailable" };
 
   try {
-    const decoded = await admin.auth.verifyIdToken(token);
+    const decoded = await admin.auth.verifyIdToken(token, options?.checkRevoked === true);
     const uid = typeof decoded.uid === "string" ? decoded.uid.trim() : "";
     if (!uid) return { ok: false, reason: "invalid" };
     const email =

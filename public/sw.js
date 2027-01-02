@@ -1,4 +1,4 @@
-const CACHE_NAME = "pawnir-shell-v3";
+const CACHE_NAME = "pawnir-shell-v4";
 const OFFLINE_URL = "/offline";
 const SHELL_URLS = [
   "/",
@@ -10,6 +10,7 @@ const SHELL_URLS = [
   "/favicon-32x32.png",
 ];
 const STATIC_ASSET_PATTERN = /\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf)$/i;
+const PRIVATE_PATH_PREFIXES = ["/api/", "/admin", "/dashboard", "/login"];
 const NAV_TIMEOUT_MS = 2500;
 
 self.addEventListener("install", (event) => {
@@ -68,6 +69,17 @@ async function networkFirstNavigation(request) {
   }
 }
 
+async function cacheFirstImmutable(request) {
+  const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const fresh = await fetch(request);
+  if (fresh && fresh.ok) {
+    void cache.put(request, fresh.clone()).catch(() => {});
+  }
+  return fresh;
+}
+
 async function staleWhileRevalidate(request, event) {
   const cache = await caches.open(CACHE_NAME);
   const cached = await cache.match(request);
@@ -94,7 +106,15 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/") || url.pathname === "/sw.js") return;
+  if (url.pathname === "/sw.js") return;
+  if (PRIVATE_PATH_PREFIXES.some((prefix) => url.pathname === prefix || url.pathname.startsWith(prefix))) {
+    return;
+  }
+
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(cacheFirstImmutable(request));
+    return;
+  }
 
   const isStaticAsset =
     request.destination === "image" ||

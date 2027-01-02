@@ -4,13 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { ArrowUpRight, LogIn, Moon, Phone, Search, Sun } from "lucide-react";
-import {
-  GlassButtonGroup,
-  GlassButtonGroupItem,
-  GlassButtonGroupSeparator,
-} from "@/components/liquid-glass";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { openGlobalSearch } from "@/components/shared/GlobalSearchModal";
 import { useAuth } from "@/contexts/AuthContext";
@@ -32,6 +27,9 @@ const NAV_KEYS: Array<{
   { href: "https://www.petbhai.com", key: "petbhai", external: true },
 ];
 
+const CAPSULE_BTN =
+  "inline-flex h-9 min-w-10 items-center justify-center rounded-full px-2.5 text-neutral-900 transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-black/[0.06] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600/70 dark:text-white dark:hover:bg-white/[0.1]";
+
 function getInitials(name: string): string {
   return (
     name
@@ -49,8 +47,9 @@ export function SiteHeader() {
   const { locale, t, toggleLocale } = useLanguage();
   const { user, profile } = useAuth();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
-  const [navVisible, setNavVisible] = useState(true);
+  const headerRef = useRef<HTMLElement | null>(null);
   const lastScrollY = useRef(0);
+  const hiddenRef = useRef(false);
 
   useEffect(() => {
     let ticking = false;
@@ -58,16 +57,24 @@ export function SiteHeader() {
       if (ticking) return;
       ticking = true;
       window.requestAnimationFrame(() => {
-        const currentScrollY = window.scrollY;
-        const diff = currentScrollY - lastScrollY.current;
-        if (currentScrollY <= 40) {
-          setNavVisible(true);
-        } else if (diff > 12 && currentScrollY > 80) {
-          setNavVisible(false);
-        } else if (diff < -8) {
-          setNavVisible(true);
+        const el = headerRef.current;
+        if (el) {
+          const currentScrollY = window.scrollY;
+          const diff = currentScrollY - lastScrollY.current;
+          let nextHidden = hiddenRef.current;
+          if (currentScrollY <= 40) {
+            nextHidden = false;
+          } else if (diff > 12 && currentScrollY > 80) {
+            nextHidden = true;
+          } else if (diff < -8) {
+            nextHidden = false;
+          }
+          if (nextHidden !== hiddenRef.current) {
+            hiddenRef.current = nextHidden;
+            el.dataset.hidden = nextHidden ? "true" : "false";
+          }
+          lastScrollY.current = currentScrollY;
         }
-        lastScrollY.current = currentScrollY;
         ticking = false;
       });
     };
@@ -78,11 +85,9 @@ export function SiteHeader() {
   return (
     <div className="pointer-events-none sticky top-0 z-40 px-2.5 pt-2.5 sm:px-6 sm:pt-3 print:hidden">
       <header
-        className={`pointer-events-auto mx-auto w-full max-w-6xl rounded-full border border-black/[0.08] bg-white/82 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_28px_rgba(0,0,0,0.06)] backdrop-blur-xl backdrop-saturate-150 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] dark:border-white/[0.12] dark:bg-[#242428]/78 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_10px_30px_rgba(0,0,0,0.45)] ${
-          navVisible
-            ? "translate-y-0 opacity-100"
-            : "pointer-events-none -translate-y-[130%] opacity-0"
-        }`}
+        ref={headerRef}
+        data-hidden="false"
+        className="pointer-events-auto mx-auto w-full max-w-6xl translate-y-0 rounded-full border border-black/[0.08] bg-white/82 opacity-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_28px_rgba(0,0,0,0.06)] backdrop-blur-xl backdrop-saturate-150 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] data-[hidden=true]:pointer-events-none data-[hidden=true]:-translate-y-[130%] data-[hidden=true]:opacity-0 dark:border-white/[0.12] dark:bg-[#242428]/78 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_10px_30px_rgba(0,0,0,0.45)]"
       >
         <div className="flex w-full items-center justify-between gap-2 px-2.5 py-2 sm:gap-4 sm:px-4 sm:py-2">
           <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5">
@@ -131,42 +136,49 @@ export function SiteHeader() {
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
-            <GlassButtonGroup
-              size="md"
-              tempo="quick"
-              surface="hybrid"
+            {/* Zero-canvas optical capsule avoids nesting WebGL2 canvases inside a translating frosted header */}
+            <div
+              role="group"
               aria-label="Search, language, theme and helpline"
-              className="shrink-0"
+              className="inline-flex shrink-0 items-center rounded-full border border-black/[0.08] bg-white/75 p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_10px_rgba(0,0,0,0.05)] dark:border-white/[0.12] dark:bg-white/[0.08] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
             >
-              <GlassButtonGroupItem
+              <button
+                type="button"
                 aria-label={t.hero.searchLabel}
+                title={t.search.button}
                 onClick={openGlobalSearch}
-                reveal={t.search.button}
-                className="h-9! min-w-10! px-2.5! focus-visible:outline-none"
+                className={CAPSULE_BTN}
               >
                 <Search className="size-4" />
-              </GlassButtonGroupItem>
-              <GlassButtonGroupSeparator />
-              <GlassButtonGroupItem
+              </button>
+              <span
+                aria-hidden="true"
+                className="mx-0.5 h-5 w-px bg-black/[0.08] dark:bg-white/[0.14]"
+              />
+              <button
+                type="button"
                 aria-label="Toggle language between English and Bengali"
                 onClick={toggleLocale}
-                className="h-9! min-w-10! px-2.5! text-xs font-semibold focus-visible:outline-none"
+                className={`${CAPSULE_BTN} text-xs font-semibold`}
               >
                 {locale === "en" ? "BN" : "EN"}
-              </GlassButtonGroupItem>
-              <GlassButtonGroupItem
+              </button>
+              <button
+                type="button"
                 aria-label="Toggle color theme"
                 onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-                className="h-9! min-w-10! px-2.5! focus-visible:outline-none"
+                className={CAPSULE_BTN}
               >
                 {mounted && resolvedTheme === "dark" ? (
                   <Sun className="size-4" />
                 ) : (
                   <Moon className="size-4" />
                 )}
-              </GlassButtonGroupItem>
-              <GlassButtonGroupItem
+              </button>
+              <button
+                type="button"
                 aria-label="Copy DLS national veterinary helpline 16358"
+                title="16358"
                 onClick={() => {
                   if (typeof navigator !== "undefined" && navigator.clipboard) {
                     void navigator.clipboard.writeText("16358");
@@ -175,12 +187,11 @@ export function SiteHeader() {
                     description: t.brand.helplineDesc,
                   });
                 }}
-                reveal="16358"
-                className="max-sm:hidden! h-9! min-w-10! px-2.5! focus-visible:outline-none"
+                className={`${CAPSULE_BTN} max-sm:hidden`}
               >
                 <Phone className="size-4" />
-              </GlassButtonGroupItem>
-            </GlassButtonGroup>
+              </button>
+            </div>
 
             {user ? (
               <Link

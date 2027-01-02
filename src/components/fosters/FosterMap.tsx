@@ -93,7 +93,9 @@ export function FosterMap({
         const phoneLine = item.phone
           ? `<p style="margin-top:4px;font-weight:700"><a href="tel:${escapeHtml(item.phone.replace(/[^\d+]/g, ""))}" style="text-decoration:none">${escapeHtml(item.phone)}</a></p>`
           : "";
-        const safeMapsUrl = escapeHtml(item.googleMapsUrl);
+        const safeMapsLink = item.googleMapsUrl.startsWith("https://")
+          ? `<a href="${escapeHtml(item.googleMapsUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:8px;text-decoration:underline;font-weight:700;font-size:12px">Open in Google Maps ↗</a>`
+          : "";
 
         marker.bindPopup(
           `<div style="min-width:190px">
@@ -102,7 +104,7 @@ export function FosterMap({
             <p style="margin-top:4px;font-size:12px;opacity:.8">${safeAddress}</p>
             <p style="margin-top:3px;font-size:11px;opacity:.75">${safeHours} · ${safeSpecies}</p>
             ${phoneLine}
-            <a href="${safeMapsUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:8px;text-decoration:underline;font-weight:700;font-size:12px">Open in Google Maps ↗</a>
+            ${safeMapsLink}
           </div>`,
         );
 

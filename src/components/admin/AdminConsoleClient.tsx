@@ -251,6 +251,38 @@ export function AdminConsoleClient() {
     }
   };
 
+  const handleOpenAdoptionPdf = async (id: string) => {
+    if (!user) return;
+    setBusyId(id);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch(`/api/adoptions/${encodeURIComponent(id)}/pdf`, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        const json = (await res.json().catch(() => ({}))) as { error?: string };
+        toast.error(json.error || "Could not open adoption PDF.");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, "_blank", "noopener,noreferrer");
+      if (!win) {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `pawnir-adoption-${id}.pdf`;
+        a.click();
+      }
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      toast.error("Network error while opening PDF.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleExport = async (collection: string, format: "csv" | "json") => {
     if (!user) return;
     try {
@@ -645,14 +677,14 @@ export function AdminConsoleClient() {
                         )}
                         {tab === "adoptions" && (
                           <>
-                            <a
-                              href={`/api/adoptions/${encodeURIComponent(row.id)}/pdf`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted"
+                            <button
+                              type="button"
+                              disabled={busyId === row.id}
+                              onClick={() => void handleOpenAdoptionPdf(row.id)}
+                              className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-50"
                             >
                               PDF
-                            </a>
+                            </button>
                             <button
                               type="button"
                               disabled={busyId === row.id}

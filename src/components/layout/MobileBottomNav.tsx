@@ -37,6 +37,7 @@ import { GlassTabBar, type GlassTabBarItem } from "@/components/liquid-glass/gla
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 type MobileNavTab = "home" | "vets" | "adopt" | "report" | "other";
 
@@ -52,12 +53,15 @@ const TAB_BAR_INLINE_STYLE: CSSProperties = {
 };
 
 export function MobileBottomNav() {
+  const isDesktop = useMediaQuery("(min-width: 768px)", false);
   const pathname = usePathname();
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const { t } = useLanguage();
   const { user, profile, isAdmin } = useAuth();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+
+  if (isDesktop) return null;
 
   const isDark = mounted && resolvedTheme === "dark";
 

@@ -283,6 +283,7 @@ export function InstantSearch({
     <form
       ref={rootRef}
       role="search"
+      onPointerEnter={ensureIndexLoaded}
       onSubmit={handleSubmit}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {

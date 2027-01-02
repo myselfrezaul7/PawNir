@@ -1,38 +1,37 @@
 import { FieldValue } from "firebase-admin/firestore";
-import { NextResponse } from "next/server";
-import { saveAdoptionApplication } from "@/lib/adoption-pdf";
+import { createAdoptionPdfToken, saveAdoptionApplication } from "@/lib/adoption-pdf";
+import {
+  apiError,
+  apiJson,
+  enforceRateLimits,
+  generateSecureId,
+  getClientIp,
+  readJsonBody,
+  verifySameOrigin,
+} from "@/lib/api-utils";
 import { getFirebaseAdmin, verifyFirebaseIdToken } from "@/lib/firebase-admin";
-import { checkRateLimit } from "@/lib/rate-limit";
 import { adoptionApplicationSchema, sanitizeInput } from "@/lib/validation";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "local";
-  const rl = checkRateLimit(`adopt:${ip}`, 8, 60_000);
-  if (!rl.allowed) {
-    return NextResponse.json(
-      { error: "Too many applications submitted. Please wait a minute." },
-      { status: 429 },
-    );
-  }
+  const originError = verifySameOrigin(req);
+  if (originError) return originError;
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
-  }
+  const ip = getClientIp(req);
+  const limited = enforceRateLimits([{ key: `adopt:${ip}`, maxRequests: 8, windowMs: 60_000 }]);
+  if (limited) return limited;
 
-  const parsed = adoptionApplicationSchema.safeParse(body);
+  const body = await readJsonBody(req);
+  if (!body.ok) return body.response;
+
+  const parsed = adoptionApplicationSchema.safeParse(body.data);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Please fill in all required fields accurately." },
-      { status: 400 },
-    );
+    return apiError(400, "INVALID_INPUT", "Please fill in all required fields accurately.");
   }
 
-  const id = `adp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  const id = generateSecureId("adp");
   const record = {
     id,
     animalId: sanitizeInput(parsed.data.animalId, 120),
@@ -77,12 +76,13 @@ export async function POST(req: Request) {
     }
   }
 
-  return NextResponse.json(
+  const token = createAdoptionPdfToken(record.id);
+  return apiJson(
     {
       id: record.id,
       status: "submitted",
       persisted,
-      pdfUrl: `/api/adoptions/${record.id}/pdf`,
+      pdfUrl: `/api/adoptions/${encodeURIComponent(record.id)}/pdf?token=${encodeURIComponent(token)}`,
     },
     { status: 201 },
   );

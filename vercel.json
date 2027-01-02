@@ -82,13 +82,13 @@
     {
       "source": "/faq",
       "has": [{ "type": "host", "value": "kuttawaala.com" }],
-      "destination": "https://pawnir.com/dogs#faq",
+      "destination": "https://pawnir.com/faq",
       "permanent": true
     },
     {
       "source": "/faq",
       "has": [{ "type": "host", "value": "www.kuttawaala.com" }],
-      "destination": "https://pawnir.com/dogs#faq",
+      "destination": "https://pawnir.com/faq",
       "permanent": true
     },
     {
@@ -106,25 +106,25 @@
     {
       "source": "/volunteer",
       "has": [{ "type": "host", "value": "kuttawaala.com" }],
-      "destination": "https://pawnir.com/contact",
+      "destination": "https://pawnir.com/volunteer",
       "permanent": true
     },
     {
       "source": "/volunteer",
       "has": [{ "type": "host", "value": "www.kuttawaala.com" }],
-      "destination": "https://pawnir.com/contact",
+      "destination": "https://pawnir.com/volunteer",
       "permanent": true
     },
     {
       "source": "/donate",
       "has": [{ "type": "host", "value": "kuttawaala.com" }],
-      "destination": "https://pawnir.com/about",
+      "destination": "https://pawnir.com/donate",
       "permanent": true
     },
     {
       "source": "/donate",
       "has": [{ "type": "host", "value": "www.kuttawaala.com" }],
-      "destination": "https://pawnir.com/about",
+      "destination": "https://pawnir.com/donate",
       "permanent": true
     },
 
@@ -203,13 +203,13 @@
     {
       "source": "/faq",
       "has": [{ "type": "host", "value": "catwaala.com" }],
-      "destination": "https://pawnir.com/cats#faq",
+      "destination": "https://pawnir.com/faq",
       "permanent": true
     },
     {
       "source": "/faq",
       "has": [{ "type": "host", "value": "www.catwaala.com" }],
-      "destination": "https://pawnir.com/cats#faq",
+      "destination": "https://pawnir.com/faq",
       "permanent": true
     },
     {
@@ -227,25 +227,25 @@
     {
       "source": "/volunteer",
       "has": [{ "type": "host", "value": "catwaala.com" }],
-      "destination": "https://pawnir.com/contact",
+      "destination": "https://pawnir.com/volunteer",
       "permanent": true
     },
     {
       "source": "/volunteer",
       "has": [{ "type": "host", "value": "www.catwaala.com" }],
-      "destination": "https://pawnir.com/contact",
+      "destination": "https://pawnir.com/volunteer",
       "permanent": true
     },
     {
       "source": "/donate",
       "has": [{ "type": "host", "value": "catwaala.com" }],
-      "destination": "https://pawnir.com/about",
+      "destination": "https://pawnir.com/donate",
       "permanent": true
     },
     {
       "source": "/donate",
       "has": [{ "type": "host", "value": "www.catwaala.com" }],
-      "destination": "https://pawnir.com/about",
+      "destination": "https://pawnir.com/donate",
       "permanent": true
     },
 

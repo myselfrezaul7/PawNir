@@ -24,14 +24,15 @@
 - `GlassSlideToConfirm` (**Drag**) — Urgent Lost-Pet SOS, Blood Donor request, Booking confirm
 - `Switch` (**Toggle**, WebGL2 physics) — `/vets` `24/7 Emergency Only`, `/adopt` `Vaccinated only` (always inside unclipped wrappers)
 - `GlassButton` (`type="submit"`, `material="tinted"`) (**Press**) — Standard jelly action buttons across secondary flows
-- `GlassButtonGroup` (**Group**) — `SiteHeader` utility bar (`Search`, separator, `BN/EN`, `Theme`, and desktop-only `16358` via `max-sm:hidden!`; mobile top bar omits `16358` while keeping `PawNir` wordmark visible at `360px+`)
-- `GlassCard` (**Hold**) — Focal photo/color spotlight surfaces only (desktop hero photo caption pill, `/dashboard` Rescue Rank Ring); all route grids use `.glass-tile gpu-card rounded-[24px] sm:rounded-[28px]`
+- `SiteHeader` utility capsule (zero-canvas optical pill) — Replaces nested WebGL2 `GlassButtonGroup` inside the translating frosted header so zero WebGL2 canvases re-snapshot on scroll; keeps `Search`, separator, `BN/EN`, `Theme`, and desktop-only `16358`, with DOM `data-hidden` toggle (`0` React scroll re-renders)
+- `GlassCard` (**Hold**) — Focal photo/color spotlight surfaces only (desktop `>= 1024px` hero photo caption pill mounted via `useMediaQuery`, `/dashboard` Rescue Rank Ring); all route grids use `.glass-tile gpu-card rounded-[24px] sm:rounded-[28px]`
 - `GlassAccordion` (**Part**) — Unified dog & cat FAQ
 - `GlassToaster` (**Arrive**) — Root notification queue (mounted once in `ThemeProvider` with `side="top"` clear of `MobileBottomNav`)
 
-## Mobile Performance & Touch Rules
-- `.glass-tile` mirrors `glass-card.tsx` optically (light: `white/86`, `inset 0 1px 0 white/92`, dual soft shadow, `blur(10px) saturate(1.5)`; dark Glisse: `rgb(36 36 40 / 0.74)`, `inset 0 1px 0 white/16`, faint black outer ring) while dropping `backdrop-filter` on mobile (`@media (hover: none), (max-width: 767px)`) for locked 120Hz scroll on 145-card grids.
-- `.cv-auto` uses `contain: layout style` (no `content-visibility: auto`), `scroll-behavior: smooth` is scoped to `@media (hover: hover)`, and `.scroll-reveal` / `.scroll-reveal-visible` respect `prefers-reduced-motion`.
-- Global mobile touch rules: `-webkit-tap-highlight-color: transparent`, `touch-action: manipulation`, `overscroll-behavior-y: contain`, and `min-h-dvh`.
-- Forms keep `text-base sm:text-sm` inputs with explicit `inputMode`, `enterKeyHint`, and `autoComplete`; `GlassToaster` stays at top clear of `MobileBottomNav`.
-- `public/sw.js` is `pawnir-shell-v3` with network-first HTML navigation and stale-while-revalidate static caching.
+## 120Hz+ / VRR Performance & Touch Rules
+- Hidden responsive WebGL2 trees unmount completely via `useMediaQuery` (`src/hooks/useMediaQuery.ts`): `MobileBottomNav` returns `null` on `>= 768px`, `EmergencyFAB` returns `null` on `< 768px`, and hero `<GlassCard>` mounts only on `>= 1024px`. Below-the-fold `GlassCarousel` defers initialization via `NearViewport` (`IntersectionObserver`, `320px` margin, fixed `minHeight` for `CLS = 0`).
+- `.glass-tile` uses zero-readback optical highlights (`backdrop-filter` dropped on repeating cards across both mobile and desktop) for `< 2ms` frame times on 120Hz–240Hz displays; live `backdrop-filter` stays strictly on floating chrome (`SiteHeader`, search modal).
+- `.gpu-card` animates strictly compositor-safe `transform` & `border-color` (no `box-shadow` transition or permanent `translate3d`); `.scroll-reveal-visible` resets `will-change: auto`; `.cv-band` applies `content-visibility: auto; contain-intrinsic-size: auto 480px;` to below-the-fold sections and footer.
+- `LanternCanvas` lazy-imports `three`, normalizes motion by `dt`, and pauses when offscreen/hidden; `LanguageContext` lazy-loads `@/i18n/bn`; homepage stats are computed server-side in `src/app/page.tsx`.
+- Global mobile touch rules: `-webkit-tap-highlight-color: transparent`, `touch-action: manipulation`, `overscroll-behavior-y: contain`, and `min-h-dvh`. Forms keep `text-base sm:text-sm` inputs with explicit `inputMode`, `enterKeyHint`, and `autoComplete`.
+- `public/sw.js` is `pawnir-shell-v4` with `CacheFirst` for `/_next/static/*`, network-first HTML navigation (`2.5s` timeout → offline fallback), and strict bypass for `/api/`, `/admin`, `/dashboard`, and `/login`.

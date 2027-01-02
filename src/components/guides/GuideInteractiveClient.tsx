@@ -81,14 +81,19 @@ export function GuideInteractiveClient({
     setCheckedIds(readStoredChecks(slug));
   }, [slug]);
 
-  // Passive RAF-throttled reading progress bar (zero React re-renders during scroll)
+  // Passive RAF-throttled reading progress bar (zero React re-renders or layout reads during scroll)
   useEffect(() => {
     let rafId = 0;
+    let scrollable = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+    const measureScrollable = () => {
+      scrollable = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    };
+
     const updateProgress = () => {
       rafId = 0;
       const bar = progressBarRef.current;
       if (!bar) return;
-      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
       const ratio = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
       bar.style.transform = `scaleX(${ratio})`;
     };
@@ -98,12 +103,22 @@ export function GuideInteractiveClient({
       rafId = window.requestAnimationFrame(updateProgress);
     };
 
+    const onResize = () => {
+      measureScrollable();
+      onScroll();
+    };
+
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
+    resizeObserver?.observe(document.documentElement);
+
     updateProgress();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
     return () => {
+      resizeObserver?.disconnect();
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);

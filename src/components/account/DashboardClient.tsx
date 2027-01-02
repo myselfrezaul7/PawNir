@@ -717,7 +717,7 @@ export function DashboardClient() {
               role="tab"
               aria-selected={active}
               onClick={() => setTab(item.value)}
-              className={`min-h-10 shrink-0 snap-start whitespace-nowrap rounded-full px-4 text-xs font-semibold transition-colors ${
+              className={`min-h-11 shrink-0 snap-start whitespace-nowrap rounded-full px-4 text-xs font-semibold transition-colors ${
                 active
                   ? "bg-foreground text-background shadow-sm"
                   : "glass-tile text-muted-foreground hover:text-foreground"

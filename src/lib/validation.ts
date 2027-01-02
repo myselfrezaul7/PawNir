@@ -48,6 +48,15 @@ export const bookingIdSchema = z.string().trim().regex(/^[A-Za-z0-9_-]{8,128}$/)
 
 export type BookingInput = z.infer<typeof bookingSchema>;
 
+export const bdPhoneSchema = z
+  .string()
+  .trim()
+  .regex(/^[+\d\s().-]{5,25}$/, "Please enter a valid phone number.")
+  .refine((val) => {
+    const digits = val.replace(/\D/g, "");
+    return digits.length >= 5 && digits.length <= 15;
+  }, "Please enter a valid phone number.");
+
 export const lostReportSchema = z.object({
   type: z.enum(["lost", "found", "injured"]),
   species: z.enum(["dog", "cat", "other"]),
@@ -56,13 +65,13 @@ export const lostReportSchema = z.object({
   area: z.string().min(2).max(100),
   city: z.string().min(2).max(60),
   contactName: z.string().min(2).max(80),
-  contactPhone: z.string().min(6).max(25),
+  contactPhone: bdPhoneSchema,
 });
 
 export const adoptionApplicationSchema = z.object({
   animalId: z.string().min(2).max(120),
   applicantName: z.string().min(2).max(100),
-  phone: z.string().min(6).max(25),
+  phone: bdPhoneSchema,
   area: z.string().min(2).max(120),
   hasNettedWindows: z.boolean().optional(),
   hasPriorPets: z.boolean(),
@@ -81,7 +90,7 @@ export const donorRequestSchema = z.object({
 export const volunteerSchema = z.object({
   name: z.string().min(2).max(100),
   email: z.string().email().max(150),
-  phone: z.string().min(6).max(25),
+  phone: bdPhoneSchema,
   area: z.string().trim().min(2).max(100).optional(),
   role: z.enum(["general", "rescue", "foster", "transport", "media", "events"]),
   message: z.string().max(600).optional(),
@@ -118,7 +127,7 @@ export const donationPledgeSchema = z.object({
   amountBdt: z.coerce.number().finite().min(100).max(500000),
   donorName: z.string().trim().min(2).max(100),
   email: z.string().trim().email().max(150),
-  phone: z.string().trim().min(6).max(25).optional(),
+  phone: bdPhoneSchema.optional(),
   note: z.string().trim().max(400).optional(),
 });
 

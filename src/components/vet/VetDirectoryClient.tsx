@@ -559,9 +559,9 @@ function VetDirectoryClientInner({
 
                   {/* Phone + Copy & Call / Directions Bar (full phone legible on 360px 2-col cards) */}
                   <div className="mt-3 border-t border-border/60 pt-2.5 sm:mt-4 sm:pt-3">
-                    <div className="flex items-center justify-between gap-1 rounded-xl border border-border/70 bg-background/70 px-2 py-1 text-[11px] sm:px-2.5 sm:text-xs">
+                    <div className="flex items-center justify-between gap-1 rounded-xl border border-border/70 bg-background/70 py-1 pl-2 pr-1 text-[10.5px] tracking-tight sm:px-2.5 sm:text-xs sm:tracking-normal">
                       <span className="flex min-w-0 items-center gap-1 font-semibold tabular-nums text-foreground">
-                        <Phone className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        <Phone className="hidden size-3 shrink-0 text-emerald-600 sm:block dark:text-emerald-400" />
                         <span className="truncate">
                           {vet.usesHelpline ? "16358 (DLS)" : vet.phone}
                         </span>

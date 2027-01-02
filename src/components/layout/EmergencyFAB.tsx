@@ -19,6 +19,7 @@ import {
   GlassPopoverTrigger,
 } from "@/components/liquid-glass/glass-popover";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 const ACTION_ROW =
   "flex min-h-10 w-full items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left text-sm font-medium transition-colors hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]";
@@ -31,15 +32,18 @@ const ICON_WRAP =
  * onemorethink.dev GlassPopover (from="bottom", over="edge", side="top").
  */
 export function EmergencyFAB() {
+  const isDesktop = useMediaQuery("(min-width: 768px)", false);
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
+
+  if (!isDesktop) return null;
 
   return (
     <div className="fixed bottom-6 right-6 z-40 hidden md:block print:hidden">
       <GlassPopover open={open} onOpenChange={setOpen} from="bottom" tempo="quick" surface="hybrid">
         <GlassPopoverTrigger
           aria-label={t.emergency.fabLabel}
-          className="h-12! border-rose-500/35! bg-rose-600! px-4! font-semibold! text-white! shadow-lg hover:bg-rose-700!"
+          className="h-12! border-rose-600/40! px-4! font-semibold! text-rose-700! shadow-lg dark:border-rose-400/45! dark:text-rose-300!"
         >
           <Siren className="size-4.5" />
           <span>{t.emergency.button}</span>

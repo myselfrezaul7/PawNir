@@ -1,3 +1,5 @@
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+
 export interface StoredAdoptionApplication {
   id: string;
   animalId: string;
@@ -10,14 +12,99 @@ export interface StoredAdoptionApplication {
   createdAt: string;
 }
 
-const memoryStore = new Map<string, StoredAdoptionApplication>();
+interface StoredEntry {
+  app: StoredAdoptionApplication;
+  storedAtMs: number;
+}
+
+const MAX_STORE_ENTRIES = 200;
+const TTL_MS = 24 * 60 * 60 * 1000;
+const TOKEN_TTL_SECONDS = 24 * 60 * 60;
+const memoryStore = new Map<string, StoredEntry>();
+
+// Per-process CSPRNG fallback when no server secret env var is set (local dev).
+let fallbackSecret: Buffer | null = null;
+
+function getPdfSigningSecret(): Buffer {
+  const explicit = process.env.ADOPTION_PDF_SECRET?.trim();
+  if (explicit && explicit.length >= 16) {
+    return createHash("sha256").update(explicit, "utf8").digest();
+  }
+  const adminKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.trim();
+  if (adminKey) {
+    return createHash("sha256").update(`pawnir-adoption-pdf:${adminKey}`, "utf8").digest();
+  }
+  if (!fallbackSecret) {
+    fallbackSecret = randomBytes(32);
+  }
+  return fallbackSecret;
+}
+
+function pruneStore(nowMs: number): void {
+  for (const [key, entry] of memoryStore) {
+    if (nowMs - entry.storedAtMs > TTL_MS) {
+      memoryStore.delete(key);
+    }
+  }
+  while (memoryStore.size > MAX_STORE_ENTRIES) {
+    const oldestKey = memoryStore.keys().next().value;
+    if (oldestKey === undefined) break;
+    memoryStore.delete(oldestKey);
+  }
+}
 
 export function saveAdoptionApplication(app: StoredAdoptionApplication): void {
-  memoryStore.set(app.id, app);
+  const nowMs = Date.now();
+  pruneStore(nowMs);
+  if (memoryStore.has(app.id)) memoryStore.delete(app.id);
+  memoryStore.set(app.id, { app, storedAtMs: nowMs });
+  if (memoryStore.size > MAX_STORE_ENTRIES) {
+    pruneStore(nowMs);
+  }
 }
 
 export function getAdoptionApplication(id: string): StoredAdoptionApplication | null {
-  return memoryStore.get(id) ?? null;
+  const entry = memoryStore.get(id);
+  if (!entry) return null;
+  if (Date.now() - entry.storedAtMs > TTL_MS) {
+    memoryStore.delete(id);
+    return null;
+  }
+  return entry.app;
+}
+
+export function createAdoptionPdfToken(id: string, ttlSeconds: number = TOKEN_TTL_SECONDS): string {
+  const exp = Math.floor(Date.now() / 1000) + Math.max(60, ttlSeconds);
+  const sig = createHmac("sha256", getPdfSigningSecret())
+    .update(`${id}.${exp}`, "utf8")
+    .digest("base64url");
+  return `${exp}.${sig}`;
+}
+
+export function verifyAdoptionPdfToken(id: string, token: string | null): boolean {
+  if (!token || typeof token !== "string") return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  const [expRaw, sigRaw] = parts;
+  if (!expRaw || !sigRaw || !/^\d+$/.test(expRaw)) return false;
+
+  const exp = Number(expRaw);
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!Number.isSafeInteger(exp) || exp <= nowSec) return false;
+
+  const expectedSig = createHmac("sha256", getPdfSigningSecret())
+    .update(`${id}.${exp}`, "utf8")
+    .digest();
+
+  let providedSig: Buffer;
+  try {
+    providedSig = Buffer.from(sigRaw, "base64url");
+  } catch {
+    return false;
+  }
+
+  if (providedSig.byteLength !== expectedSig.byteLength) return false;
+  return timingSafeEqual(providedSig, expectedSig);
 }
 
 function pdfEscape(text: string): string {

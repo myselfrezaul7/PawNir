@@ -139,8 +139,8 @@ function clampUserPoints(n: number): number {
 
 function sanitizePhotoUrlForCloud(url: string): string {
   if (!url) return "";
-  if (url.startsWith("https://") && url.length <= 2048) return url;
-  if (/^data:image\/(jpeg|png|webp);base64,/.test(url) && url.length <= 65536) return url;
+  if (url.startsWith("https://") && !/\s/.test(url) && url.length <= 2048) return url;
+  if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(url) && url.length <= 65536) return url;
   return "";
 }
 
@@ -152,8 +152,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [localReports, setLocalReports] = useState<LostFoundReport[]>(() => readStoredReports());
   const [loading, setLoading] = useState(isFirebaseConfigured);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [adminChecked, setAdminChecked] = useState(false);
-  const [firebaseAdminReady, setFirebaseAdminReady] = useState(true);
+  const [adminChecked, setAdminChecked] = useState(!isFirebaseConfigured);
+  const [firebaseAdminReady, setFirebaseAdminReady] = useState(isFirebaseConfigured);
 
   const checkAdminForUser = useCallback(async (nextUser: User | null) => {
     if (!nextUser) {
@@ -191,42 +191,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isFirebaseConfigured) {
-      void fetch("/api/admin/me", { cache: "no-store" })
-        .then((r) => (r.ok ? (r.json() as Promise<AdminMePayload>) : null))
-        .then((d) => {
-          if (d && typeof d.firebaseAdminReady === "boolean") {
-            setFirebaseAdminReady(d.firebaseAdminReady);
-          }
-          setAdminChecked(true);
-        })
-        .catch(() => {
-          setFirebaseAdminReady(false);
-          setAdminChecked(true);
-        });
+      const path = typeof window !== "undefined" ? window.location.pathname : "";
+      if (path.startsWith("/admin")) {
+        void fetch("/api/admin/me", { cache: "no-store" })
+          .then((r) => (r.ok ? (r.json() as Promise<AdminMePayload>) : null))
+          .then((d) => {
+            if (d && typeof d.firebaseAdminReady === "boolean") {
+              setFirebaseAdminReady(d.firebaseAdminReady);
+            }
+          })
+          .catch(() => {
+            setFirebaseAdminReady(false);
+          });
+      }
       return;
     }
 
     let cancelled = false;
     let unsubscribe: (() => void) | undefined;
+    let idleHandle: number | null = null;
+    let timerHandle: number | null = null;
 
-    void (async () => {
-      try {
-        const [{ getFirebaseAuth, getFirebaseDb }, { onAuthStateChanged }] = await Promise.all([
-          import("@/lib/firebase"),
-          import("firebase/auth"),
-        ]);
-        const auth = getFirebaseAuth();
-        if (!auth) {
-          if (!cancelled) {
-            setLoading(false);
-            setAdminChecked(true);
+    const bootstrap = () => {
+      if (cancelled) return;
+      void (async () => {
+        try {
+          const [{ getFirebaseAuth, getFirebaseDb }, { onAuthStateChanged }] = await Promise.all([
+            import("@/lib/firebase"),
+            import("firebase/auth"),
+          ]);
+          const auth = getFirebaseAuth();
+          if (!auth) {
+            if (!cancelled) {
+              setLoading(false);
+              setAdminChecked(true);
+            }
+            return;
           }
-          return;
-        }
 
-        unsubscribe = onAuthStateChanged(auth, (nextUser) => {
-          if (cancelled) return;
-          setUser(nextUser);
+          unsubscribe = onAuthStateChanged(auth, (nextUser) => {
+            if (cancelled) return;
+            setUser(nextUser);
 
           void (async () => {
             if (nextUser) {
@@ -306,10 +311,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setAdminChecked(true);
         }
       }
-    })();
+      })();
+    };
+
+    const pathname = typeof window !== "undefined" ? window.location.pathname : "";
+    const needsImmediateAuth =
+      pathname.startsWith("/login") ||
+      pathname.startsWith("/dashboard") ||
+      pathname.startsWith("/admin");
+
+    if (needsImmediateAuth) {
+      bootstrap();
+    } else if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      idleHandle = window.requestIdleCallback(bootstrap, { timeout: 1200 });
+    } else {
+      timerHandle = globalThis.setTimeout(bootstrap, 350) as unknown as number;
+    }
 
     return () => {
       cancelled = true;
+      if (idleHandle !== null && typeof window !== "undefined" && "cancelIdleCallback" in window) {
+        window.cancelIdleCallback(idleHandle);
+      }
+      if (timerHandle !== null) {
+        globalThis.clearTimeout(timerHandle);
+      }
       unsubscribe?.();
     };
   }, [checkAdminForUser]);

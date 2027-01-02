@@ -6,6 +6,7 @@ import {
   handleRouteError,
   readJsonBody,
   requireAuth,
+  verifySameOrigin,
 } from "@/lib/api-utils";
 import { bookingSchema, type BookingInput } from "@/lib/validation";
 import { BookingService } from "@/services/BookingService";
@@ -35,6 +36,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const originError = verifySameOrigin(request);
+  if (originError) return originError;
+
   const auth = await requireAuth(request);
   if (!auth.ok) return auth.response;
 
